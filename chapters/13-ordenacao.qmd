@@ -7,30 +7,276 @@
 
 <!-- Base: slides "Programação Lógica" — Subseção "Ordenação": Definição, Inserção Direta, Seleção, Troca, QuickSort. -->
 
+Ordenar dados é um dos problemas mais estudados da computação, e os algoritmos de ordenação são um bom campo para comparar estilos de programação. Este capítulo apresenta os métodos clássicos de ordenação escritos em Prolog. Cada um deles parte de uma ideia simples, que se traduz em poucas cláusulas, e termina com uma comparação do desempenho de todos, medido pelo número de inferências.
+
 ## Definição
 
-<!-- A escrever: Ordenação como relação: permutação ordenada. -->
+**Ordenar** um conjunto de dados consiste em receber como entrada uma sequência de $n$ valores $\langle a_1, a_2, \ldots, a_n \rangle$ e produzir como resultado uma **permutação** desses valores, $\langle a'_1, a'_2, \ldots, a'_n \rangle$, tal que $a'_1 \leq a'_2 \leq \cdots \leq a'_n$.
+
+Essa definição já é um programa Prolog, como vimos no @sec-listas:
+
+```prolog
+ordena(L, S) :- permuta(L, S), ordenada(S).
+```
+
+A lista ordenada é a permutação que está em ordem. O programa é correto, mas inútil na prática: ele gera as permutações uma a uma e testa cada uma, e uma lista de $n$ elementos tem $n!$ permutações. Com 10 elementos, são mais de 3,6 milhões.
+
+Os algoritmos de ordenação resolvem esse problema construindo a lista ordenada de forma **direta**, sem tentativas. Os métodos clássicos de ordenação interna se dividem em três famílias, que podem ser explicadas com um baralho:
+
+- **por inserção**: segure todas as cartas na mão. Coloque uma carta por vez na mesa, sempre inserindo-a na posição correta entre as que já estão lá. Quando não restarem cartas na mão, as cartas da mesa estarão ordenadas;
+- **por seleção**: espalhe as cartas na mesa. Escolha a carta de menor valor, retire-a da mesa e segure-a na mão. Repita até que todas as cartas estejam na mão;
+- **por troca**: espalhe as cartas na mesa, lado a lado, e troque de posição duas cartas vizinhas que estejam fora de ordem, até que o baralho inteiro esteja ordenado.
+
+Os programas deste capítulo formam o programa `ordenacao`. Todos ordenam listas de números em ordem crescente.
 
 ## Inserção direta
 
-<!-- A escrever. -->
+A ordenação por inserção segue a recursão natural das listas. Para ordenar uma lista com cabeça `X` e cauda `Xs`, ordena-se a cauda e, em seguida, insere-se `X` na posição correta da cauda ordenada:
+
+```{.prolog .executavel programa="ordenacao" consulta="insercao([5, 3, 8, 1, 9, 2], S)"}
+insercao([], []).
+insercao([X | Xs], S) :-
+    insercao(Xs, S1),
+    insere_ord(X, S1, S).
+
+% insere_ord(X, L, L1): L1 é a lista ordenada L com X na posição correta
+insere_ord(X, [], [X]).
+insere_ord(X, [Y | L], [X, Y | L]) :- X =< Y.
+insere_ord(X, [Y | L], [Y | L1]) :-
+    X > Y,
+    insere_ord(X, L, L1).
+```
+
+O predicado `insere_ord/3` percorre a lista ordenada até encontrar o primeiro elemento maior ou igual a `X`, e coloca `X` antes dele. Se nenhum elemento for maior, `X` vai para o fim. As condições `X =< Y` e `X > Y` tornam as duas últimas cláusulas mutuamente exclusivas.
+
+É comum escrever as cláusulas de `insere_ord` com cortes depois dos testes. Eles seriam cortes verdes, no sentido do @sec-controle: não mudam as respostas, só evitam que o Prolog guarde pontos de escolha inúteis.
+
+Na pior das hipóteses, cada inserção percorre toda a parte já ordenada. Para uma lista de $n$ elementos, são até $1 + 2 + \cdots + (n - 1) \approx n^2/2$ comparações. Diz-se que o algoritmo tem complexidade **quadrática**, $O(n^2)$. Por outro lado, quando a lista já está ordenada, cada inserção dá um único passo, e o algoritmo é muito rápido.
 
 ## Seleção
 
-<!-- A escrever. -->
+Na ordenação por seleção, o primeiro elemento da lista ordenada é o menor elemento da lista. O restante da lista ordenada é a ordenação dos elementos que sobram depois de retirar o menor:
+
+```{.prolog .executavel programa="ordenacao" consulta="selecao([5, 3, 8, 1, 9, 2, 3], S)"}
+selecao([], []).
+selecao(L, [M | S]) :-
+    L \== [],
+    min_lista(L, M),
+    selectchk(M, L, L1),
+    selecao(L1, S).
+
+% min_lista(L, M): M é o menor elemento da lista não vazia L
+min_lista([X], X).
+min_lista([X | Xs], M) :-
+    Xs \== [],
+    min_lista(Xs, M1),
+    M is min(X, M1).
+```
+
+O predicado `min_lista/2` segue o mesmo esquema de `maximo/2`, do @sec-aritmetica. O `selectchk/3` do SWI-Prolog retira da lista a primeira ocorrência do elemento, como `apaga/3` do @sec-listas, mas sem deixar pontos de escolha: quando há elementos repetidos, como o 3 da consulta sugerida, `apaga/3` poderia retirar qualquer uma das ocorrências e daria a mesma resposta várias vezes.
+
+A cada passo, a seleção percorre a lista inteira para encontrar o menor elemento e a percorre de novo para retirá-lo. Também é um algoritmo $O(n^2)$, e, ao contrário da inserção, ele não fica mais rápido quando a lista já está ordenada.
 
 ## Troca (bolha)
 
-<!-- A escrever. -->
+Na ordenação por troca, o programa procura dois elementos vizinhos fora de ordem e os troca de posição. Quando não houver mais nenhum par fora de ordem, a lista estará ordenada. Com `append/3`, a busca do par fora de ordem é quase uma tradução da descrição:
+
+```{.prolog .executavel programa="ordenacao" consulta="troca_ap([5, 3, 8, 1, 9, 2], S)"}
+troca_ap(L, S) :-
+    append(Antes, [A, B | Depois], L), B < A, !,
+    append(Antes, [B, A | Depois], L1),
+    troca_ap(L1, S).
+troca_ap(L, L).
+```
+
+O primeiro `append` divide a lista de todas as formas possíveis, como no @sec-listas, até encontrar dois elementos vizinhos `A` e `B` com `B < A`. O segundo `append` monta a lista com os dois trocados, e a recursão continua com a nova lista. Se nenhum par estiver fora de ordem, o primeiro `append` esgota as divisões e falha, e a segunda cláusula devolve a própria lista.
+
+O corte é vermelho: sem ele, a segunda cláusula também se aplicaria a listas desordenadas, e o predicado daria, ao se pedirem outras respostas, listas parcialmente ordenadas. Ele também impede que o Prolog, depois de encontrar a resposta, volte para experimentar outras sequências de trocas.
+
+O mesmo método pode ser escrito sem `append/3`, com um predicado que faz uma única troca:
+
+```{.prolog .executavel programa="ordenacao" consulta="bolha([5, 3, 8, 1, 9, 2], S)"}
+bolha(L, S) :-
+    troca(L, L1), !,
+    bolha(L1, S).
+bolha(S, S).
+
+% troca(L, L1): L1 é L com o primeiro par de vizinhos fora de ordem trocado
+troca([X, Y | Resto], [Y, X | Resto]) :- X > Y.
+troca([Z | Resto], [Z | Resto1]) :- troca(Resto, Resto1).
+```
+
+Essas versões são as mais lentas do capítulo: cada troca recomeça a busca do início da lista. A versão clássica do método da bolha percorre a lista inteira em cada passada, trocando todos os pares fora de ordem que encontrar, e repete as passadas até que nenhuma troca seja feita. Ela é proposta no exercício 3.
 
 ## Quicksort e mergesort
 
-<!-- A escrever: Partição; comparação com `msort/2` e `sort/4`. -->
+Os métodos anteriores têm complexidade $O(n^2)$. Os dois métodos desta seção usam a estratégia de **dividir para conquistar**: dividir a lista em duas partes, ordenar cada parte recursivamente e combinar os resultados. Eles têm complexidade $O(n \log n)$, muito menor para listas grandes.
 
-## Exemplos interativos sugeridos {.unnumbered}
+### Quicksort
 
-<!-- Os algoritmos no mesmo programa, com consulta que mede inferências (`statistics/2`). -->
+O **quicksort** escolhe um elemento da lista, chamado de **pivô**, e divide os demais em duas listas: a dos menores que o pivô e a dos maiores ou iguais a ele. Cada parte é ordenada recursivamente, e a lista ordenada é a dos menores, seguida do pivô, seguida da dos maiores. A versão mais simples usa como pivô o primeiro elemento:
+
+```{.prolog .executavel programa="ordenacao" consulta="quicksort([5, 3, 8, 1, 9, 2, 3], S)"}
+quicksort([], []).
+quicksort([X | Xs], S) :-
+    particao(Xs, X, Menores, Maiores),
+    quicksort(Menores, SMe),
+    quicksort(Maiores, SMa),
+    append(SMe, [X | SMa], S).
+
+% particao(L, Pivo, Me, Ma): Me são os elementos de L menores que
+% o Pivo, e Ma são os maiores ou iguais
+particao([], _, [], []).
+particao([X | L], Pivo, [X | Me], Ma) :-
+    X < Pivo,
+    particao(L, Pivo, Me, Ma).
+particao([X | L], Pivo, Me, [X | Ma]) :-
+    X >= Pivo,
+    particao(L, Pivo, Me, Ma).
+```
+
+O `append` do final percorre a lista dos menores ordenada, o que é um trabalho a mais. Ele pode ser evitado com um **acumulador**, como em `inverte/3` do @sec-listas. O predicado `quicksort2(L, Acc, S)` ordena `L` e coloca o resultado na frente de `Acc`:
+
+```{.prolog .executavel programa="ordenacao" consulta="quicksort2([5, 3, 8, 1, 9, 2, 3], S)"}
+quicksort2(L, S) :- quicksort2(L, [], S).
+
+% quicksort2(L, Acc, S): S é a lista L ordenada, seguida de Acc
+quicksort2([], Acc, Acc).
+quicksort2([X | Xs], Acc, S) :-
+    particao(Xs, X, Menores, Maiores),
+    quicksort2(Maiores, Acc, SMa),
+    quicksort2(Menores, [X | SMa], S).
+```
+
+Primeiro, os maiores são ordenados e colocados na frente do acumulador. Depois, o pivô é colocado na frente deles, e os menores, ordenados, na frente do pivô.
+
+O desempenho do quicksort depende da escolha do pivô. Quando o pivô divide a lista em duas partes de tamanhos parecidos, o algoritmo é $O(n \log n)$. Mas, quando a lista já está ordenada, o primeiro elemento é o menor de todos, a lista dos menores fica vazia, e a dos maiores tem todos os outros elementos. O algoritmo se torna $O(n^2)$, como os métodos simples.
+
+### Mergesort
+
+O **mergesort** divide a lista em duas metades, ordena cada uma e **intercala** as duas listas ordenadas. Intercalar é fácil: o primeiro elemento do resultado é o menor entre os primeiros elementos das duas listas.
+
+```{.prolog .executavel programa="ordenacao" consulta="mergesort([5, 3, 8, 1, 9, 2, 3], S)"}
+mergesort([], []).
+mergesort([X], [X]).
+mergesort([X, Y | Resto], S) :-
+    divide([X, Y | Resto], L1, L2),
+    mergesort(L1, S1),
+    mergesort(L2, S2),
+    intercala(S1, S2, S).
+
+% divide(L, L1, L2): distribui os elementos de L, alternadamente,
+% entre L1 e L2
+divide([], [], []).
+divide([X], [X], []).
+divide([X, Y | Resto], [X | L1], [Y | L2]) :-
+    divide(Resto, L1, L2).
+
+% intercala(L1, L2, L): L é a intercalação das listas ordenadas L1 e L2
+intercala([], L, L).
+intercala([X | Xs], [], [X | Xs]).
+intercala([X | Xs], [Y | Ys], [X | S]) :-
+    X =< Y,
+    intercala(Xs, [Y | Ys], S).
+intercala([X | Xs], [Y | Ys], [Y | S]) :-
+    X > Y,
+    intercala([X | Xs], Ys, S).
+```
+
+O predicado `divide/3` coloca os elementos de posição ímpar em uma lista e os de posição par na outra, o que garante que as duas metades tenham tamanhos iguais ou que difiram em um elemento. As três cláusulas de `mergesort/2` tratam a lista vazia, a lista de um elemento e a lista com pelo menos dois elementos; o padrão `[X, Y | Resto]` da terceira garante que ela não se aplique às duas primeiras.
+
+Como as metades têm sempre o mesmo tamanho, o mergesort é $O(n \log n)$ em todos os casos, inclusive quando a lista já está ordenada.
+
+## Comparando os métodos
+
+O predicado `compara(N)` abaixo ordena a mesma lista de `N` números com cada um dos métodos do capítulo e mostra o número de inferências de cada um. A lista de teste é gerada pela fórmula $(i \times 7919) \bmod 1009$, que embaralha os números sem precisar de sorteios, de modo que o resultado é o mesmo em toda execução. O predicado `inferencias/2` é o do @sec-listas.
+
+```{.prolog .executavel programa="ordenacao" consulta="compara(100)"}
+% lista_teste(N, L): L é uma lista de N números embaralhados
+lista_teste(N, L) :-
+    findall(X, (between(1, N, I), X is (I * 7919) mod 1009), L).
+
+inferencias(Objetivo, N) :-
+    statistics(inferences, I0),
+    call(Objetivo),
+    statistics(inferences, I1),
+    N is I1 - I0.
+
+compara(N) :-
+    lista_teste(N, L),
+    forall(member(Metodo, [insercao, selecao, bolha, quicksort,
+                           quicksort2, mergesort, msort]),
+           ( Objetivo =.. [Metodo, L, _],
+             inferencias(Objetivo, I),
+             format("~w~t~12|~t~d~22|~n", [Metodo, I]) )).
+```
+
+O predicado `compara/1` usa `=..`, do @sec-termos, para montar a chamada de cada método a partir do seu nome, e `forall/2`, do @sec-controle, para repetir a medida. Os resultados, para 100 e para 300 elementos, são aproximadamente:
+
+| Método | 100 elementos | 300 elementos |
+|---|--:|--:|
+| inserção | 7.900 | 69.000 |
+| seleção | 13.100 | 114.000 |
+| troca (`bolha`) | 225.000 | 6.000.000 |
+| quicksort | 2.300 | 9.000 |
+| quicksort com acumulador | 1.600 | 6.700 |
+| mergesort | 2.100 | 7.700 |
+| `msort/2` | 2 | 2 |
+
+Os números confirmam a análise. Quando a lista triplica de tamanho, os métodos $O(n^2)$ fazem cerca de 9 vezes mais inferências, e a versão de troca, que recomeça do início a cada troca, ainda mais. Os métodos $O(n \log n)$ crescem pouco mais de 3 vezes. O `msort/2` do SWI-Prolog, escrito em C, conta como uma única chamada, e por isso mostra só 2 inferências; ele é, de longe, o mais rápido.
+
+O pior caso do quicksort também pode ser observado. Para uma lista que já está ordenada, como a gerada por `numlist(1, 300, L)`, o quicksort faz cerca de 136.000 inferências, mais que a inserção com uma lista embaralhada; o mergesort faz cerca de 7.800, como antes; e a inserção, que é muito rápida nesse caso, faz cerca de 900. Experimente:
+
+```prolog
+?- numlist(1, 300, _L), inferencias(quicksort(_L, _), Q),
+   inferencias(mergesort(_L, _), M), inferencias(insercao(_L, _), I).
+```
+
+## Ordenando outros dados
+
+Na prática, é raro escrever um algoritmo de ordenação em Prolog: os predicados do sistema são mais rápidos e mais flexíveis. Os principais, já vistos no @sec-aritmetica, são:
+
+- `msort(L, S)`: ordena `L` pela ordem padrão dos termos, mantendo os repetidos;
+- `sort(L, S)`: ordena e remove os repetidos;
+- `sort(Chave, Ordem, L, S)`: ordena por um argumento dos termos, em ordem crescente ou decrescente, mantendo ou removendo os repetidos;
+- `predsort(P, L, S)`: ordena usando um predicado de comparação `P`, que recebe dois elementos e devolve `<`, `>` ou `=`, como `compare/3`.
+
+O `sort/4` é especialmente útil para listas de estruturas. Com uma lista de alunos e notas, `sort(2, @>=, L, S)` ordena pelo segundo argumento (a nota), em ordem decrescente, mantendo os repetidos:
+
+```prolog
+?- sort(2, @>=, [aluno(ana, 8.5), aluno(bruno, 7.0), aluno(carla, 9.5),
+                  aluno(davi, 7.0)], S).
+S = [aluno(carla, 9.5), aluno(ana, 8.5), aluno(bruno, 7.0), aluno(davi, 7.0)].
+```
+
+O primeiro argumento é a posição da chave (0 significa o termo inteiro), e o segundo é a ordem: `@<` (crescente, sem repetidos), `@=<` (crescente), `@>` (decrescente, sem repetidos) ou `@>=` (decrescente). Os elementos com a mesma chave ficam na ordem em que estavam na lista original: bruno continua antes de davi. Uma ordenação com essa propriedade é chamada de **estável**.
+
+Os algoritmos do capítulo também podem ser generalizados, recebendo o critério de comparação como argumento, com as técnicas de ordem superior do @sec-controle. Por exemplo, a inserção pode receber um predicado `Menor` que diz quando um elemento deve vir antes de outro:
+
+```{.prolog .executavel programa="ordenacao" consulta="insercao_por(@=<, [pera, uva, banana, abacaxi], S)"}
+insercao_por(_, [], []).
+insercao_por(Menor, [X | Xs], S) :-
+    insercao_por(Menor, Xs, S1),
+    insere_por(Menor, X, S1, S).
+
+insere_por(_, X, [], [X]).
+insere_por(Menor, X, [Y | L], [X, Y | L]) :-
+    call(Menor, X, Y).
+insere_por(Menor, X, [Y | L], [Y | L1]) :-
+    \+ call(Menor, X, Y),
+    insere_por(Menor, X, L, L1).
+```
+
+Com `@=<`, as palavras são ordenadas em ordem alfabética; com `>=`, os números ficam em ordem decrescente: `insercao_por(>=, [5, 3, 8, 1], S)`. O critério pode ser qualquer predicado de dois argumentos, inclusive um definido no programa.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Modifique os predicados `insercao/2`, `selecao/2` e `quicksort/2` para ordenarem em ordem decrescente.
+2. Escreva uma versão da ordenação por seleção que use o **maior** elemento e um acumulador, construindo a lista ordenada de trás para frente.
+3. Escreva a versão clássica do método da bolha: o predicado `passada(L, L1, Trocou)` percorre a lista uma vez, trocando todos os pares de vizinhos fora de ordem, e `Trocou` indica se houve alguma troca (`sim` ou `nao`). O predicado `bolha2/2` repete as passadas até que nenhuma troca seja feita. Compare o número de inferências com o de `bolha/2`.
+4. Escreva uma versão do quicksort que use como pivô o elemento do meio da lista. Compare o desempenho das duas versões para uma lista já ordenada.
+5. Escreva uma versão do mergesort que divida a lista ao meio com `length/2` e `append/3`, em vez de `divide/3`.
+6. Escreva `ordena_comprimento(L, S)`, que ordena uma lista de listas pelo comprimento de cada lista, usando `predsort/3` ou `sort/4` com pares `Comprimento-Lista`. O que acontece com as listas de mesmo comprimento em cada caso?
+7. Um algoritmo de ordenação deve sempre produzir uma permutação ordenada da lista. Escreva o predicado `testa(Metodo, N)`, que gera 100 listas aleatórias de `N` elementos com `random_permutation/2` e verifica, para cada uma, se o resultado do `Metodo` é igual ao de `msort/2`.
+8. Quais dos métodos do capítulo são estáveis? Teste com listas de pares `Chave-Valor`, comparando só as chaves.
+9. A **ordenação por contagem** funciona para listas de inteiros pequenos: conta-se quantas vezes cada valor aparece e, depois, escrevem-se os valores em ordem, cada um repetido o número de vezes em que apareceu. Escreva esse algoritmo para listas de inteiros entre 0 e 9.
