@@ -39,8 +39,15 @@ declare_rendering(R, Opts) :-
     prolog_load_context(module, M),
     assertz(rendering(M, R, Opts)).
 
+% Recarregar um arquivo não apaga as cláusulas criadas com assert: cada execução
+% começa com a base dinâmica vazia, como no SWISH, e só com o que está no texto.
 livro_load(M, File) :-
     retractall(rendering(M, _, _)),
+    forall(( current_predicate(M:Nome/Ar),
+             functor(H, Nome, Ar),
+             predicate_property(M:H, dynamic),
+             \\+ predicate_property(M:H, imported_from(_)) ),
+           retractall(M:H)),
     M:consult(File).
 
 livro_solve(M, Text, Bindings, Renders, Status) :-
