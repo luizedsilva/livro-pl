@@ -7,22 +7,304 @@
 
 <!-- Base: slides "Programação Lógica" — Subseção "Busca Heurística" (algoritmo A*). -->
 
+As buscas em profundidade e em largura do @sec-busca são **buscas cegas**: elas exploram o espaço de estados sem saber se estão se aproximando ou se afastando da meta. A busca em largura encontra a solução com o menor número de ações, mas, para isso, examina todos os estados mais próximos do estado inicial, e esse número cresce muito depressa. Além disso, nem sempre a solução com menos ações é a melhor: em um mapa, uma rota com mais cidades pode ser mais curta que outra com menos cidades.
+
+As **buscas heurísticas** usam conhecimento sobre o problema para decidir qual estado examinar primeiro. Uma **heurística** é uma regra prática, que nem sempre acerta, mas costuma ajudar. Na busca, ela é uma estimativa de quanto falta para chegar à meta a partir de um estado. Este capítulo apresenta a busca gulosa e a busca A\*, e as aplica a um mapa de cidades e ao quebra-cabeça de oito peças. Todos os blocos formam o programa `heuristica`.
+
 ## Busca gulosa e A*
 
-<!-- A escrever: Função de avaliação f = g + h (figura do A*). -->
+Nos problemas do @sec-busca, todas as ações tinham o mesmo peso, e o custo de uma solução era o seu número de ações. Agora, cada ação tem um **custo**, um número positivo, e o custo de um caminho é a soma dos custos das suas ações. O objetivo passa a ser encontrar o caminho de **menor custo** do estado inicial até a meta.
+
+Para um estado `s` da fronteira, há duas quantidades a considerar:
+
+- $g(s)$: o custo do caminho já percorrido, do estado inicial até `s`. Esse valor é conhecido;
+- $h(s)$: uma **estimativa** do custo do caminho que falta, de `s` até a meta. Esse valor é a heurística.
+
+```
+                       g(s)                     h(s)
+  estado inicial ----------------->  s  - - - - - - - - - ->  meta
+                   custo conhecido         custo estimado
+```
+
+As três estratégias deste capítulo retiram da fronteira o estado com o **menor** valor de uma função de avaliação. Elas diferem na função usada:
+
+- a **busca de custo uniforme** usa $g(s)$: examina primeiro o estado mais barato de alcançar. Ela ainda é uma busca cega, porque não estima o que falta, e é uma generalização da busca em largura: quando todas as ações custam 1, $g(s)$ é o número de ações, e as duas buscas coincidem;
+- a **busca gulosa** usa $h(s)$: examina primeiro o estado que parece mais próximo da meta, sem considerar quanto custou chegar até ele;
+- a **busca A\*** usa a soma $f(s) = g(s) + h(s)$, uma estimativa do custo total da melhor solução que passa por `s`.
+
+A busca gulosa costuma ser rápida, mas é míope: ela segue o estado que parece mais promissor, mesmo que o caminho até ele seja caro. A busca de custo uniforme encontra a solução de menor custo, mas examina muitos estados. A busca A\* combina as vantagens das duas: com uma heurística adequada, ela encontra a solução de menor custo examinando muito menos estados que a busca de custo uniforme.
+
+### Um mapa de cidades
+
+O primeiro problema é encontrar a rota mais curta entre duas cidades em um mapa. Cada cidade tem coordenadas, em uma grade em que cada unidade vale 10 km, e as cidades são ligadas por estradas, cada uma com o seu comprimento em quilômetros. Uma estrada pode fazer curvas, mas nunca é mais curta que a linha reta entre as cidades que ela liga. A estrada de `b` para `m`, por exemplo, atravessa uma serra e tem 70 km, embora as duas cidades estejam a 40 km em linha reta.
+
+Os problemas deste capítulo são descritos como no @sec-busca, com `inicial/2` e `meta/2`, mas as ações ganham um argumento a mais, o custo: `oper(P, A, S, S1, C)` diz que, no problema `P`, a ação `A` leva do estado `S` ao estado `S1` com custo `C`. No mapa, o estado é a cidade em que se está, e a ação de ir da cidade `X` para a cidade `Y` é representada pelo par `X-Y`:
+
+```{.prolog .executavel programa="heuristica" consulta="oper(mapa, A, d, S, C)"}
+:- discontiguous oper/5, inicial/2, meta/2, h/3.
+
+% coord(X, CX, CY): coordenadas da cidade X (unidade: 10 km)
+coord(a, 2, 4).   coord(b, 5, 6).   coord(c, 4, 2).   coord(d, 7, 4).
+coord(f, 7, 8).   coord(g, 8, 2).   coord(h, 10, 1).  coord(m, 9, 6).
+coord(n, 11, 3).  coord(p, 12, 6).  coord(q, 11, 7).  coord(s, 13, 2).
+
+% estrada(X, Y, C): há uma estrada de C km entre X e Y
+estrada(a, b, 37).  estrada(b, c, 42).  estrada(b, m, 70).
+estrada(c, d, 37).  estrada(d, g, 23).  estrada(d, n, 42).
+estrada(d, q, 50).  estrada(f, m, 29).  estrada(f, q, 42).
+estrada(g, h, 23).  estrada(h, n, 23).  estrada(n, p, 32).
+estrada(n, s, 30).  estrada(p, q, 15).  estrada(p, s, 42).
+
+% as estradas podem ser percorridas nos dois sentidos
+oper(mapa, X-Y, X, Y, C) :- estrada(X, Y, C).
+oper(mapa, X-Y, X, Y, C) :- estrada(Y, X, C).
+
+inicial(mapa, a).
+meta(mapa, s).
+```
+
+A consulta sugerida pergunta para onde se pode ir a partir da cidade `d`, e a que custo. São quatro respostas: `g`, `n` e `q`, pelos fatos em que `d` aparece primeiro, e `c`, pelo fato `estrada(c, d, 37)`, percorrido no sentido contrário.
+
+A heurística natural para um mapa é a **distância em linha reta** até a meta, calculada pelas coordenadas. Ela é arredondada para baixo, com `floor`, para que nunca seja maior que a distância real:
+
+```{.prolog .executavel programa="heuristica" consulta="h(mapa, a, H)"}
+% h(P, S, H): H é a estimativa do custo de S até a meta de P
+h(mapa, X, H) :-
+    meta(mapa, M),
+    coord(X, X1, Y1),
+    coord(M, X2, Y2),
+    H is floor(10 * sqrt((X1 - X2)**2 + (Y1 - Y2)**2)).
+```
+
+A cidade `a` está a 111 km da meta `s` em linha reta. Experimente com outras cidades, ou com `forall(coord(X, _, _), (h(mapa, X, H), format("~w: ~w~n", [X, H])))`, que mostra a heurística de todas as cidades.
+
+O mapa pode ser desenhado com o renderizador `graphviz`. Desta vez, as cidades não devem ser posicionadas automaticamente, mas nas suas coordenadas. O atributo `pos` de cada nó dá a posição, e o termo `neato(...)` pede ao Graphviz o programa de desenho `neato`, que respeita as posições dadas. O `!` no final da posição indica que ela é fixa:
+
+```{.prolog .executavel programa="heuristica" consulta="mapa(G)"}
+:- use_rendering(graphviz).
+
+% mapa(G): G é o desenho do mapa, com as cidades nas suas coordenadas
+mapa(neato(graph([node([shape=circle, fixedsize=true, width=0.4]) | Ds]))) :-
+    findall(node(X, [pos=P]),
+            ( coord(X, CX, CY), format(atom(P), "~w,~w!", [CX, CY]) ),
+            Nos),
+    findall(edge(X - Y, [label=C]), estrada(X, Y, C), Arestas),
+    append(Nos, Arestas, Ds).
+```
+
+Há várias rotas de `a` até `s`. Procure no desenho a mais curta antes de continuar.
 
 ## Implementação em Prolog
 
-<!-- A escrever: Fronteira ordenada por custo. -->
+O algoritmo das buscas deste capítulo é o mesmo das buscas do @sec-busca. A diferença está em como a fronteira é organizada: ela é mantida **ordenada** pelo valor da função de avaliação, de modo que o primeiro estado é sempre o de menor valor:
+
+```
+BUSCA-MELHOR(problema)
+  fechados <- { }
+  fronteira <- [ estado inicial ]
+  enquanto a fronteira não estiver vazia:
+      S <- retira o PRIMEIRO estado da fronteira
+      se S é um estado final:
+          retorne o caminho do estado inicial até S
+      se S não está em fechados:
+          fechados <- fechados + { S }
+          insira EM ORDEM na fronteira os sucessores de S que não estão em fechados
+  retorne fracasso
+```
+
+Esse esquema é chamado de **busca pela melhor escolha**. Há uma diferença em relação às buscas do @sec-busca: um estado só é marcado como visitado, ou **fechado**, quando sai da fronteira, e não quando entra. Como os caminhos têm custos diferentes, um estado pode entrar na fronteira por um caminho caro e, depois, por um caminho mais barato. As duas entradas ficam na fronteira, e a mais barata sai primeiro. Quando a outra sair, o estado já estará fechado, e ela será descartada.
+
+Em Prolog, cada nó da fronteira é um par `K-no(G, S, Inv)`, em que `K` é o valor da função de avaliação, `G` é o custo do caminho até o estado `S`, e `Inv` é a lista das ações do caminho, de trás para frente, como no @sec-busca. Com os pares nessa forma, o predicado `keysort/2`, do @sec-ordenacao, ordena a fronteira pelos valores de `K`:
+
+```{.prolog .executavel programa="heuristica" consulta="melhor(aestrela, mapa, A, C, N)"}
+% melhor(E, P, Acoes, Custo, N): resolve P com a estratégia E;
+% Custo é o custo da solução e N, o número de estados fechados
+melhor(E, P, Acoes, Custo, N) :-
+    inicial(P, S0),
+    chave(E, P, 0, S0, K),
+    melhor(E, P, [K-no(0, S0, [])], [], Inv, Custo, Fechados),
+    length(Fechados, N),
+    reverse(Inv, Acoes).
+
+% melhor(E, P, Fronteira, Fechados0, Inv, Custo, Fechados)
+melhor(_, P, [_-no(G, S, Inv) | _], Fechados, Inv, G, Fechados) :-
+    meta(P, S), !.
+melhor(E, P, [_-no(_, S, _) | Fr], Fe0, Inv, C, Fe) :-
+    memberchk(S, Fe0), !,                         % estado já fechado
+    melhor(E, P, Fr, Fe0, Inv, C, Fe).
+melhor(E, P, [_-no(G, S, Inv0) | Fr], Fe0, Inv, C, Fe) :-
+    findall(K-no(G1, S1, [A | Inv0]),
+            ( oper(P, A, S, S1, Custo),
+              \+ memberchk(S1, Fe0),
+              G1 is G + Custo,
+              chave(E, P, G1, S1, K) ),
+            Filhos),
+    append(Fr, Filhos, Fr1),
+    keysort(Fr1, Fr2),
+    melhor(E, P, Fr2, [S | Fe0], Inv, C, Fe).
+
+% chave(E, P, G, S, K): K é o valor da função de avaliação da
+% estratégia E para o estado S, alcançado com custo G
+chave(custo, _, G, _, G).
+chave(gulosa, P, _, S, H) :- h(P, S, H).
+chave(aestrela, P, G, S, F) :- h(P, S, H), F is G + H.
+```
+
+As três cláusulas de `melhor/7` seguem o algoritmo. A primeira encontra a meta. A segunda descarta um nó cujo estado já está fechado. A terceira gera os filhos, com o custo `G1` do caminho e a chave `K` calculada por `chave/5`, junta-os à fronteira, reordena a fronteira e fecha o estado `S`. O último argumento devolve a lista dos estados fechados ao final da busca, e o seu comprimento mede o trabalho da busca: quantos estados foram examinados.
+
+O `keysort/2` é **estável**: nós com a mesma chave ficam na ordem em que estavam. Assim, em caso de empate, sai primeiro o nó que entrou primeiro na fronteira. Reordenar a fronteira inteira a cada passo é simples, mas não é a forma mais eficiente; os exercícios propõem uma alternativa.
+
+Toda a diferença entre as estratégias está em `chave/5`. Os resultados para o mapa são:
+
+| Estratégia | Rota | Custo | Estados fechados |
+|------------|------|:-----:|:----------------:|
+| `custo` | a, b, c, d, n, s | 188 | 11 |
+| `gulosa` | a, b, m, f, q, p, s | 235 | 6 |
+| `aestrela` | a, b, c, d, n, s | 188 | 6 |
+
+A busca gulosa vai de `b` para `m`, que está a 56 km da meta em linha reta, em vez de ir para `c`, que está a 90 km. Parece uma boa escolha, mas a estrada de `b` para `m` é a da serra, e a rota resultante é 47 km mais longa que a melhor. A busca de custo uniforme encontra a melhor rota, mas fecha 11 das 12 cidades. A busca A\* encontra a mesma rota fechando só 6.
+
+Para ver a rota encontrada por uma estratégia, o predicado `rota/2` desenha o mapa e destaca as estradas percorridas. Uma estrada `X-Y` faz parte da rota quando a ação `X-Y` ou a ação `Y-X` aparece na solução:
+
+```{.prolog .executavel programa="heuristica" consulta="rota(gulosa, G)"}
+% rota(E, G): G é o desenho do mapa com a rota encontrada pela estratégia E
+rota(E, neato(graph([Estilo | Ds]))) :-
+    melhor(E, mapa, Acoes, _, _),
+    mapa(neato(graph([Estilo | Ds0]))),
+    maplist(destaca(Acoes), Ds0, Ds).
+
+destaca(Acoes, edge(X - Y, Atr), edge(X - Y, [color=red, penwidth=3 | Atr])) :-
+    ( memberchk(X-Y, Acoes) ; memberchk(Y-X, Acoes) ), !.
+destaca(_, D, D).
+```
+
+Compare o desenho de `rota(gulosa, G)` com o de `rota(aestrela, G)`.
 
 ## Heurísticas
 
-<!-- A escrever: Admissibilidade; exemplo do mapa / quebra-cabeça de 8 peças. -->
+A qualidade da busca A\* depende da heurística. Uma heurística $h$ é **admissível** quando nunca superestima o custo real: para todo estado `s`, $h(s)$ é menor ou igual ao custo do caminho mais barato de `s` até a meta. Uma heurística admissível é **otimista**: ela pode achar que falta menos do que realmente falta, mas nunca mais.
 
-## Exemplos interativos sugeridos {.unnumbered}
+A propriedade mais importante da busca A\* é que, **com uma heurística admissível, a primeira solução que ela encontra é uma solução de menor custo**. A ideia da prova é que, enquanto a solução ótima não for encontrada, algum estado do caminho ótimo está na fronteira, com $f(s) = g(s) + h(s)$ menor ou igual ao custo ótimo, porque $h$ é otimista. Uma solução mais cara, com $f$ igual ao seu custo, fica atrás dele na fronteira, e não pode ser retirada antes.
 
-<!-- A* executável num mapa pequeno de cidades. -->
+A distância em linha reta é admissível no mapa, porque nenhuma estrada é mais curta que a linha reta, e o arredondamento para baixo só a torna ainda menor. A função $h(s) = 0$ também é admissível, e com ela a busca A\* se reduz à busca de custo uniforme. Já a busca gulosa não tem garantia nenhuma, mesmo com uma heurística admissível, porque ignora o custo $g(s)$ do caminho.
+
+Há uma condição um pouco mais forte, a **consistência**: para toda ação de `s` para `s1` com custo $c$, vale $h(s) \leq c + h(s_1)$. Ela é uma espécie de desigualdade triangular, e garante que, quando um estado é fechado, o caminho até ele já é o mais barato. É essa condição que justifica descartar os estados fechados, como faz `melhor/7`. A distância em linha reta e as heurísticas do quebra-cabeça a seguir são consistentes.
+
+Entre duas heurísticas admissíveis, a **maior** é a melhor: quanto mais perto do custo real, menos estados a busca A\* precisa examinar. O caso extremo, $h(s)$ igual ao custo real, levaria a busca direto à solução; o outro extremo, $h(s) = 0$, não ajuda em nada.
+
+### O quebra-cabeça de oito peças
+
+O quebra-cabeça de oito peças é um tabuleiro de 3 × 3 casas com oito peças numeradas e uma casa vazia. Uma peça vizinha à casa vazia pode deslizar para ela. O objetivo é chegar, a partir de uma disposição qualquer, à disposição final, com as peças em volta da casa vazia:
+
+```
+   inicial        final
+   2  8  1       1  2  3
+   4  6  3       8     4
+      7  5       7  6  5
+```
+
+O estado é a lista das nove casas, linha por linha, com 0 representando a casa vazia. O estado inicial acima é `[2, 8, 1, 4, 6, 3, 0, 7, 5]`, e o final é `[1, 2, 3, 8, 0, 4, 7, 6, 5]`. Em vez de mover as peças, é mais simples pensar que a casa vazia se move: para cima, para baixo, para a esquerda ou para a direita, trocando de lugar com a peça vizinha. Cada movimento custa 1.
+
+A casa de índice `I`, contado a partir de 0, está na linha `I // 3` e na coluna `I mod 3`. A casa vazia pode subir se não estiver na primeira linha, o que leva ao índice `I - 3`, pode ir para a esquerda se não estiver na primeira coluna, o que leva a `I - 1`, e assim por diante:
+
+```{.prolog .executavel programa="heuristica" consulta="oper(oito(_), A, [2, 8, 1, 4, 6, 3, 0, 7, 5], S, _)"}
+oper(oito(_), Mov, E, E1, 1) :-
+    nth0(I, E, 0),                  % posição da casa vazia
+    movimento(Mov, I, J),
+    troca(E, I, J, E1).
+
+% movimento(Mov, I, J): o movimento Mov leva a casa vazia de I para J
+movimento(cima, I, J)     :- I >= 3,        J is I - 3.
+movimento(baixo, I, J)    :- I < 6,         J is I + 3.
+movimento(esquerda, I, J) :- I mod 3 > 0,   J is I - 1.
+movimento(direita, I, J)  :- I mod 3 < 2,   J is I + 1.
+
+% troca(E, I, J, E1): E1 é E com a peça da casa J na casa I,
+% que estava vazia, e com a casa J vazia
+troca(E, I, J, E1) :-
+    nth0(J, E, X),
+    findall(Y, ( nth0(K, E, Z), novo(K, Z, I, J, X, Y) ), E1).
+
+novo(I, _, I, _, X, X) :- !.
+novo(J, _, _, J, _, 0) :- !.
+novo(_, Z, _, _, _, Z).
+
+inicial(oito(_), [2, 8, 1, 4, 6, 3, 0, 7, 5]).
+meta(oito(_), [1, 2, 3, 8, 0, 4, 7, 6, 5]).
+```
+
+O predicado `nth0/3`, do SWI-Prolog, é como o `nth1/3` do @sec-rainhas, mas conta as posições a partir de 0. Na consulta sugerida, a casa vazia está no canto inferior esquerdo e só pode subir ou ir para a direita.
+
+O nome do problema é `oito(H)`, em que o argumento `H` escolhe a heurística. As ações, o estado inicial e a meta são os mesmos para qualquer `H`, e por isso o argumento aparece como `_` nas cláusulas acima. Duas heurísticas clássicas para o quebra-cabeça são:
+
+- **peças fora do lugar**: o número de peças que não estão na sua casa final. É admissível, porque cada peça fora do lugar precisa de, pelo menos, um movimento;
+- **distância de Manhattan**: a soma, para todas as peças, do número de linhas mais o número de colunas que separam a peça da sua casa final. É admissível, porque cada movimento leva uma única peça uma casa mais perto, no máximo. Ela é sempre maior ou igual ao número de peças fora do lugar, e portanto é melhor.
+
+```{.prolog .executavel programa="heuristica" consulta="inicial(oito(_), E), h(oito(fora), E, H1), h(oito(manhattan), E, H2)"}
+h(oito(zero), _, 0).
+h(oito(fora), E, H) :-
+    meta(oito(_), M),
+    aggregate_all(count,
+                  ( nth0(I, E, X), X =\= 0, nth0(I, M, Y), X =\= Y ),
+                  H).
+h(oito(manhattan), E, H) :-
+    meta(oito(_), M),
+    aggregate_all(sum(D),
+                  ( between(1, 8, X),
+                    nth0(I, E, X), nth0(J, M, X),
+                    D is abs(I // 3 - J // 3) + abs(I mod 3 - J mod 3) ),
+                  H).
+```
+
+O predicado `aggregate_all/3`, do SWI-Prolog, funciona como um `findall/3` seguido de uma operação sobre a lista: `count` conta as soluções do objetivo, e `sum(D)` soma os valores de `D`. A heurística `zero`, que vale sempre 0, transforma a busca A\* na busca de custo uniforme.
+
+No estado inicial, há 7 peças fora do lugar, e a soma das distâncias de Manhattan é 10. Para mostrar a solução, o predicado `mostra/1` escreve o tabuleiro depois de cada movimento:
+
+```{.prolog .executavel programa="heuristica" consulta="melhor(aestrela, oito(manhattan), A, C, N), mostra(A)"}
+% mostra(Acoes): escreve os tabuleiros da solução do quebra-cabeça
+mostra(Acoes) :-
+    inicial(oito(_), E),
+    tabuleiro(E),
+    foldl(passo, Acoes, E, _).
+
+passo(A, E, E1) :-
+    oper(oito(_), A, E, E1, _),
+    format("~w~n", [A]),
+    tabuleiro(E1).
+
+tabuleiro([]) :- nl.
+tabuleiro([A, B, C | R]) :-
+    maplist(casa, [A, B, C]), nl,
+    tabuleiro(R).
+
+casa(0) :- !, write("   ").
+casa(X) :- format("~w  ", [X]).
+```
+
+O predicado `foldl/4`, do SWI-Prolog, aplica `passo/3` a cada ação da lista, passando adiante o estado: o estado inicial entra no primeiro passo, o estado produzido por ele entra no segundo, e assim por diante.
+
+A solução tem 12 movimentos. A tabela compara as estratégias, pelo número de movimentos da solução encontrada e pelo número de estados fechados:
+
+| Estratégia | Heurística | Movimentos | Estados fechados |
+|------------|------------|:----------:|:----------------:|
+| `aestrela` | `zero` (custo uniforme) | 12 | 1618 |
+| `aestrela` | `fora` | 12 | 95 |
+| `aestrela` | `manhattan` | 12 | 25 |
+| `gulosa` | `fora` | 28 | 297 |
+| `gulosa` | `manhattan` | 36 | 220 |
+
+As três buscas A\* encontram soluções de 12 movimentos, a menor possível, porque as três heurísticas são admissíveis. Mas o trabalho é muito diferente: sem heurística, a busca fecha 1618 estados; com a distância de Manhattan, só 25, um número pouco maior que o comprimento da solução. A busca gulosa, por outro lado, encontra soluções muito mais longas, e nem mesmo fecha menos estados que a busca A\*. Use a consulta `melhor(E, oito(H), _, C, N)`, com cada estratégia e cada heurística, para conferir os números da tabela.
+
+O quebra-cabeça de oito peças tem 181.440 estados alcançáveis, metade das $9!$ disposições possíveis. Para disposições iniciais mais difíceis, que exigem 20 ou 30 movimentos, a busca de custo uniforme ultrapassa o limite de inferências dos blocos deste livro, e uma boa heurística deixa de ser uma vantagem para se tornar uma necessidade. A versão de 15 peças, em um tabuleiro de 4 × 4, tem mais de $10^{13}$ estados, e mesmo a distância de Manhattan não é suficiente para resolvê-la com a busca A\*: é preciso usar heurísticas melhores e variantes da busca que gastam menos memória.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Simule à mão a busca A\* no mapa, a partir da cidade `a`, mostrando a fronteira, com os valores de $g$, $h$ e $f$ de cada nó, antes de cada estado ser fechado. Confira o número de estados fechados com `melhor(aestrela, mapa, A, C, N)`.
+2. Encontre, com as três estratégias, as rotas da cidade `c` para a cidade `q`. Para isso, substitua os fatos `inicial(mapa, a)` e `meta(mapa, s)`. A heurística precisa ser modificada?
+3. Acrescente ao mapa uma estrada de `a` para `h` de 120 km. Que estratégias mudam de resposta? Explique.
+4. Mude o comprimento da estrada de `n` para `s` para 20 km. O que acontece com a busca A\*? A heurística continua admissível? A rota encontrada continua sendo a de menor custo?
+5. A heurística $h(s) = 3 \times$ (distância de Manhattan) não é admissível. Acrescente-a como `h(oito(triplo), E, H)` e compare as buscas A\* com ela e com a distância de Manhattan, no número de movimentos e de estados fechados.
+6. Resolva o quebra-cabeça a partir do estado `[2, 1, 6, 4, 0, 8, 7, 5, 3]`, que exige 18 movimentos, com a distância de Manhattan e com as peças fora do lugar. O que acontece com a busca de custo uniforme?
+7. Em vez de reordenar a fronteira inteira a cada passo, escreva `insere_ord(Filhos, Fronteira, Fronteira1)`, que insere cada filho na posição correta da fronteira já ordenada, como na ordenação por inserção do @sec-ordenacao. Os filhos podem ser ordenados com `keysort/2` antes, e a inserção pode ser feita com uma intercalação, como no mergesort.
+8. Os problemas do @sec-busca podem ser resolvidos com `melhor/5`, dando custo 1 a todas as ações. Escreva `oper(P, A, S, S1, 1) :- oper(P, A, S, S1).` e uma heurística `zero` para os missionários e canibais. Proponha uma heurística admissível para esse problema, baseada no número de pessoas que ainda estão na margem esquerda, e compare o número de estados fechados.
+9. Se $h_1$ e $h_2$ são heurísticas admissíveis, a heurística $\max(h_1, h_2)$ também é admissível, mas $h_1 + h_2$ pode não ser. Explique por quê, e dê um exemplo de estado do quebra-cabeça em que a soma das peças fora do lugar com a distância de Manhattan superestima o custo real.
