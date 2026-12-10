@@ -8,30 +8,385 @@
 
 <!-- Base: slides "Programação Lógica" — Slides "O corte !", "Exemplo de uso do corte", "Predicados Findall, Forall, Between e Maplist", "maplist", "call", "Outros predicados". -->
 
+No @sec-resolucao, vimos que um programa Prolog tem um significado declarativo, dado pela lógica das cláusulas, e um significado procedural, dado pela busca que o Prolog faz para responder às consultas. Até aqui, a única forma de influenciar essa busca era a ordem das cláusulas e das condições. Este capítulo apresenta os recursos que o Prolog oferece para controlar a execução de forma mais direta: a disjunção, o corte, a negação por falha, os predicados que reúnem todas as soluções de uma consulta e os predicados de ordem superior, que recebem outros predicados como argumentos.
+
+## Disjunção, `true` e `fail`
+
+Nas condições de uma regra, a vírgula significa *e*. O ponto e vírgula, `;`, significa *ou*: o objetivo `(A ; B)` é verdadeiro se `A` ou `B` for verdadeiro. O Prolog tenta primeiro `A` e, se `A` falhar ou se outra resposta for pedida, tenta `B`. Por exemplo, uma pessoa é casada se for o primeiro ou o segundo membro de um casal:
+
+```{.prolog .executavel programa="pessoas" consulta="casado(X)"}
+pessoa(joao).    pessoa(maria).    pessoa(pedro).
+pessoa(antonia). pessoa(jose).     pessoa(ana).
+
+casal(joao, maria).
+casal(pedro, antonia).
+namora(jose, ana).
+
+casado(X) :- casal(X, _) ; casal(_, X).
+```
+
+A regra de `casado/1` é equivalente a duas regras, uma para cada alternativa, como vimos no @sec-logica-predicados:
+
+```prolog
+casado(X) :- casal(X, _).
+casado(X) :- casal(_, X).
+```
+
+O `;` tem precedência menor que a vírgula: `a, b ; c` significa `(a, b) ; c`. Quando a disjunção aparece no meio de outras condições, é preciso colocá-la entre parênteses, como em `p :- a, (b ; c), d.` Em geral, duas cláusulas separadas são mais fáceis de ler que uma disjunção, que deve ser reservada para os casos em que as alternativas são curtas.
+
+Dois predicados sem argumentos completam esse grupo: `true`, que é sempre verdadeiro, e `fail`, que sempre falha. O `fail` parece inútil, mas força o retrocesso, e por isso é usado em combinação com o corte, como veremos a seguir, e para percorrer todas as soluções de uma consulta, como no @sec-procedural.
+
 ## O corte
 
-<!-- A escrever: Cortes verdes e vermelhos; exemplos dos slides. -->
+Em algumas situações, é preciso impedir que o Prolog volte atrás em uma decisão já tomada. Isso é feito com o **corte**, um predicado sem argumentos representado por um ponto de exclamação, `!`. Considere as cláusulas:
+
+```prolog
+a :- b, c, !, d, e.
+a :- f, g.
+```
+
+Quando a execução chega ao corte, ele é simplesmente verdadeiro, e a execução continua com `d` e `e`. O efeito do corte aparece no retrocesso: se, depois de passar pelo corte, o Prolog tentar voltar atrás através dele, porque `d` ou `e` falharam ou porque outra resposta foi pedida, ele não volta. O corte elimina as escolhas pendentes em dois lugares:
+
+- nas condições **anteriores** a ele na mesma regra: `b` e `c` não são refeitos em busca de outras soluções;
+- nas cláusulas **abaixo** daquela em que ele aparece: a segunda cláusula de `a` não é mais tentada.
+
+Em outras palavras, ao passar pelo corte, o Prolog se **compromete** com a cláusula atual e com as soluções já encontradas para as condições anteriores. Se o restante da regra falhar, o objetivo `a` inteiro falha. As condições depois do corte, `d` e `e`, continuam podendo ser refeitas normalmente.
+
+Na árvore SLD, o corte poda os ramos que ainda não foram explorados à direita do caminho atual, desde o ponto em que a cláusula com o corte foi escolhida. Daí o nome.
+
+### Cortes verdes e vermelhos
+
+Considere o predicado `max(X, Y, M)`, em que `M` é o maior entre `X` e `Y`:
+
+```{.prolog .executavel programa="max" consulta="max1(5, 2, M)"}
+max1(X, Y, X) :- X >= Y.
+max1(X, Y, Y) :- X < Y.
+```
+
+As duas cláusulas são mutuamente exclusivas: para quaisquer `X` e `Y`, só uma das condições é verdadeira. Mas o Prolog não sabe disso. Na consulta `max1(5, 2, M)`, depois de encontrar `M = 5` pela primeira cláusula, ele guarda um ponto de escolha para tentar a segunda, caso outra resposta seja pedida. A segunda cláusula vai falhar, mas o Prolog só descobre isso tentando. Um corte depois do teste evita essa tentativa inútil:
+
+```{.prolog .executavel programa="max" consulta="max2(5, 2, M)"}
+max2(X, Y, X) :- X >= Y, !.
+max2(X, Y, Y) :- X < Y.
+```
+
+Esse corte é chamado de **corte verde**: ele não muda as respostas do programa, só evita trabalho desnecessário. Se ele for retirado, o programa continua correto.
+
+Com o corte, a condição `X < Y` da segunda cláusula parece redundante: se a execução chegou à segunda cláusula, é porque `X >= Y` falhou. É tentador escrever:
+
+```{.prolog .executavel programa="max" consulta="max3(5, 2, 2)"}
+max3(X, Y, X) :- X >= Y, !.
+max3(_, Y, Y).
+```
+
+Agora o corte é um **corte vermelho**: o programa só funciona por causa dele. Se ele for retirado, `max3(5, 2, M)` passa a dar duas respostas, `M = 5` e `M = 2`. E, mesmo com o corte, o programa tem um erro. A consulta sugerida, `max3(5, 2, 2)`, que pergunta se 2 é o maior entre 5 e 2, responde `true`. O motivo é que a cabeça da primeira cláusula, `max3(X, Y, X)`, não unifica com `max3(5, 2, 2)`, porque `X` teria que ser 5 e 2 ao mesmo tempo. O corte nunca é alcançado, e a segunda cláusula, que não testa nada, é usada.
+
+A correção é só fazer a unificação com o resultado **depois** do corte:
+
+```{.prolog .executavel programa="max" consulta="max4(5, 2, 2)"}
+max4(X, Y, M) :- X >= Y, !, M = X.
+max4(_, Y, Y).
+```
+
+Esse exemplo mostra o principal perigo dos cortes vermelhos: o significado do programa passa a depender da forma como ele é usado. O predicado `max3` funciona bem quando o terceiro argumento é uma variável, mas dá respostas erradas quando ele é dado. Uma boa prática é preferir cortes verdes e, quando um corte vermelho for necessário, garantir que a cabeça da cláusula com o corte unifique com qualquer chamada possível, deixando a saída para depois do corte.
+
+### Pertinência com corte
+
+O predicado `in/2` abaixo é uma versão de `pertence/2`, do @sec-listas, com um corte, e `add/3` acrescenta um elemento a uma lista, se ele ainda não estiver nela:
+
+```{.prolog .executavel programa="add" consulta="add(c, [a, b], L)"}
+in(X, [X | _]) :- !.
+in(X, [_ | L]) :- in(X, L).
+
+add(X, L, L) :- in(X, L), !.
+add(X, L, [X | L]).
+```
+
+Por causa do corte, `in/2` para na primeira ocorrência do elemento: `in(a, [a, b, a])` responde `true` uma única vez, sem procurar outras ocorrências. Mas o corte também muda o comportamento do predicado como gerador: `in(X, [a, b, c])` dá só `X = a`, enquanto `pertence(X, [a, b, c])` dava os três elementos. O SWI-Prolog tem esse predicado pronto, com o nome `memberchk/2`.
+
+Em `add/3`, o corte é vermelho, e o predicado tem o mesmo problema de `max3`. As consultas `add(c, [a, b], L)` e `add(a, [a, b], L)` funcionam, mas `add(a, [a, b], [a, a, b])` responde `true`, embora `a` já estivesse na lista. Corrija o programa como em `max4`.
+
+### Seleção com cortes
+
+Um uso frequente do corte é escolher um entre vários casos que são testados em ordem, como em uma sequência de `if` e `else if` de uma linguagem imperativa. O predicado abaixo converte uma nota em um conceito:
+
+```{.prolog .executavel programa="notas" consulta="conceito(8.5, C)"}
+conceito(N, a) :- N >= 9, !.
+conceito(N, b) :- N >= 7, !.
+conceito(N, c) :- N >= 5, !.
+conceito(_, d).
+```
+
+Cada cláusula só é alcançada se as anteriores falharam, e por isso a segunda pode testar apenas `N >= 7`: se a nota fosse maior ou igual a 9, a primeira cláusula teria sido usada. Os cortes são vermelhos, e o programa tem o mesmo defeito de `max3`: experimente `conceito(9.5, b)`.
+
+### Se-então-senão
+
+O Prolog tem uma construção que expressa diretamente esse tipo de escolha, sem os riscos do corte: o **se-então-senão**, escrito `( Condicao -> Entao ; Senao )`. Se `Condicao` é verdadeira, o Prolog executa `Entao`; se não, executa `Senao`. A condição é testada uma única vez: o Prolog fica com a primeira solução de `Condicao` e não volta a ela por retrocesso.
+
+```{.prolog .executavel programa="max" consulta="max5(5, 2, 2)"}
+max5(X, Y, M) :- ( X >= Y -> M = X ; M = Y ).
+```
+
+As alternativas podem ser encadeadas, como em uma sequência de `else if`:
+
+```prolog
+conceito(N, C) :-
+    (   N >= 9 -> C = a
+    ;   N >= 7 -> C = b
+    ;   N >= 5 -> C = c
+    ;   C = d
+    ).
+```
+
+Como o resultado só é unificado com `C` depois da escolha, essa versão funciona corretamente também quando o conceito é dado. A parte `; Senao` pode ser omitida; nesse caso, se a condição falhar, a construção inteira falha. O se-então-senão é usado de novo no @sec-procedural.
 
 ## Negação por falha
 
-<!-- A escrever: `\+/1` e a hipótese do mundo fechado. -->
+O Prolog não pode provar que algo é falso: ele só pode tentar provar que é verdadeiro e falhar. A negação do Prolog, escrita `\+`, se baseia nisso. O objetivo `\+ G` é verdadeiro quando o Prolog **não consegue provar** `G`, e falso quando consegue. Essa forma de negação é chamada de **negação por falha**.
+
+```{.prolog .executavel programa="pessoas" consulta="solteiro(X)"}
+solteiro(X) :- pessoa(X), \+ casado(X).
+```
+
+As respostas são `jose` e `ana`, que não fazem parte de nenhum casal. A negação por falha pode ser definida com o corte e o `fail`:
+
+```prolog
+nao(G) :- call(G), !, fail.
+nao(_).
+```
+
+Se `G` puder ser provado, a primeira cláusula passa pelo corte e falha, e o corte impede que a segunda seja tentada: `nao(G)` falha. Se `G` não puder ser provado, a primeira cláusula falha antes do corte, e a segunda torna `nao(G)` verdadeiro. O predicado `call/1`, que executa um termo como objetivo, é apresentado na @sec-ordem-superior.
+
+### A hipótese do mundo fechado
+
+A negação por falha corresponde à **hipótese do mundo fechado**, mencionada no @sec-introducao: tudo o que não pode ser deduzido do programa é considerado falso. Para o programa `pessoas`, jose é solteiro porque nenhum fato diz que ele é casado. Essa hipótese é razoável quando o programa contém **todas** as informações relevantes, como um cadastro completo dos casais. Se o cadastro estiver incompleto, a conclusão pode estar errada.
+
+Por isso, a negação por falha não é a negação da lógica. Na lógica, o que não pode ser provado não é necessariamente falso: pode ser só desconhecido. E acrescentar premissas nunca invalida uma conclusão. Em Prolog, acrescentar o fato `casal(jose, ana)` ao programa faz `solteiro(jose)`, que era verdadeiro, se tornar falso.
+
+### Cuidado com as variáveis
+
+A negação por falha tem uma limitação importante: ela não dá valores a variáveis. Se `G` tiver variáveis sem valor, `\+ G` pergunta se **não existe nenhum** valor que torne `G` verdadeiro. Compare a regra acima com esta, em que a ordem das condições foi trocada:
+
+```{.prolog .executavel programa="pessoas" consulta="solteiro2(X)"}
+solteiro2(X) :- \+ casado(X), pessoa(X).
+```
+
+A consulta `solteiro2(X)` responde `false`. Quando `\+ casado(X)` é executado, `X` ainda não tem valor, e a pergunta passa a ser "não existe ninguém casado?". Como existe, a negação falha. Já `solteiro2(jose)` continua respondendo `true`, porque aí `X` tem valor quando a negação é executada.
+
+A regra prática é: **as variáveis de um objetivo negado devem ter valor quando a negação é executada**. Por isso, em `solteiro/1`, a condição `pessoa(X)` vem antes, para gerar os candidatos, e a negação depois, para testá-los.
+
+O operador `\=`, visto no @sec-termos, é uma negação por falha: `X \= Y` é o mesmo que `\+ X = Y`. É por isso que `X \= a` falha quando `X` não tem valor: existe um valor de `X` que unifica com `a`.
 
 ## Coletando soluções
 
-<!-- A escrever: `findall/3`, `bagof/3` e `setof/3`. -->
+Uma consulta com várias respostas as fornece uma de cada vez, por retrocesso. Muitas vezes, porém, é preciso ter todas as respostas juntas, em uma lista, para contá-las, somá-las ou ordená-las. O Prolog tem três predicados para isso: `findall/3`, `bagof/3` e `setof/3`. Os exemplos usam o programa:
+
+```{.prolog .executavel programa="cursos" consulta="findall(A, cursa(A, prolog), L)"}
+cursa(ana,   logica).
+cursa(bruno, logica).
+cursa(ana,   prolog).
+cursa(carla, prolog).
+cursa(bruno, prolog).
+```
+
+### `findall/3`
+
+O predicado `findall(Modelo, Objetivo, Lista)` encontra todas as soluções de `Objetivo` e, para cada uma, coloca em `Lista` uma cópia do `Modelo` com os valores daquela solução:
+
+```prolog
+?- findall(A, cursa(A, prolog), L).
+L = [ana, carla, bruno].
+
+?- findall(A-D, cursa(A, D), L).
+L = [ana-logica, bruno-logica, ana-prolog, carla-prolog, bruno-prolog].
+
+?- findall(A, cursa(A, fisica), L).
+L = [].
+```
+
+O modelo pode ser qualquer termo, como o par `A-D` do segundo exemplo. Quando não há soluções, `findall/3` devolve a lista vazia. O objetivo pode ter várias condições, entre parênteses:
+
+```prolog
+?- findall(Q, (between(1, 5, N), Q is N * N), L).
+L = [1, 4, 9, 16, 25].
+```
+
+### `bagof/3` e `setof/3`
+
+O predicado `bagof/3` é parecido com `findall/3`, com duas diferenças. A primeira é que ele **falha** quando não há soluções, em vez de devolver a lista vazia. A segunda aparece quando o objetivo tem variáveis que não estão no modelo. O `findall/3` as ignora; o `bagof/3` **agrupa** as soluções por elas, e dá uma resposta para cada grupo:
+
+```prolog
+?- bagof(A, cursa(A, D), L).
+D = logica, L = [ana, bruno] ;
+D = prolog, L = [ana, carla, bruno].
+```
+
+Aqui, `D` não está no modelo, e `bagof/3` deu uma lista de alunos para cada disciplina. Para que uma variável seja ignorada, como no `findall/3`, ela deve ser marcada com o operador `^`, que se lê "existe":
+
+```prolog
+?- bagof(A, D^cursa(A, D), L).
+L = [ana, bruno, ana, carla, bruno].
+```
+
+O predicado `setof/3` funciona como `bagof/3`, mas **ordena** a lista e **remove** os elementos repetidos, como `sort/2`. É o predicado certo quando se quer um conjunto:
+
+```prolog
+?- setof(A, D^cursa(A, D), L).
+L = [ana, bruno, carla].
+```
+
+Experimente essas consultas no bloco do programa `cursos`, e também `setof(D-L, setof(A, cursa(A, D), L), R)`, que monta a lista de disciplinas com os seus alunos.
+
+O SWI-Prolog tem ainda o predicado `aggregate_all/3`, que calcula diretamente um resumo das soluções, como a quantidade (`count`), a soma (`sum(E)`) ou o maior valor (`max(E)`):
+
+```prolog
+?- aggregate_all(count, cursa(_, prolog), N).
+N = 3.
+```
 
 ## Iteração declarativa
 
-<!-- A escrever: `forall/2` e `between/3`. -->
+Para percorrer todas as soluções de um objetivo e fazer alguma coisa com cada uma, como escrever na tela, o Prolog tem o predicado `forall(Condicao, Acao)`. Ele é verdadeiro se, **para toda** solução de `Condicao`, `Acao` é verdadeira:
 
-## Ordem superior
+```prolog
+?- forall(member(X, [1, 2, 3]), write(X)).
+123
+true.
+```
 
-<!-- A escrever: `call/N`, `maplist/2..5`, `foldl/4`. -->
+Combinado com `between/3`, que gera os inteiros de um intervalo, como `entre/3` do @sec-aritmetica, o `forall/2` imita o comando `for` das linguagens imperativas:
 
-## Exemplos interativos sugeridos {.unnumbered}
+```{.prolog .executavel consulta="forall(between(1, 5, I), (write(I*I), write(' ')))"}
+% Este bloco não tem programa. Faça as consultas no campo abaixo.
+```
 
-<!-- Comparar uma versão com e sem corte do mesmo predicado, usando "Todas" para ver as soluções. -->
+A saída é `1*1 2*2 3*3 4*4 5*5`: como `I*I` é uma estrutura, ela é escrita sem ser calculada. Para escrever os quadrados, seria preciso calcular antes, com `Q is I*I`. Experimente também `forall(between(10, 20, I), write(I:' '))` e `findall(Y*Y, between(1, 5, Y), L)`.
+
+O `forall/2` também tem uma leitura lógica, como o quantificador universal do @sec-logica-predicados. A consulta `forall(member(X, [3, 1, 2]), X > 0)` pergunta se todos os elementos da lista são positivos. Ele pode ser definido com duas negações: `Acao` vale para todas as soluções de `Condicao` se não existe nenhuma solução de `Condicao` para a qual `Acao` não vale.
+
+```prolog
+forall(Condicao, Acao) :- \+ (Condicao, \+ Acao).
+```
+
+Por isso, como na negação por falha, o `forall/2` não dá valores às variáveis: ele só testa ou executa ações, como escrever na tela.
+
+## Ordem superior {#sec-ordem-superior}
+
+Em Prolog, um objetivo é um termo como outro qualquer. Ele pode ser guardado em uma variável, passado como argumento e executado depois, com o predicado `call/1`:
+
+```prolog
+?- G = (X is 2 * 3), call(G).
+G = (6 is 2*3),
+X = 6.
+```
+
+Um predicado que recebe outro predicado como argumento é chamado de predicado de **ordem superior**. O `findall/3`, o `forall/2` e a negação `\+` são exemplos. A forma `call(G, A1, A2, ...)` acrescenta argumentos ao objetivo `G` antes de executá-lo: `call(plus(1), 2, X)` executa `plus(1, 2, X)`. Com isso, é possível escrever predicados que aplicam uma operação recebida como parâmetro:
+
+```{.prolog .executavel programa="ordem" consulta="teste(comp, [3, 4], X)"}
+comp([], 0).
+comp([_ | R], N1) :- comp(R, N), N1 is N + 1.
+
+soma([], 0).
+soma([C | R], S1) :- soma(R, S), S1 is S + C.
+
+teste(P, Y, Z) :- call(P, Y, Z).
+```
+
+As consultas `teste(comp, [3, 4], X)` e `teste(soma, [3, 4], X)` dão `X = 2` e `X = 7`: o mesmo predicado `teste/3` executa `comp/2` ou `soma/2`, conforme o primeiro argumento.
+
+### `maplist`
+
+O predicado `maplist/2` aplica um predicado a todos os elementos de uma lista. O `maplist/3` aplica um predicado de dois argumentos aos elementos correspondentes de duas listas, e assim por diante:
+
+```prolog
+maplist(P, [X1, ..., Xn])                 % P(X1), ..., P(Xn)
+maplist(P, [X1, ..., Xn], [Y1, ..., Yn])  % P(X1, Y1), ..., P(Xn, Yn)
+```
+
+Por exemplo, com o predicado `plus/3` do SWI-Prolog, em que `plus(A, B, C)` significa `C = A + B`:
+
+```prolog
+?- maplist(plus(2), [1, 2, 3], L).
+L = [3, 4, 5].
+```
+
+O `maplist` também funciona com predicados do programa:
+
+```{.prolog .executavel programa="ordem" consulta="maplist(vez, [1, 3, 4], [4, 5, 6], L)"}
+vez(X, Y, Z) :- Z is X * Y.
+positivo(X) :- X > 0.
+```
+
+Experimente:
+
+- `maplist(vez, [1, 3, 4], [4, 5, 6], L)`: multiplica os elementos correspondentes das duas listas, `L = [4, 15, 24]`;
+- `maplist(comp, [[3, 4, 5], [1, 2, 6, 5]], L)`: o comprimento de cada lista, `L = [3, 4]`;
+- `maplist(positivo, [1, 2, 3])`: verifica se todos os elementos são positivos;
+- `length(L, 3), maplist(between(0, 1), L)`: **gera** todas as listas de três elementos iguais a 0 ou 1, uma a cada resposta.
+
+O último exemplo mostra que, como qualquer predicado Prolog, `maplist` também pode gerar soluções, se o predicado aplicado gerar.
+
+### Outros predicados de ordem superior
+
+A biblioteca do SWI-Prolog tem outros predicados de ordem superior muito úteis:
+
+- `include(P, L, L1)`: `L1` contém os elementos de `L` que satisfazem `P`. Por exemplo, `include(positivo, [3, -1, 2, 0], L)` dá `L = [3, 2]`;
+- `exclude(P, L, L1)`: o contrário, os elementos que **não** satisfazem `P`;
+- `foldl(P, L, V0, V)`: combina os elementos de `L` um a um, começando com o valor `V0`. Com `plus/3`, `foldl(plus, [1, 2, 3, 4], 0, S)` soma os elementos da lista, `S = 10`.
+
+Para não precisar definir um predicado só para usá-lo uma vez com `maplist`, o SWI-Prolog permite escrever predicados anônimos, chamados de **expressões lambda**, com o operador `>>`. Os parâmetros ficam em uma lista à esquerda, e o corpo, à direita:
+
+```prolog
+?- maplist([X, Y]>>(Y is X * X), [1, 2, 3], L).
+L = [1, 4, 9].
+```
+
+### Construindo objetivos
+
+Como os objetivos são termos, eles podem ser construídos durante a execução, com o predicado `=..` do @sec-termos, e depois executados com `call/1`:
+
+```prolog
+?- Op = vez, G =.. [Op, 3, 4, R], call(G).
+Op = vez,
+G = vez(3, 4, 12),
+R = 12.
+```
+
+Essa técnica permite, por exemplo, escrever programas que escolhem qual operação executar a partir de um dado, ou meta-interpretadores como os do @sec-resolucao e do @sec-aritmetica.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Retire o corte de `max2/3` e o de `max3/3` e compare, nos dois casos, as respostas de `max2(5, 2, M)` e `max3(5, 2, M)`, pedindo todas. O que isso mostra sobre cortes verdes e vermelhos?
+2. Corrija o predicado `add/3` para que `add(a, [a, b], [a, a, b])` falhe, e o predicado `conceito/2` para que `conceito(9.5, b)` falhe, mantendo os cortes.
+3. O predicado `ocorrencias(X, L, N)` conta quantas vezes `X` aparece na lista `L`:
+
+   ```prolog
+   ocorrencias(_, [], 0) :- !.
+   ocorrencias(A, [A | B], N) :- ocorrencias(A, B, N1), N is N1 + 1, !.
+   ocorrencias(A, [_ | C], N) :- ocorrencias(A, C, N).
+   ```
+
+   Que resposta ele dá para `ocorrencias(a, [a, b, a], 1)`? Por quê? Reescreva o predicado sem cortes, usando `\==` ou `\=`, e depois com se-então-senão.
+4. No programa `pessoas`, escreva `sozinho(X)`, verdadeiro quando `X` é uma pessoa que não é casada nem namora. Teste com `X` dado e com `X` desconhecido.
+5. Considere `diferente(X, Y) :- \+ X = Y.` Qual é a resposta de `diferente(a, b)`, `diferente(a, X)` e `X = b, diferente(a, X)`? Explique.
+6. Usando o programa `cursos`, escreva consultas que encontrem:
+   (a) a lista de disciplinas de ana;
+   (b) a lista, sem repetições e em ordem, de todas as disciplinas;
+   (c) quantos alunos cursam cada disciplina, na forma `[logica-2, prolog-3]`;
+   (d) os alunos que cursam lógica e Prolog ao mesmo tempo.
+7. O predicado `subconjunto(L, S)` gera os subconjuntos da lista `L`:
+
+   ```prolog
+   subconjunto([], []).
+   subconjunto([A | B], [A | C]) :- subconjunto(B, C).
+   subconjunto([_ | B], C) :- subconjunto(B, C).
+   ```
+
+   Use-o com `findall/3` para escrever `partes(L, P)`, em que `P` é o conjunto de todos os subconjuntos de `L`. Quantos elementos tem `P` quando `L` tem 4 elementos?
+8. Use `forall/2` e `between/3` para escrever a tabuada de multiplicação de um número `N`, no formato `3 x 1 = 3`, uma linha para cada valor de 1 a 10.
+9. Usando `maplist`, `include`, `exclude` ou `foldl`, sem recursão explícita, escreva:
+   (a) `quadrados(L, Q)`, em que `Q` é a lista dos quadrados dos elementos de `L`;
+   (b) `pares(L, P)`, em que `P` contém os números pares de `L`;
+   (c) `produto(L, P)`, em que `P` é o produto dos elementos de `L`;
+   (d) `todos_iguais(L)`, verdadeiro quando todos os elementos de `L` são iguais.
+10. Escreva sua própria versão de `maplist/3`, com o nome `aplica/3`, usando `call/3`.
