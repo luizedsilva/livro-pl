@@ -8,30 +8,500 @@
 
 <!-- Base: slides "Programação Lógica" — Seção "Busca em Espaço de Estados": Introdução, Algoritmo não determinístico, Busca em largura, Busca em profundidade. -->
 
+Uma das marcas da inteligência é a capacidade de resolver problemas. Para que um computador resolva um problema sem que alguém lhe diga, passo a passo, o que fazer, ele precisa **procurar** a solução entre as muitas possibilidades. A **busca em espaço de estados** é uma das técnicas mais antigas da inteligência artificial para fazer isso, e o Prolog, que já executa os seus programas fazendo uma busca, é uma linguagem natural para ela.
+
+A ideia é ver o problema como um **agente**, uma entidade capaz de executar ações que modificam o estado do seu mundo. A partir de um estado inicial, o agente procura uma sequência de ações que leve o mundo a um estado em que o problema esteja resolvido. Essa sequência de ações é a solução.
+
+Neste capítulo, o mesmo programa de busca resolve vários problemas: o mundo do aspirador, o fazendeiro que precisa atravessar o rio, os jarros d'água e os missionários e canibais. Todos os blocos formam o programa `busca`.
+
 ## Formulação de problemas
 
-<!-- A escrever: Estados, ações, estado inicial e objetivo; o mundo do aspirador. -->
+Para resolver um problema por busca, é preciso descrevê-lo com quatro elementos:
+
+- **estado**: a situação em que os objetos do problema se encontram em um dado instante;
+- **estado inicial**: a situação dos objetos no início do problema;
+- **estado final**, ou **meta**: a situação em que se deseja colocar os objetos, isto é, como eles devem estar para que o problema esteja resolvido. Pode haver mais de um estado final;
+- **ações**: as transformações que levam de um estado a outro.
+
+Os estados e as ações formam um grafo, o **espaço de estados**: cada estado é um vértice, e cada ação é uma aresta orientada, do estado em que a ação é aplicada para o estado que ela produz. Resolver o problema é encontrar, nesse grafo, um caminho do estado inicial até um estado final.
+
+### O mundo do aspirador
+
+O primeiro exemplo é um mundo bem pequeno. Um aspirador de pó automático, o agente, deve limpar uma casa com duas salas, lado a lado. Cada sala pode estar suja ou limpa, e o aspirador está em uma delas:
+
+```
+        sala 1               sala 2
+   +---------------+    +---------------+
+   |   aspirador   |    |               |
+   |    sujeira    |    |    sujeira    |
+   +---------------+    +---------------+
+```
+
+O aspirador sabe executar três ações: `entrarSala1`, `entrarSala2` e `aspirar`. A ação `aspirar` limpa a sala em que o aspirador está.
+
+O primeiro passo é escolher uma **representação** para os estados: uma estrutura que guarde tudo o que importa sobre a situação do mundo. Para o aspirador, um estado pode ser a lista `[X, Y, Z]`, em que:
+
+- `X` é a posição do aspirador, 1 ou 2;
+- `Y` indica se a sala 1 está suja (1) ou limpa (0);
+- `Z` indica se a sala 2 está suja (1) ou limpa (0).
+
+Por exemplo, o estado em que o aspirador está na sala 2 e somente a sala 2 está suja é `[2, 0, 1]`. A figura acima mostra o estado `[1, 1, 1]`. Como cada um dos três valores tem duas possibilidades, o mundo do aspirador tem $2 \times 2 \times 2 = 8$ estados.
+
+As ações são descritas pelo predicado `oper(P, A, S, S1)`: no problema `P`, a ação `A` transforma o estado `S` no estado `S1`. O nome do problema, o primeiro argumento, permite que vários problemas convivam no mesmo programa. A ação pode ter condições, que são escritas no corpo da cláusula ou nos próprios argumentos. Por exemplo, o aspirador só pode aspirar uma sala que está suja:
+
+```{.prolog .executavel programa="busca" consulta="oper(aspirador, A, [2, 0, 1], S)"}
+:- discontiguous oper/4, inicial/2, meta/2.
+
+% oper(P, A, S, S1): no problema P, a ação A leva do estado S ao S1
+oper(aspirador, entrarSala1, [2, Y, Z], [1, Y, Z]).
+oper(aspirador, entrarSala2, [1, Y, Z], [2, Y, Z]).
+oper(aspirador, aspirar, [1, 1, Z], [1, 0, Z]).
+oper(aspirador, aspirar, [2, Y, 1], [2, Y, 0]).
+
+% o estado inicial e os estados finais do problema
+inicial(aspirador, [1, 1, 1]).
+meta(aspirador, [_, 0, 0]).
+```
+
+A primeira cláusula diz que, se o aspirador está na sala 2, a ação `entrarSala1` o leva para a sala 1 e não muda a sujeira das salas. A terceira diz que, se o aspirador está na sala 1 e ela está suja, a ação `aspirar` deixa a sala 1 limpa. As condições estão nos próprios argumentos: a cláusula só se aplica a estados que unificam com `[1, 1, Z]`.
+
+O **problema** fica completo com o estado inicial, todas as salas sujas e o aspirador na sala 1, e com os estados finais: as duas salas limpas, com o aspirador em qualquer uma delas. O `_` de `meta(aspirador, [_, 0, 0])` descreve os dois estados finais, `[1, 0, 0]` e `[2, 0, 0]`, de uma só vez. Como os fatos `oper`, `inicial` e `meta` de outros problemas aparecem em outros blocos, mais adiante, a diretiva `discontiguous` avisa o Prolog de que as cláusulas desses predicados não estão juntas.
+
+A consulta sugerida pergunta quais ações podem ser aplicadas no estado `[2, 0, 1]`, e a que estados elas levam. São duas respostas: `entrarSala1` leva a `[1, 0, 1]`, e `aspirar` leva a `[2, 0, 0]`. Esses são os **sucessores** do estado `[2, 0, 1]`. O predicado `sucessores/3` os reúne em uma lista de pares `Ação-Estado`, com o `findall/3` do @sec-controle:
+
+```{.prolog .executavel programa="busca" consulta="sucessores(aspirador, [2, 0, 1], L)"}
+% sucessores(P, S, L): L é a lista de pares Ação-Estado
+% alcançados a partir de S com uma só ação
+sucessores(P, S, L) :-
+    findall(A-S1, oper(P, A, S, S1), L).
+```
+
+### Desenhando o espaço de estados
+
+Com as ações descritas por `oper/4`, o próprio programa pode desenhar o espaço de estados. O predicado `espaco/2` abaixo usa o renderizador `graphviz`, apresentado no @sec-estruturas, para desenhar todos os estados que podem ser alcançados a partir do estado inicial. O estado inicial aparece com borda grossa, e os estados finais, com borda dupla:
+
+```{.prolog .executavel programa="busca" consulta="espaco(aspirador, G)"}
+:- use_rendering(graphviz).
+
+% espaco(P, G): G é o desenho do espaço de estados do problema P
+espaco(P, digraph([node([shape=box]) | Ds])) :-
+    inicial(P, S0),
+    alcancaveis(P, [S0], Estados),
+    findall(node(S, Atr),
+            ( member(S, Estados), atributos(P, S, Atr) ),
+            Nos),
+    findall(edge(S -> S1, [label=A]),
+            ( member(S, Estados), oper(P, A, S, S1) ),
+            Arestas),
+    append(Nos, Arestas, Ds).
+
+atributos(P, S, [style=bold]) :- inicial(P, S), !.
+atributos(P, S, [peripheries=2]) :- meta(P, S), !.
+atributos(_, _, []).
+
+% alcancaveis(P, E0, E): E é o conjunto (lista ordenada) dos estados
+% que podem ser alcançados a partir dos estados de E0
+alcancaveis(P, Estados0, Estados) :-
+    findall(S1, ( member(S, Estados0), oper(P, _, S, S1) ), L),
+    sort(L, Novos),
+    ord_union(Estados0, Novos, Estados1),
+    (   Estados1 == Estados0
+    ->  Estados = Estados0
+    ;   alcancaveis(P, Estados1, Estados)
+    ).
+```
+
+O predicado `alcancaveis/3` começa com a lista que contém só o estado inicial e, a cada passo, acrescenta a ela todos os sucessores dos estados que ela já contém. Quando um passo não acrescenta nenhum estado novo, a lista está completa. O `sort/2` elimina os estados repetidos, e `ord_union/3`, do SWI-Prolog, faz a união de duas listas ordenadas, sem repetir elementos. Em seguida, `espaco/2` declara um nó para cada estado e uma aresta, rotulada com o nome da ação, para cada ação aplicável a cada estado.
+
+No desenho, os oito estados do mundo do aspirador são alcançáveis a partir de `[1, 1, 1]`. Repare que as ações `entrarSala1` e `entrarSala2` formam **ciclos**: elas levam de um estado a outro e de volta ao primeiro. Encontre no desenho dois caminhos diferentes de `[1, 1, 1]` até um dos estados finais. O mais curto tem três ações: aspirar a sala 1, entrar na sala 2 e aspirá-la.
 
 ## Algoritmo não determinístico
 
-<!-- A escrever: O retrocesso do Prolog como busca; detecção de ciclos. -->
+O algoritmo mais simples para encontrar um caminho no espaço de estados mantém uma coleção de estados candidatos, a **fronteira**, que começa só com o estado inicial. A cada passo, ele retira um estado qualquer da fronteira. Se esse estado for final, o problema está resolvido. Senão, os sucessores do estado entram na fronteira:
+
+```
+BUSCA(problema)
+  fronteira <- { estado inicial }
+  enquanto a fronteira não estiver vazia:
+      S <- retira um estado QUALQUER da fronteira
+      se S é um estado final:
+          retorne o caminho do estado inicial até S
+      acrescente à fronteira os sucessores de S
+  retorne fracasso
+```
+
+O algoritmo é **não determinístico**: ele não diz qual estado deve ser retirado da fronteira, e escolhas diferentes levam a buscas diferentes. Para o aspirador, no primeiro passo, o estado `[1, 1, 1]` é retirado e os seus sucessores `[2, 1, 1]` e `[1, 0, 1]` entram na fronteira. No segundo passo, qualquer um dos dois pode ser escolhido, e assim por diante.
+
+Como vimos no @sec-resolucao, a execução de um programa Prolog também é uma busca: quando há mais de uma cláusula que pode ser usada, o Prolog escolhe a primeira e, se ela não levar a uma resposta, retrocede e tenta a próxima. Por isso, o algoritmo pode ser escrito em Prolog quase sem esforço, deixando que o retrocesso faça as escolhas:
+
+```{.prolog .executavel programa="busca" consulta="length(A, 3), procura(aspirador, A)"}
+% procura(P, Acoes): Acoes leva do estado inicial de P a um estado final
+procura(P, Acoes) :-
+    inicial(P, S0),
+    caminho(P, S0, Acoes).
+
+% caminho(P, S, Acoes): Acoes leva do estado S a um estado final
+caminho(P, S, []) :-
+    meta(P, S).
+caminho(P, S, [A | As]) :-
+    oper(P, A, S, S1),
+    caminho(P, S1, As).
+```
+
+A definição de `caminho/3` é recursiva, como a de `antecessor` no @sec-fatos-regras: se `S` já é um estado final, nenhuma ação é necessária. Senão, a solução é uma ação `A` que leva de `S` a um sucessor `S1`, seguida de um caminho de `S1` até um estado final. A escolha da ação fica por conta do Prolog, que tenta as cláusulas de `oper/4` na ordem do programa.
+
+A consulta sugerida, `length(A, 3), procura(aspirador, A)`, procura uma solução com exatamente três ações, e a encontra: `[aspirar, entrarSala2, aspirar]`. Experimente com `length(A, 2)`: não há solução com duas ações, e a consulta falha.
+
+### Detecção de ciclos
+
+Sem o limite de três ações, a consulta `procura(aspirador, A)` **nunca termina**. Siga o que o Prolog faz a partir de `[1, 1, 1]`: a primeira ação aplicável é `entrarSala2`, que leva a `[2, 1, 1]`; nesse estado, a primeira ação aplicável é `entrarSala1`, que leva de volta a `[1, 1, 1]`. O Prolog entra em um ciclo, indo e voltando entre as duas salas, e a lista de ações cresce sem parar, até que a memória se esgote. Não tente essa consulta: o resultado é só uma mensagem de erro.
+
+É o mesmo problema da relação `caminho` em um grafo com ciclos, que vimos no @sec-estruturas, e a solução é a mesma: guardar os estados já visitados e nunca voltar a eles. O algoritmo fica assim:
+
+```
+BUSCA'(problema)
+  visitados <- { }
+  fronteira <- { estado inicial }
+  enquanto a fronteira não estiver vazia:
+      S <- retira um estado QUALQUER da fronteira
+      se S é um estado final:
+          retorne o caminho do estado inicial até S
+      visitados <- visitados + { S }
+      acrescente à fronteira os sucessores de S que não estão em visitados
+  retorne fracasso
+```
+
+Em Prolog, `caminho/4` ganha um argumento a mais, a lista dos estados visitados no caminho, que começa com o estado inicial. Um sucessor só é usado se não estiver nessa lista:
+
+```{.prolog .executavel programa="busca" consulta="profundidade(aspirador, A)"}
+% profundidade(P, Acoes): busca em profundidade, sem repetir estados
+profundidade(P, Acoes) :-
+    inicial(P, S0),
+    caminho(P, S0, [S0], Acoes).
+
+% caminho(P, S, Visitados, Acoes): Acoes leva do estado S a um
+% estado final, sem passar pelos estados da lista Visitados
+caminho(P, S, _, []) :-
+    meta(P, S).
+caminho(P, S, Visitados, [A | As]) :-
+    oper(P, A, S, S1),
+    \+ member(S1, Visitados),
+    caminho(P, S1, [S1 | Visitados], As).
+```
+
+Os predicados `caminho/3` e `caminho/4` têm o mesmo nome, mas aridades diferentes, e portanto são predicados diferentes, como `inverte/2` e `inverte/3` no @sec-listas. Agora a busca sempre termina, porque um caminho que não repete estados tem, no máximo, tantos estados quantos existem no problema.
+
+A primeira solução encontrada é `[entrarSala2, aspirar, entrarSala1, aspirar]`: o aspirador entra na sala 2, aspira, volta para a sala 1 e a aspira. É uma solução correta, mas não é a mais curta. Peça mais respostas para ver as outras soluções, incluindo a de três ações. A busca nunca encontra a mesma solução duas vezes, mas algumas soluções têm ações inúteis no final, como `[aspirar, entrarSala2, aspirar, entrarSala1]`. Elas aparecem porque o Prolog procura caminhos até qualquer um dos estados finais, e `[2, 0, 0]` e `[1, 0, 0]` são ambos finais.
+
+Para mostrar a solução, o predicado `mostra/2` refaz o caminho a partir do estado inicial, escrevendo cada ação e o estado a que ela leva. O `once/1` impede que o Prolog procure outras formas de aplicar a mesma ação:
+
+```{.prolog .executavel programa="busca" consulta="profundidade(aspirador, A), mostra(aspirador, A)"}
+% mostra(P, Acoes): escreve os estados percorridos pelas Acoes
+mostra(P, Acoes) :-
+    inicial(P, S0),
+    format("~w~n", [S0]),
+    mostra(P, S0, Acoes).
+
+mostra(_, _, []).
+mostra(P, S, [A | As]) :-
+    once(oper(P, A, S, S1)),
+    format("  ~w -> ~w~n", [A, S1]),
+    mostra(P, S1, As).
+```
 
 ## Busca em profundidade
 
-<!-- A escrever: Problema do fazendeiro (lobo, cabra e repolho). -->
+O algoritmo não determinístico deixa em aberto qual estado deve ser retirado da fronteira. Duas escolhas determinísticas são as mais comuns, e dão origem às duas estratégias de **busca cega**, que não usam nenhum conhecimento sobre o problema além das ações.
+
+Na **busca em profundidade**, a fronteira é uma **pilha**: os sucessores do estado retirado entram no **início** da fronteira, e o próximo estado retirado é sempre o primeiro. Assim, a busca sempre continua a partir do estado mais recente, e só volta para trás quando chega a um estado sem sucessores novos:
+
+```
+BUSCA-PROFUNDIDADE(problema)
+  visitados <- { }
+  fronteira <- [ estado inicial ]
+  enquanto a fronteira não estiver vazia:
+      S <- retira o PRIMEIRO estado da fronteira
+      se S é um estado final:
+          retorne o caminho do estado inicial até S
+      visitados <- visitados + { S }
+      coloque no INÍCIO da fronteira os sucessores de S que não estão em visitados
+  retorne fracasso
+```
+
+É exatamente o que o Prolog faz com o predicado `profundidade/2` da seção anterior, e daí o seu nome. O Prolog tenta a primeira ação aplicável e segue em frente a partir do novo estado; as outras ações ficam guardadas como pontos de escolha, vistos no @sec-controle, e só são tentadas quando o caminho atual falha. A pilha da busca em profundidade não precisa ser programada: ela é a própria pilha de execução do Prolog.
+
+Há uma diferença sutil entre o algoritmo e o programa. No algoritmo, um estado visitado nunca mais é examinado. No programa, a lista `Visitados` contém só os estados do caminho atual: quando o Prolog retrocede, os estados do caminho abandonado saem da lista, e podem ser visitados de novo por outro caminho. Por isso, o programa não entra em ciclos, mas pode examinar o mesmo estado muitas vezes. Nos problemas pequenos deste capítulo, isso não faz diferença.
+
+### O problema do fazendeiro
+
+Um problema clássico para a busca em profundidade é o do fazendeiro:
+
+> Um fazendeiro encontra-se na margem esquerda de um rio, levando consigo um lobo, uma cabra e um repolho. O fazendeiro precisa atingir a outra margem do rio com toda a sua carga intacta, mas dispõe somente de um pequeno bote, com capacidade para levar apenas ele mesmo e mais uma de suas cargas. O fazendeiro pode cruzar o rio quantas vezes forem necessárias, mas, na ausência do fazendeiro, o lobo come a cabra, e a cabra come o repolho. Encontre uma sequência de travessias que resolva o problema.
+
+O estado pode ser representado pela lista `[F, L, C, R]`, com a margem em que estão o fazendeiro, o lobo, a cabra e o repolho, nessa ordem. Cada margem é `e`, a esquerda, ou `d`, a direita. O estado inicial é `[e, e, e, e]`, e a meta é `[d, d, d, d]`.
+
+Em cada travessia, o fazendeiro vai sozinho para a outra margem ou leva uma das cargas que estão na mesma margem que ele. Em vez de escrever uma cláusula para cada sentido da travessia, o predicado `outra/2` dá a margem oposta. Uma travessia só é permitida se o estado resultante for **seguro**: a cabra está com o fazendeiro ou longe do lobo e do repolho:
+
+```{.prolog .executavel programa="busca" consulta="profundidade(fazendeiro, A), mostra(fazendeiro, A)"}
+oper(fazendeiro, sozinho, [F, L, C, R], [F1, L, C, R]) :-
+    outra(F, F1), seguro([F1, L, C, R]).
+oper(fazendeiro, leva(lobo), [F, F, C, R], [F1, F1, C, R]) :-
+    outra(F, F1), seguro([F1, F1, C, R]).
+oper(fazendeiro, leva(cabra), [F, L, F, R], [F1, L, F1, R]) :-
+    outra(F, F1), seguro([F1, L, F1, R]).
+oper(fazendeiro, leva(repolho), [F, L, C, F], [F1, L, C, F1]) :-
+    outra(F, F1), seguro([F1, L, C, F1]).
+
+outra(e, d).
+outra(d, e).
+
+% seguro(S): no estado S, ninguém é comido
+seguro([F, L, C, R]) :-
+    (   C == F
+    ->  true
+    ;   C \== L, C \== R
+    ).
+
+inicial(fazendeiro, [e, e, e, e]).
+meta(fazendeiro, [d, d, d, d]).
+```
+
+Repare como a unificação expressa as condições das travessias. Na cláusula de `leva(lobo)`, o estado `[F, F, C, R]` usa a mesma variável para o fazendeiro e o lobo: o fazendeiro só pode levar o lobo se os dois estiverem na mesma margem. No estado resultante, `[F1, F1, C, R]`, os dois estão juntos na outra margem.
+
+Em `seguro/1`, o se-então-senão do @sec-controle garante que o teste tenha uma resposta só. Com uma disjunção, como `C == F ; C \== L, C \== R`, um estado em que os dois lados são verdadeiros, como `[e, d, e, d]`, seria considerado seguro duas vezes, e cada solução apareceria repetida.
+
+A solução encontrada tem sete travessias: o fazendeiro leva a cabra, volta sozinho, leva o lobo, traz a cabra de volta, leva o repolho, volta sozinho e, finalmente, leva a cabra. O truque é trazer a cabra de volta no meio do caminho. Peça a próxima resposta: há uma segunda solução, simétrica, que leva o repolho antes do lobo. E não há outras.
+
+### Destacando a solução
+
+O problema do fazendeiro tem 16 estados possíveis, mas só 10 deles são seguros, e todos os 10 podem ser alcançados a partir do estado inicial. O predicado `espaco/3` desenha esse espaço e destaca, em vermelho, as arestas do caminho percorrido pela solução, como o predicado `destaca/2` do @sec-estruturas:
+
+```{.prolog .executavel programa="busca" consulta="profundidade(fazendeiro, A), espaco(fazendeiro, A, G)"}
+% estados(P, Acoes, Ss): Ss são os estados percorridos pelas Acoes
+estados(P, Acoes, [S0 | Ss]) :-
+    inicial(P, S0),
+    estados(P, S0, Acoes, Ss).
+
+estados(_, _, [], []).
+estados(P, S, [A | As], [S1 | Ss]) :-
+    once(oper(P, A, S, S1)),
+    estados(P, S1, As, Ss).
+
+% espaco(P, Acoes, G): o espaço de estados de P, com o caminho
+% percorrido pelas Acoes destacado
+espaco(P, Acoes, digraph([node([shape=box]) | Ds])) :-
+    espaco(P, digraph([_ | Ds0])),
+    estados(P, Acoes, Ss),
+    maplist(destaca(Ss), Ds0, Ds).
+
+destaca(Ss, edge(S -> S1, Atr), edge(S -> S1, [color=red, penwidth=2 | Atr])) :-
+    nextto(S, S1, Ss), !.
+destaca(_, D, D).
+```
+
+O predicado `maplist/3`, do @sec-controle, aplica `destaca/3` a cada declaração do desenho. As arestas cujos estados aparecem lado a lado na lista `Ss` ganham a cor vermelha; as outras declarações, incluindo os nós, ficam como estão.
+
+No desenho, cada travessia aparece duas vezes, uma em cada sentido, porque toda travessia pode ser desfeita. O desenho mostra também por que o problema tem exatamente duas soluções: depois que a cabra atravessa e o fazendeiro volta, o caminho se divide em dois ramos, um que leva o lobo e outro que leva o repolho, e os dois ramos se encontram de novo em `[d, d, e, d]`.
 
 ## Busca em largura
 
-<!-- A escrever: Fila de caminhos; problema dos jarros. -->
+Na **busca em largura**, a fronteira é uma **fila**: os sucessores do estado retirado entram no **final** da fronteira, e o próximo estado retirado é sempre o primeiro. Assim, a busca examina primeiro todos os estados que estão a uma ação do estado inicial, depois todos os que estão a duas ações, e assim por diante:
+
+```
+BUSCA-LARGURA(problema)
+  visitados <- { }
+  fronteira <- [ estado inicial ]
+  enquanto a fronteira não estiver vazia:
+      S <- retira o PRIMEIRO estado da fronteira
+      se S é um estado final:
+          retorne o caminho do estado inicial até S
+      visitados <- visitados + { S }
+      coloque no FINAL da fronteira os sucessores de S que não estão em visitados
+  retorne fracasso
+```
+
+A única diferença em relação à busca em profundidade é o lugar em que os sucessores entram na fronteira, mas a consequência é importante: como os estados são examinados em ordem de distância ao estado inicial, a primeira solução encontrada pela busca em largura é sempre uma das **mais curtas**, com o menor número de ações. A busca em profundidade não tem essa garantia, como vimos no aspirador.
+
+Agora o retrocesso do Prolog não ajuda: ele sempre continua a partir do estado mais recente, que é o comportamento de uma pilha. A fila precisa ser programada explicitamente, como uma lista de **nós**. Cada nó guarda um estado e o caminho que levou até ele, porque, quando o estado final for encontrado, é preciso saber como se chegou lá. O nó é um par `Estado-Acoes`, em que `Acoes` é a lista das ações que levam do estado inicial ao estado, **de trás para frente**: a última ação fica na cabeça da lista, e acrescentar uma ação é só colocá-la na frente.
+
+```{.prolog .executavel programa="busca" consulta="largura(aspirador, A)"}
+% largura(P, Acoes): busca em largura
+largura(P, Acoes) :-
+    inicial(P, S0),
+    largura(P, [S0-[]], [S0], Inv),
+    reverse(Inv, Acoes).
+
+% largura(P, Fila, Visitados, Inv): Inv é a solução, invertida,
+% encontrada a partir dos nós da Fila
+largura(P, [S-Inv | _], _, Inv) :-
+    meta(P, S), !.
+largura(P, [S-Inv | Fila], Visitados, Sol) :-
+    findall(S1-[A | Inv],
+            ( oper(P, A, S, S1), \+ memberchk(S1, Visitados) ),
+            Filhos),
+    findall(S1, member(S1-_, Filhos), Novos),
+    append(Visitados, Novos, Visitados1),
+    append(Fila, Filhos, Fila1),
+    largura(P, Fila1, Visitados1, Sol).
+```
+
+O predicado `largura/4` segue o algoritmo. A primeira cláusula retira o primeiro nó da fila e verifica se o seu estado é final; o corte impede que a busca continue depois de encontrar a solução. A segunda cláusula gera, com `findall/3`, os nós sucessores, os **filhos**, cada um com a sua ação acrescentada ao caminho, descartando os estados já visitados. Os estados dos filhos são marcados como visitados, e os filhos entram no **final** da fila com `append(Fila, Filhos, Fila1)`. Quando a fila fica vazia, nenhuma cláusula se aplica, e a busca falha: é o "retorne fracasso" do algoritmo.
+
+Há uma pequena diferença em relação ao algoritmo: o programa marca um estado como visitado quando ele **entra** na fila, e não quando sai. Assim, o mesmo estado não entra na fila duas vezes, o que economiza trabalho sem mudar o resultado.
+
+Para o aspirador, a busca em largura encontra a solução de três ações, `[aspirar, entrarSala2, aspirar]`.
+
+### O problema dos jarros
+
+Um problema em que a busca em largura se sai bem é o dos jarros:
+
+> Há dois jarros, com capacidade de 3 e de 4 litros. Nenhum dos jarros tem marcas de medida, de forma que só se pode saber exatamente o conteúdo de um jarro quando ele está cheio. Podemos encher ou esvaziar um jarro, ou despejar a água de um jarro no outro. Encontre uma sequência de passos que deixe o jarro de 4 litros com exatamente 2 litros de água.
+
+O estado é o par `[X, Y]`, em que `X`, entre 0 e 3, é o conteúdo do primeiro jarro, e `Y`, entre 0 e 4, o do segundo. Os dois jarros começam vazios, e a meta é qualquer estado em que o segundo jarro tenha 2 litros.
+
+As ações de encher e esvaziar são diretas. Despejar a água do primeiro jarro no segundo tem dois casos: se a água couber no segundo jarro, o primeiro fica vazio; senão, o segundo fica cheio, e o que sobra fica no primeiro. Os dois casos se resumem em uma fórmula: a quantidade despejada é o mínimo entre o que há no primeiro jarro e o espaço livre no segundo.
+
+```{.prolog .executavel programa="busca" consulta="largura(jarros, A), mostra(jarros, A)"}
+oper(jarros, enche1, [X, Y], [3, Y]) :- X < 3.
+oper(jarros, enche2, [X, Y], [X, 4]) :- Y < 4.
+oper(jarros, esvazia1, [X, Y], [0, Y]) :- X > 0.
+oper(jarros, esvazia2, [X, Y], [X, 0]) :- Y > 0.
+oper(jarros, despeja1em2, [X, Y], [X1, Y1]) :-
+    X > 0, Y < 4,
+    T is min(X, 4 - Y),         % quantidade despejada
+    X1 is X - T,
+    Y1 is Y + T.
+oper(jarros, despeja2em1, [X, Y], [X1, Y1]) :-
+    Y > 0, X < 3,
+    T is min(Y, 3 - X),
+    X1 is X + T,
+    Y1 is Y - T.
+
+inicial(jarros, [0, 0]).
+meta(jarros, [_, 2]).
+```
+
+As condições, como `X < 3` em `enche1`, impedem ações que não mudam o estado: não faz sentido encher um jarro que já está cheio.
+
+A busca em largura encontra uma solução de seis passos: encher o jarro de 3 litros e despejá-lo no de 4; encher de novo o jarro de 3 litros e completar o de 4, o que deixa 2 litros no primeiro; esvaziar o jarro de 4 litros e despejar nele os 2 litros. Não há solução mais curta. Compare com a busca em profundidade, `profundidade(jarros, A)`, que encontra primeiro uma solução de oito passos. Use também `espaco(jarros, G)` para ver o espaço de estados, bem mais emaranhado que o do fazendeiro.
+
+### Profundidade e largura no mesmo programa
+
+Os algoritmos das duas buscas diferem em um único ponto: onde os filhos entram na fronteira. Com a fronteira programada explicitamente, como em `largura/4`, basta trocar a ordem dos argumentos de `append/3` para obter a busca em profundidade. O predicado `busca/3` recebe a estratégia como argumento, e o predicado `junta/4` coloca os filhos no lugar certo:
+
+```{.prolog .executavel programa="busca" consulta="busca(profundidade, aspirador, A)"}
+% busca(E, P, Acoes): resolve o problema P com a estratégia E
+busca(E, P, Acoes) :-
+    inicial(P, S0),
+    busca(E, P, [S0-[]], [S0], Inv),
+    reverse(Inv, Acoes).
+
+busca(_, P, [S-Inv | _], _, Inv) :-
+    meta(P, S), !.
+busca(E, P, [S-Inv | Fronteira], Visitados, Sol) :-
+    findall(S1-[A | Inv],
+            ( oper(P, A, S, S1), \+ memberchk(S1, Visitados) ),
+            Filhos),
+    findall(S1, member(S1-_, Filhos), Novos),
+    append(Visitados, Novos, Visitados1),
+    junta(E, Filhos, Fronteira, Fronteira1),
+    busca(E, P, Fronteira1, Visitados1, Sol).
+
+% junta(E, Filhos, F, F1): F1 é a fronteira F com os Filhos
+junta(largura, Filhos, F, F1) :- append(F, Filhos, F1).        % fila
+junta(profundidade, Filhos, F, F1) :- append(Filhos, F, F1).   % pilha
+```
+
+Esse é um programa de busca **genérico**: ele não sabe nada sobre aspiradores, fazendeiros ou jarros. Tudo o que ele usa de um problema são os predicados `inicial/2`, `meta/2` e `oper/4`. Para resolver um problema novo, basta descrevê-lo com esses três predicados.
+
+Ao contrário de `profundidade/2`, a versão em profundidade de `busca/3` segue o algoritmo à risca: um estado visitado nunca mais é examinado, mesmo depois que a busca volta atrás. Por isso, ela pode encontrar uma solução diferente. A tabela compara o número de ações das soluções encontradas:
+
+| Problema | `profundidade/2` | `busca(profundidade, ...)` | `busca(largura, ...)` |
+|----------|:----------------:|:--------------------------:|:---------------------:|
+| aspirador | 4 | 4 | 3 |
+| fazendeiro | 7 | 7 | 7 |
+| jarros | 8 | 6 | 6 |
+
+Só a busca em largura garante a solução mais curta. Nos jarros, a versão em profundidade de `busca/3` também encontrou uma solução de seis passos, mas por sorte: a ordem das cláusulas de `oper/4` favoreceu o caminho certo.
+
+A garantia da busca em largura tem um preço. A fronteira da busca em profundidade guarda os estados de um caminho e os seus irmãos; a da busca em largura guarda todos os estados de um mesmo nível, e o número de estados em cada nível pode crescer exponencialmente com a distância ao estado inicial. Em problemas grandes, a busca em largura esgota a memória muito antes da busca em profundidade.
+
+Nem sempre, porém, a solução mais curta é a melhor. Se as ações tiverem custos diferentes, como as distâncias entre cidades em um mapa, pode ser melhor fazer mais ações de menor custo. E, quando o espaço de estados é muito grande, nenhuma das buscas cegas é viável. Esses problemas são o assunto do @sec-heuristica, que usa o conhecimento sobre o problema para guiar a busca.
 
 ## Outros problemas
 
-<!-- A escrever: Missionários e canibais. -->
+### Missionários e canibais
 
-## Exemplos interativos sugeridos {.unnumbered}
+O último problema deste capítulo é outro clássico de travessia de rio:
 
-<!-- Um mesmo programa de busca genérico, aplicado a vários problemas (fazendeiro, jarros). -->
+> Três missionários e três canibais precisam atravessar um rio com um barco que transporta, no máximo, duas pessoas. Em nenhuma das margens o número de canibais pode ser maior que o de missionários, se houver missionários lá, senão os missionários serão devorados. Ao menos uma pessoa deve conduzir o barco de uma margem para a outra. Encontre a sequência de travessias que resolve o problema.
+
+O estado é a lista `[M, C, B]`, com o número de missionários e de canibais na margem esquerda e a margem em que está o barco, `e` ou `d`. Os números na margem direita não precisam ser guardados: são `3 - M` e `3 - C`. O estado inicial é `[3, 3, e]`, e a meta é `[0, 0, d]`.
+
+Uma travessia leva `M` missionários e `C` canibais, com uma ou duas pessoas no barco. As cinco cargas possíveis estão em `carga/2`. A ação `vai(M, C)` leva as pessoas da margem esquerda para a direita, e `volta(M, C)` as traz de volta:
+
+```{.prolog .executavel programa="busca" consulta="busca(largura, missionarios, A), mostra(missionarios, A)"}
+oper(missionarios, vai(M, C), [M0, C0, e], [M1, C1, d]) :-
+    carga(M, C),
+    M1 is M0 - M,
+    C1 is C0 - C,
+    valido(M1, C1).
+oper(missionarios, volta(M, C), [M0, C0, d], [M1, C1, e]) :-
+    carga(M, C),
+    M1 is M0 + M,
+    C1 is C0 + C,
+    valido(M1, C1).
+
+% carga(M, C): o barco pode levar M missionários e C canibais
+carga(M, C) :- member(M-C, [2-0, 1-1, 0-2, 1-0, 0-1]).
+
+% valido(M, C): M missionários e C canibais na margem esquerda
+% (e os outros na direita) formam um estado permitido
+valido(M, C) :-
+    between(0, 3, M),
+    between(0, 3, C),
+    M2 is 3 - M,
+    C2 is 3 - C,
+    margem_ok(M, C),
+    margem_ok(M2, C2).
+
+% margem_ok(M, C): numa margem com M missionários e C canibais,
+% ninguém é devorado
+margem_ok(M, C) :- ( M =:= 0 -> true ; M >= C ).
+
+inicial(missionarios, [3, 3, e]).
+meta(missionarios, [0, 0, d]).
+```
+
+O predicado `valido/2` verifica duas coisas. Primeiro, com `between/3`, que os números na margem esquerda estão entre 0 e 3: isso descarta as travessias de pessoas que não estão na margem do barco. Depois, que nenhuma das margens tem missionários em minoria.
+
+A solução tem 11 travessias, e as duas buscas encontram a mesma. O problema parece simples, mas há pouca escolha em cada passo, e a solução exige um movimento pouco intuitivo: no meio do caminho, um missionário e um canibal voltam juntos para a margem esquerda. Experimente `busca(profundidade, missionarios, A)`, `profundidade(missionarios, A)` e `espaco(missionarios, G)`.
+
+### Outros problemas, o mesmo programa
+
+Os quatro problemas deste capítulo foram resolvidos pelos mesmos predicados de busca. O trabalho de quem resolve um problema novo é **formulá-lo**: escolher uma representação para os estados e descrever as ações, com as suas condições, em `oper/4`. Uma boa representação faz diferença. No fazendeiro, o predicado `outra/2` e a repetição de variáveis reduziram as ações a quatro cláusulas; nos missionários, guardar só a margem esquerda deixou o estado com três valores.
+
+Os exercícios a seguir propõem outros problemas para o mesmo programa, como uma variação dos jarros e a Torre de Hanói.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Desenhe à mão a árvore de busca gerada pela busca em largura no problema dos jarros, a partir de `[0, 0]`, até encontrar um estado final. Cada nó da árvore é um estado, e os filhos de um nó são os seus sucessores ainda não visitados, na ordem das cláusulas de `oper/4`. Confira a solução com `largura(jarros, A)`.
+2. A consulta `espaco(jarros, G)` desenha os estados alcançáveis no problema dos jarros. Use `alcancaveis/3` para contá-los. Dos 20 estados `[X, Y]` possíveis, quais não podem ser alcançados a partir de `[0, 0]`? Por quê?
+3. Escreva o predicado `margens/1`, que escreve um estado do problema do fazendeiro mostrando quem está em cada margem, e use-o em uma versão de `mostra/2` para o fazendeiro:
+
+   ```
+   FLCR|      |
+    L R|      |F C
+   FL R|      |  C
+   ```
+
+4. Resolva com `busca/3` outro problema dos jarros: há três jarros, com capacidades de 8, 5 e 3 litros, e o jarro de 8 litros está cheio de água. Podemos apenas despejar o conteúdo de um jarro em outro. Encontre a sequência de operações para deixar os jarros de 8 e 5 litros com exatamente 4 litros de água cada um.
+5. Estenda o mundo do aspirador para três salas em linha. O aspirador pode ir para a sala à esquerda, ir para a sala à direita ou aspirar. Quantos estados tem o problema? Qual é a solução mais curta a partir do estado em que o aspirador está na sala do meio e todas as salas estão sujas?
+6. A consulta `length(A, N), procura(P, A)` encontra uma solução com `N` ações, sem detecção de ciclos. Quando `N` é uma variável, o `length/2` gera listas de comprimento 0, 1, 2, ..., e a busca é repetida com limites cada vez maiores. Essa estratégia é chamada de **busca em profundidade iterativa**.
+   (a) Verifique que `length(A, _), procura(aspirador, A)` encontra a solução mais curta, como a busca em largura.
+   (b) Escreva `iterativa(P, Acoes)` com essa ideia e compare as soluções que ela encontra com as de `largura/2` nos problemas do capítulo.
+   (c) O que acontece com `iterativa/2` quando o problema não tem solução?
+7. Escreva `limitada(P, Max, Acoes)`, uma busca em profundidade que não aceita caminhos com mais de `Max` ações. Ela deve funcionar mesmo sem detecção de ciclos.
+8. Modifique `busca/3` para contar quantos nós foram retirados da fronteira até encontrar a solução. Compare as duas estratégias nos quatro problemas do capítulo.
+9. Generalize o problema dos missionários e canibais para `N` missionários, `N` canibais e um barco com capacidade para `K` pessoas, guardando `N` e `K` em fatos. Verifique que não há solução com 4 missionários, 4 canibais e um barco de 2 lugares, mas há com 5, 5 e 3.
+10. Na Torre de Hanói, há três pinos e discos de tamanhos diferentes. No início, todos os discos estão no primeiro pino, do maior, embaixo, para o menor, em cima. A cada ação, move-se o disco do topo de um pino para outro, sem nunca colocar um disco sobre um disco menor. Represente o estado como uma lista de três listas, com os discos de cada pino de cima para baixo, como `[[1, 2, 3], [], []]`, e resolva o problema com `busca/3`, levando os três discos para o terceiro pino. A busca em largura deve encontrar uma solução com 7 movimentos.
