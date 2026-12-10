@@ -8,30 +8,248 @@
 
 <!-- Base: slides "Programação Lógica" — Seção "Programação Lógica" (slides iniciais sobre Prolog: histórico, Kowalski, Colmerauer). -->
 
+Na maior parte das linguagens de programação, escrever um programa é dar ao computador uma sequência de ordens: faça isto, depois aquilo, repita enquanto uma condição for verdadeira. A programação lógica propõe outro caminho. O programador descreve **o que é verdadeiro** sobre o problema, na forma de fatos e de regras, e faz **perguntas** sobre essa descrição. Encontrar as respostas é tarefa da própria linguagem.
+
+**Prolog** (*Programming in logic*) é a linguagem de programação lógica mais conhecida e a que usamos neste livro. Este capítulo apresenta as ideias da programação lógica, conta um pouco da história do Prolog, mostra onde ele é usado e explica como aproveitar os exemplos executáveis do livro.
+
 ## Paradigmas de programação
 
-<!-- A escrever: Imperativo, funcional, orientado a objetos e lógico: o que muda ao programar declarando relações. -->
+Um **paradigma de programação** é uma maneira de pensar e de organizar um programa. Os paradigmas mais conhecidos são:
+
+| Paradigma | O programa é... | Exemplos de linguagens |
+|---|---|---|
+| Imperativo | uma sequência de comandos que alteram variáveis | C, Pascal, Fortran |
+| Orientado a objetos | um conjunto de objetos que trocam mensagens | Java, C++, Python |
+| Funcional | a composição de funções que transformam valores | Haskell, Lisp, OCaml |
+| Lógico | um conjunto de **relações** entre objetos | Prolog, Datalog |
+
+Os paradigmas imperativo e orientado a objetos descrevem **como** calcular uma resposta, passo a passo. São chamados de **procedurais**. Os paradigmas funcional e lógico são chamados de **declarativos**: um programa declarativo diz **o que** é a resposta, e deixa os detalhes da execução por conta da linguagem. Muitas linguagens atuais misturam paradigmas, e Python, por exemplo, tem recursos imperativos, orientados a objetos e funcionais.
+
+### Funções e relações
+
+Para ver a diferença na prática, considere um pequeno cadastro com as cidades, os estados em que elas ficam e as regiões desses estados. Em Python, poderíamos guardar o cadastro em dois dicionários e escrever uma função que devolve as cidades de uma região:
+
+```python
+fica_em = {"alfenas": "minas_gerais", "campinas": "sao_paulo",
+           "salvador": "bahia"}
+regiao = {"minas_gerais": "sudeste", "sao_paulo": "sudeste",
+          "bahia": "nordeste"}
+
+def cidades_da_regiao(r):
+    resultado = []
+    for cidade, estado in fica_em.items():
+        if regiao[estado] == r:
+            resultado.append(cidade)
+    return resultado
+```
+
+A função percorre o cadastro, testa cada cidade e monta a lista de respostas. Cada um desses passos foi escrito pelo programador. E a função responde a uma única pergunta: dada uma região, quais são as cidades? Para a pergunta inversa, "em que região fica salvador?", é preciso escrever outro código, `regiao[fica_em["salvador"]]`.
+
+Em Prolog, o mesmo cadastro é um conjunto de **fatos**, e a ligação entre cidades e regiões é uma **regra**:
+
+```prolog
+fica_em(alfenas, minas_gerais).
+fica_em(campinas, sao_paulo).
+fica_em(salvador, bahia).
+
+regiao(minas_gerais, sudeste).
+regiao(sao_paulo, sudeste).
+regiao(bahia, nordeste).
+
+cidade_da_regiao(C, R) :- fica_em(C, E), regiao(E, R).
+```
+
+A regra se lê: *a cidade C é da região R **se** C fica no estado E **e** E é da região R*. Ela não diz como procurar as cidades, nem em que ordem. Também não diz quais argumentos são dados e quais são calculados: `cidade_da_regiao` é uma **relação** entre cidades e regiões, e não uma função de um no outro. Por isso, a mesma regra responde a várias perguntas:
+
+| Consulta | Pergunta |
+|---|---|
+| `cidade_da_regiao(C, sudeste).` | quais são as cidades do sudeste? |
+| `cidade_da_regiao(salvador, R).` | em que região fica salvador? |
+| `cidade_da_regiao(alfenas, nordeste).` | alfenas fica no nordeste? |
+| `cidade_da_regiao(C, R).` | quais são todos os pares cidade–região? |
+
+Esse programa será executado na @sec-primeiro-programa.
+
+### Lógica e controle
+
+Se o programa Prolog não diz como procurar as respostas, alguém precisa dizer. Robert Kowalski resumiu essa divisão de tarefas na fórmula [@kowalski1979]:
+
+$$
+\text{Algoritmo} = \text{Lógica} + \text{Controle}
+$$
+
+A **lógica** é o conhecimento sobre o problema: os fatos e as regras, escritos pelo programador. O **controle** é a estratégia usada para encontrar as respostas. Em uma linguagem imperativa, as duas coisas aparecem misturadas no mesmo código. Em Prolog, o controle é, em grande parte, fornecido pela própria linguagem, e o programador pode se concentrar na lógica.
+
+O controle do Prolog é construído sobre um pequeno conjunto de mecanismos:
+
+- **Unificação** (casamento de padrões): para responder a uma pergunta, o Prolog procura fatos e regras cuja forma combine com ela, atribuindo valores às variáveis para que os dois lados fiquem iguais;
+- **Estruturas de dados em árvore**: os dados de um programa Prolog são **termos**, como `fica_em(alfenas, minas_gerais)`, que podem conter outros termos e formam árvores;
+- **Retrocesso automático** (*backtracking*): quando um caminho não leva a uma resposta, ou quando o usuário pede outra resposta, o Prolog volta à última escolha feita e tenta a alternativa seguinte.
+
+Esse conjunto pequeno forma uma estrutura de programação poderosa e flexível. Cada um desses mecanismos é estudado com cuidado nos próximos capítulos: a unificação e o retrocesso no @sec-resolucao e no @sec-termos, as listas e a recursão no @sec-listas. Mesmo assim, o programador Prolog não pode ignorar o controle: a ordem das regras e dos objetivos afeta a eficiência de um programa e até se ele termina, como veremos no @sec-resolucao e no @sec-controle.
+
+### Lógica como linguagem de programação
+
+Um programa Prolog é escrito em uma forma restrita de lógica matemática. O @sec-logica-proposicional e o @sec-logica-predicados apresentam essa lógica, partindo da lógica proposicional, que trata de afirmações simples como "chove" ou "a rua está molhada", e chegando à lógica de predicados, que fala de objetos e de relações entre eles. Uma regra como
+
+$$
+\forall C\, \forall E\, \forall R\; \big(\mathit{fica\_em}(C, E) \land \mathit{regiao}(E, R) \rightarrow \mathit{cidade\_da\_regiao}(C, R)\big)
+$$
+
+é exatamente o que a regra Prolog `cidade_da_regiao(C, R) :- fica_em(C, E), regiao(E, R).` afirma. O símbolo `:-` é uma implicação escrita da direita para a esquerda, e a vírgula é a conjunção.
+
+O Prolog não aceita qualquer fórmula da lógica de predicados. Ele trabalha com **cláusulas definidas**, também chamadas de **cláusulas de Horn**: fórmulas que têm uma única conclusão, condicionada a uma conjunção de condições. Essa restrição é o que permite responder às perguntas de modo eficiente, por meio da regra de **resolução**, apresentada no @sec-resolucao.
 
 ## Um pouco de história
 
-<!-- A escrever: Kowalski (teoria), van Emden (demonstração experimental) e Colmerauer (implementação); Prolog e a Quinta Geração. -->
+A ideia de usar a lógica como linguagem de programação nasceu da pesquisa em demonstração automática de teoremas. Em 1965, John Alan Robinson apresentou o **princípio da resolução** [@robinson1965], uma regra de inferência simples o bastante para ser executada por um computador e que serviria de base para o Prolog.
+
+No início da década de 1970, três pesquisadores tiveram papéis complementares no nascimento da programação lógica:
+
+- **Robert Kowalski**, da Universidade de Edimburgo, foi o responsável pelo lado teórico. Ele mostrou que as cláusulas de Horn podem ser lidas de duas maneiras: como afirmações lógicas e como procedimentos que um computador executa [@kowalski1974];
+- **Maarten van Emden**, também em Edimburgo, foi o responsável pela demonstração experimental da ideia, e com Kowalski definiu a semântica dessas linguagens [@vanemden1976];
+- **Alain Colmerauer**, da Universidade de Marselha, foi o responsável pela implementação. Ele e Philippe Roussel criaram, em 1972, a primeira versão do Prolog, como parte de um sistema para responder a perguntas escritas em francês [@colmerauer1996]. O nome vem do francês *PROgrammation en LOGique*.
+
+Em 1977, David H. D. Warren e seus colegas construíram em Edimburgo o **DEC-10 Prolog**, o primeiro compilador de Prolog, com desempenho comparável ao das implementações de Lisp da época. A sintaxe desse sistema, conhecida como **sintaxe de Edimburgo**, tornou-se o padrão de fato da linguagem e é a usada até hoje. Em 1983, Warren descreveu a **WAM** (*Warren Abstract Machine*) [@warren1983], a máquina abstrata em que se baseia a maioria das implementações de Prolog. A divulgação da linguagem deve muito também ao livro de Clocksin e Mellish, publicado pela primeira vez em 1981 [@clocksin2003].
+
+Em 1982, o governo do Japão lançou o projeto de **Computadores de Quinta Geração**, um esforço de dez anos para construir computadores voltados à Inteligência Artificial, com a programação lógica como base do software e do hardware. O projeto não alcançou todas as metas ambiciosas que anunciou, mas atraiu atenção mundial para a programação lógica e estimulou a pesquisa na área durante toda a década de 1980.
+
+Nesse período surgiu também a **programação lógica com restrições**, que acrescenta ao Prolog a capacidade de resolver restrições sobre números e outros domínios, e que é muito usada em problemas de planejamento e de alocação de recursos. Em 1995, a linguagem ganhou um padrão internacional, a norma ISO/IEC 13211-1.
+
+O **SWI-Prolog**, usado neste livro, começou a ser desenvolvido em 1987 por Jan Wielemaker, na Universidade de Amsterdã [@wielemaker2012]. É um sistema livre, mantido até hoje, com uma grande biblioteca e uma comunidade ativa. Outras implementações conhecidas são o SICStus Prolog, o GNU Prolog, o Ciao, o XSB e o Scryer Prolog.
 
 ## Onde a programação lógica é usada
 
-<!-- A escrever: IA simbólica, sistemas especialistas, processamento de linguagem natural, bancos de dados dedutivos. -->
+O Prolog é especialmente indicado para problemas que envolvem **objetos**, principalmente objetos estruturados, e as **relações** entre eles. É uma linguagem para computação **simbólica**, e não numérica. Algumas áreas em que a programação lógica é usada:
 
-## O primeiro programa
+- **Inteligência Artificial simbólica.** Muitos problemas de IA podem ser formulados como uma busca: encontrar uma sequência de ações que leve de uma situação inicial a um objetivo, ou a melhor jogada em um jogo. Com o retrocesso automático, o Prolog já faz uma busca, e os algoritmos de busca ficam curtos e próximos da sua descrição matemática. A busca em espaço de estados, a busca heurística e os jogos são assuntos do @sec-busca, do @sec-heuristica e do @sec-jogos.
+- **Sistemas especialistas.** Um sistema especialista reúne o conhecimento de especialistas humanos em uma área, como diagnóstico ou configuração de equipamentos, na forma de regras do tipo *se condições, então conclusão*. Essas regras são escritas quase diretamente como regras Prolog (@sec-especialistas).
+- **Processamento de linguagem natural.** Foi a aplicação que deu origem ao Prolog. As gramáticas de cláusulas definidas (DCG), estudadas no @sec-pln, permitem escrever uma gramática e usá-la, sem mudanças, para analisar frases. O sistema Watson, da IBM, que venceu campeões humanos no programa de perguntas e respostas *Jeopardy!* em 2011, usava Prolog para reconhecer padrões nas frases analisadas [@lally2011].
+- **Bancos de dados dedutivos.** Um conjunto de fatos é uma tabela de banco de dados, e uma regra é uma consulta que pode ser reutilizada, inclusive de forma recursiva. O **Datalog**, um subconjunto do Prolog, é usado em bancos de dados e em ferramentas de análise de programas, que procuram erros e falhas de segurança no código-fonte.
+- **Problemas de combinação e de restrições.** Montar a grade de horários de uma escola, escalar plantões ou resolver um quebra-cabeça são problemas em que é preciso encontrar valores que satisfaçam um conjunto de condições. O @sec-rainhas resolve um problema desse tipo.
+- **Linguagens e compiladores.** Analisadores sintáticos, interpretadores, verificadores de tipos e transformadores de programas são escritos de forma compacta em Prolog, porque programas também são estruturas simbólicas.
 
-<!-- A escrever: Um programa pequeno e executável para o leitor experimentar o editor do livro. -->
+Por outro lado, o Prolog não é a melhor escolha para cálculos numéricos intensos, como simulações físicas ou processamento de imagens, nem para programas cuja maior parte é interface gráfica. Nesses casos, é comum combinar o Prolog com outras linguagens: ele cuida da parte que envolve raciocínio e regras, e outra linguagem cuida do restante.
+
+## O primeiro programa {#sec-primeiro-programa}
+
+Vamos voltar ao cadastro de cidades, agora com algumas cidades a mais. Um programa Prolog é um conjunto de **cláusulas**, e cada cláusula termina com um ponto final. Os nomes que começam com letra minúscula, como `alfenas` e `fica_em`, são **constantes**: nomes de objetos e de relações. Os nomes que começam com letra maiúscula, como `C` e `R`, são **variáveis**. O texto depois de `%` é um comentário.
+
+```{.prolog .executavel programa="geografia" consulta="fica_em(alfenas, E)"}
+% fica_em(Cidade, Estado)
+fica_em(alfenas, minas_gerais).
+fica_em(belo_horizonte, minas_gerais).
+fica_em(campinas, sao_paulo).
+fica_em(santos, sao_paulo).
+fica_em(salvador, bahia).
+fica_em(recife, pernambuco).
+
+% regiao(Estado, Regiao)
+regiao(minas_gerais, sudeste).
+regiao(sao_paulo, sudeste).
+regiao(bahia, nordeste).
+regiao(pernambuco, nordeste).
+
+% A cidade C é da região R se C fica no estado E
+% e o estado E é da região R.
+cidade_da_regiao(C, R) :- fica_em(C, E), regiao(E, R).
+```
+
+O programa tem três **predicados**. Os predicados `fica_em` e `regiao` são definidos por **fatos**, afirmações incondicionais. O predicado `cidade_da_regiao` é definido por uma **regra**, uma afirmação que vale sob certas condições. Os três têm dois argumentos. Em Prolog, um predicado é identificado pelo nome e pelo número de argumentos, a sua **aridade**, e é comum escrever `fica_em/2` para indicar o predicado `fica_em` com dois argumentos.
+
+A consulta sugerida pergunta em que estado fica alfenas. Para responder, o Prolog procura no programa uma cláusula que combine com `fica_em(alfenas, E)` e encontra o primeiro fato, fazendo `E = minas_gerais`.
+
+Experimente agora as consultas abaixo. Digite cada uma no campo `?-` do bloco, sem o ponto final, e pressione **Executar**:
+
+- `cidade_da_regiao(C, sudeste)`: há quatro respostas. Depois da primeira, use **Próxima ;** para pedir a seguinte, até o Prolog responder `false`, indicando que não há mais respostas;
+- `cidade_da_regiao(salvador, R)`: a mesma regra, agora usada no outro sentido;
+- `cidade_da_regiao(alfenas, nordeste)`: uma pergunta sem variáveis, que é respondida com `true` ou `false`;
+- `fica_em(C, minas_gerais), fica_em(D, minas_gerais), C \== D`: uma consulta composta, que procura pares de cidades diferentes do mesmo estado. A vírgula significa *e*, e `\==` significa *diferente de*.
+
+Repare que respostas como `false` não significam que alfenas não fica no nordeste no mundo real: significam que isso **não pode ser deduzido** do programa. Para o Prolog, tudo o que não está no programa nem pode ser deduzido dele é falso. Essa suposição, chamada de **hipótese do mundo fechado**, é discutida no @sec-controle.
+
+Agora use o botão **Editar** para acrescentar ao programa a sua cidade, o seu estado e a sua região, clique em **Concluir** e faça as consultas de novo. O botão **Restaurar** volta ao programa original.
+
+Um bloco pode continuar o programa de um bloco anterior. O bloco abaixo pertence ao mesmo programa, `geografia`, e por isso as cláusulas do bloco anterior continuam valendo aqui. Ele acrescenta uma regra que relaciona duas cidades da mesma região:
+
+```{.prolog .executavel programa="geografia" consulta="mesma_regiao(alfenas, X)"}
+mesma_regiao(C1, C2) :-
+    cidade_da_regiao(C1, R),
+    cidade_da_regiao(C2, R),
+    C1 \== C2.
+```
+
+Peça todas as respostas com o botão **Todas**. A ordem em que elas aparecem segue a ordem dos fatos no programa, e no @sec-resolucao veremos por quê.
 
 ## Como usar este livro
 
-<!-- A escrever: Blocos executáveis, botão Editar, campo de consulta, "Próxima ;" e abertura no SWISH. -->
+O livro está dividido em quatro partes:
 
-## Exemplos interativos sugeridos {.unnumbered}
+- **Fundamentos de Lógica** (capítulos 1 a 4): a lógica proposicional, a lógica de predicados, as cláusulas e a regra de resolução, que é o mecanismo usado pelo Prolog para responder às consultas;
+- **A Linguagem Prolog** (capítulos 5 a 11): fatos, regras, termos, unificação, listas, recursão, aritmética e controle da execução, terminando com o estudo de um problema completo;
+- **Estruturas de Dados e Algoritmos** (capítulos 12 e 13): pilhas, filas, árvores, grafos e algoritmos de ordenação;
+- **Inteligência Artificial com Prolog** (capítulos 14 a 18): busca, jogos, sistemas especialistas e processamento de linguagem natural.
 
-<!-- Bloco executável com um programa de 3–4 fatos e uma consulta simples, apresentando o editor. -->
+Os apêndices descrevem a instalação e o uso do SWI-Prolog (@sec-ambiente) e trazem uma referência rápida dos predicados mais usados (@sec-referencia). Quem quiser começar a programar logo pode ler este capítulo e seguir para o @sec-fatos-regras, voltando aos capítulos de lógica depois.
+
+### Convenções
+
+Ao longo do texto:
+
+- uma consulta aparece com o prompt `?-`, como no interpretador, e termina com ponto final: `?- fica_em(alfenas, E).`;
+- as respostas aparecem como o interpretador as mostra, uma por linha, separadas por `;` quando há mais de uma:
+
+  ```
+  ?- cidade_da_regiao(C, nordeste).
+  C = salvador ;
+  C = recife.
+  ```
+
+- um predicado é indicado pelo nome e pela aridade, como em `fica_em/2`;
+- os nomes de predicados e de constantes são escritos sem acentos e com `_` no lugar dos espaços, como em `belo_horizonte`. O Prolog aceita acentos em alguns casos, mas essa forma evita problemas.
+
+::: {.content-visible when-format="html:js"}
+### Os blocos executáveis
+
+Nesta versão online, os blocos marcados com **Prolog** ou **programa: *nome*** na barra superior podem ser executados. Eles usam o SWI-Prolog compilado para WebAssembly, que roda no próprio navegador, sem enviar nada a um servidor. Na primeira execução, o navegador baixa o SWI-Prolog (cerca de 6 MB); depois disso, ele fica guardado em cache.
+
+Em cada bloco:
+
+- digite uma consulta no campo `?-`, sem o ponto final, e pressione **▶ Executar** ou Enter. Muitos blocos já trazem uma consulta sugerida;
+- use **Próxima ;** para pedir a resposta seguinte e **Todas** para ver todas as respostas restantes;
+- use **✎ Editar** para alterar o programa e **↺ Restaurar** para voltar ao código original. As alterações valem até a página ser recarregada;
+- use **SWISH ↗** para abrir o programa e a consulta no [SWISH](https://swish.swi-prolog.org), em outra aba.
+
+Os blocos que têm o mesmo nome de programa na barra superior formam um único programa: um bloco é executado junto com os blocos anteriores de mesmo nome, como os dois blocos do programa `geografia` acima. Os blocos marcados apenas com **Prolog** são independentes.
+
+Se o programa tiver um erro de sintaxe, a mensagem indica a linha e a coluna dentro do bloco em que o erro está. Um programa que entra em laço infinito é interrompido depois de 20 milhões de inferências, com uma mensagem avisando que o limite foi atingido. Os programas que leem dados do teclado, com `read/1`, não funcionam nos blocos: nos exemplos, os dados ficam escritos no próprio programa.
+
+Alguns capítulos usam **renderizadores**, como no SWISH: com uma diretiva como `:- use_rendering(chess).` no início do programa, as respostas aparecem desenhadas, como tabuleiros de xadrez, tabelas ou grafos. O @sec-rainhas e o @sec-estruturas usam esse recurso.
+:::
+
+::: {.content-hidden when-format="html:js"}
+### Os exemplos
+
+Os programas aparecem como blocos de código, muitas vezes seguidos de uma consulta sugerida. Para executá-los, copie o programa para um arquivo com extensão `.pl`, carregue-o no SWI-Prolog e digite a consulta após o prompt `?-`, como descrito no @sec-ambiente. Também é possível colar o programa no [SWISH](https://swish.swi-prolog.org), a versão do SWI-Prolog que roda no navegador.
+
+Alguns exemplos continuam o programa de um exemplo anterior, como os dois blocos do programa de cidades acima: nesse caso, o texto avisa, e os blocos devem ser colocados no mesmo arquivo.
+
+Na versão online deste livro, em <https://luizedsilva.github.io/livro-pl/>, os exemplos podem ser executados e modificados diretamente na página, sem instalar nada.
+:::
+
+### Como estudar
+
+Programação se aprende programando. Não se limite a ler os exemplos: execute-os, faça outras consultas, altere os programas e tente prever as respostas antes de pedi-las ao Prolog. Quando a resposta for diferente da esperada, procure entender por quê: é nesse momento que se aprende como o Prolog funciona. Os exercícios no final de cada capítulo seguem essa ideia, e muitos deles pedem para modificar os programas do capítulo.
+
+Para aprofundar o estudo, recomendamos os livros de @bratko2012, com ênfase em Inteligência Artificial, de @sterling1994, com técnicas avançadas de programação, e de @clocksin2003, uma introdução clássica à linguagem. O manual do SWI-Prolog [@swiprolog] descreve todos os predicados do sistema.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Explique, com suas palavras, a diferença entre um programa que descreve **como** calcular uma resposta e um programa que descreve **o que** é a resposta. Dê um exemplo de cada tipo.
+2. No programa `geografia`, quantas respostas tem a consulta `cidade_da_regiao(C, R)`? Responda antes de executar e depois confira com o botão **Todas**.
+3. Acrescente ao programa `geografia` o predicado `capital/2`, com fatos como `capital(minas_gerais, belo_horizonte)`, e escreva:
+   (a) uma consulta que encontre a capital do estado em que fica campinas;
+   (b) a regra `capital_da_regiao(C, R)`, verdadeira quando a cidade C é capital de algum estado da região R.
+4. Escreva a regra `mesmo_estado(C1, C2)`, verdadeira quando C1 e C2 são cidades diferentes de um mesmo estado. Use a regra `mesma_regiao/2` como modelo.
+5. A consulta `fica_em(C, minas_gerais), fica_em(D, minas_gerais), C \== D` mostra cada par de cidades duas vezes, por exemplo `C = alfenas, D = belo_horizonte` e `C = belo_horizonte, D = alfenas`. Por que isso acontece? Troque `\==` por `@<`, que compara os nomes em ordem alfabética, e observe o resultado.
+6. Para cada uma das aplicações listadas na seção "Onde a programação lógica é usada", descreva um exemplo de problema e indique quais seriam os objetos e as relações envolvidos.
