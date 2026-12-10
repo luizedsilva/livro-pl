@@ -15,16 +15,23 @@
 --   consulta  consulta sugerida, mostrada já preenchida (sem "?-" e sem ".")
 --
 -- HTML: o bloco ganha editor, campo de consulta e área de resultados.
+--   O programa pode declarar renderizadores como no SWISH, por exemplo
+--   ":- use_rendering(chess).", e as respostas aparecem desenhadas
+--   (chess, sudoku, table e graphviz; ver prolog/livro-prolog.js).
 -- PDF/EPUB/DOCX (formatos sem JavaScript): o bloco é impresso normalmente, seguido da consulta sugerida.
 -- =========================================================
 
 local ENGINE_DEFAULT = "https://cdn.jsdelivr.net/npm/swipl-wasm@8.3.1/dist/swipl/swipl-bundle.js"
 local engine_url = ENGINE_DEFAULT
+local viz_url = nil   -- Viz.js (Graphviz); sem configuração, o padrão fica no livro-prolog.js
 local dependency_added = false
 
 local function read_meta(meta)
   if meta["prolog-engine"] then
     engine_url = pandoc.utils.stringify(meta["prolog-engine"])
+  end
+  if meta["prolog-viz"] then
+    viz_url = pandoc.utils.stringify(meta["prolog-viz"])
   end
   return meta
 end
@@ -37,7 +44,7 @@ local function add_dependency()
     version = "1.0.0",
     scripts = { "prolog/livro-prolog.js" },
     stylesheets = { "prolog/livro-prolog.css" },
-    meta = { ["prolog-engine"] = engine_url }
+    meta = { ["prolog-engine"] = engine_url, ["prolog-viz"] = viz_url }
   })
 end
 

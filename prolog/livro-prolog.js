@@ -7,6 +7,11 @@
  * - Blocos com o mesmo "programa" se acumulam na ordem da página.
  * - Cada programa roda em um módulo próprio, sem interferir nos outros.
  * - Laços infinitos são interrompidos por um limite de inferências.
+ * - Renderizadores, como no SWISH: um programa com ":- use_rendering(chess)."
+ *   mostra as respostas desenhadas. Há quatro: chess (lista de N inteiros),
+ *   sudoku (lista de N listas, N = 4, 9 ou 16), table (lista de listas ou de
+ *   termos) e graphviz (dot("...") ou digraph([...])/graph([...])). O Viz.js,
+ *   usado pelo graphviz, só é baixado quando algum grafo precisa ser desenhado.
  */
 (function () {
   "use strict";
@@ -14,25 +19,191 @@
   const INFERENCE_LIMIT = 20000000;
   const MAX_SOLUTIONS = 100;
   const DEFAULT_ENGINE = "https://cdn.jsdelivr.net/npm/swipl-wasm@8.3.1/dist/swipl/swipl-bundle.js";
+  const DEFAULT_VIZ = "https://cdn.jsdelivr.net/npm/@viz-js/viz@3.32.0/dist/viz-global.js";
 
-  // Predicado auxiliar: executa a consulta em um módulo e devolve as respostas como texto.
+  // Código Prolog auxiliar: carrega programas, executa consultas e descreve em JSON
+  // os valores que um renderizador declarado com use_rendering/1,2 sabe desenhar.
   const HELPER = `
-:- module(livro, [livro_solve/4]).
-livro_solve(M, Text, Bindings, Status) :-
+:- module(livro, [livro_load/2, livro_solve/5]).
+:- dynamic rendering/3.
+
+% Renderizadores declarados pelo programa, como no SWISH:
+%   :- use_rendering(chess).
+%   :- use_rendering(table, [header(nome-idade)]).
+user:use_rendering(R) :- livro:declare_rendering(R, []).
+user:use_rendering(R, Opts) :- livro:declare_rendering(R, Opts).
+
+declare_rendering(R, Opts) :-
+    prolog_load_context(module, M),
+    assertz(rendering(M, R, Opts)).
+
+livro_load(M, File) :-
+    retractall(rendering(M, _, _)),
+    M:consult(File).
+
+livro_solve(M, Text, Bindings, Renders, Status) :-
     term_string(G, Text, [variable_names(Vs)]),
     call_with_inference_limit(M:G, ${INFERENCE_LIMIT}, R),
     flush_output, flush_output(user_error),
     (   R == inference_limit_exceeded
-    ->  Status = limite, Bindings = []
+    ->  Status = limite, Bindings = [], Renders = []
     ;   Status = R,
-        findall(S,
+        findall(S-J,
                 (   member(N=V, Vs),
                     \\+ sub_atom(N, 0, _, _, '_'),
                     nonvar(V),
-                    format(string(S), "~w = ~W", [N, V, [quoted(true), portray(true), max_depth(60)]])
+                    format(string(S), "~w = ~W", [N, V, [quoted(true), portray(true), max_depth(60)]]),
+                    render_json(M, V, J)
                 ),
-                Bindings)
+                Pairs),
+        pairs_keys_values(Pairs, Bindings, Renders)
     ).
+
+% Descrição JSON do desenho do valor, ou "" se nenhum renderizador se aplica.
+render_json(M, V, J) :-
+    (   rendering(M, R, Opts),
+        catch(render(R, V, Opts, J), _, fail)
+    ->  true
+    ;   J = ""
+    ).
+
+% ---- chess: lista de N inteiros em 1..N (a rainha da coluna I está na linha da posição I)
+render(chess, L, _, J) :-
+    is_list(L), length(L, N), N > 0, N =< 32,
+    forall(member(X, L), (var(X) ; integer(X), between(1, N, X))),
+    maplist(cell_json, L, Cs),
+    atomic_list_concat(Cs, ',', A),
+    format(string(J), '{"type":"chess","cols":[~w]}', [A]).
+
+% ---- sudoku: lista de N listas de N elementos (N = 4, 9 ou 16); variáveis são casas vazias
+render(sudoku, Rows, _, J) :-
+    is_list(Rows), length(Rows, N), memberchk(N, [4, 9, 16]),
+    maplist(sudoku_row(N), Rows, RJs),
+    atomic_list_concat(RJs, ',', A),
+    format(string(J), '{"type":"sudoku","rows":[~w]}', [A]).
+
+% ---- table: lista de listas, ou lista de termos com o mesmo functor (inclusive pares K-V)
+render(table, Rows, Opts, J) :-
+    is_list(Rows), Rows = [First|_], length(Rows, NR), NR =< 1000,
+    row_shape(First, Shape),
+    forall(member(Row, Rows), row_shape(Row, Shape)),
+    maplist(row_json, Rows, RJs),
+    atomic_list_concat(RJs, ',', A),
+    (   memberchk(header(H), Opts), header_cells(H, HC),
+        row_shape(First, _), row_cells(First, FC), same_length(HC, FC)
+    ->  maplist(text_json(plain), HC, HJs), atomic_list_concat(HJs, ',', HA),
+        format(string(HJ), "[~w]", [HA])
+    ;   HJ = "null"
+    ),
+    format(string(J), '{"type":"table","header":~w,"rows":[~w]}', [HJ, A]).
+
+% ---- graphviz: dot(Texto), ou digraph(Lista)/graph(Lista), com ou sem nome
+render(graphviz, dot(D), _, J) :- !,
+    (string(D) ; atom(D)),
+    text_json(plain, D, DJ),
+    format(string(J), '{"type":"graphviz","dot":~w}', [DJ]).
+render(graphviz, G, _, J) :-
+    graph_parts(G, Kind, Name, Stmts),
+    is_list(Stmts),
+    with_output_to(string(Dot), write_graph(Kind, Name, Stmts)),
+    text_json(plain, Dot, DJ),
+    format(string(J), '{"type":"graphviz","dot":~w}', [DJ]).
+
+cell_json(X, null) :- var(X), !.
+cell_json(X, X).
+
+sudoku_row(N, Row, RJ) :-
+    is_list(Row), length(Row, N),
+    forall(member(X, Row), (var(X) ; integer(X), between(1, N, X))),
+    maplist(cell_json, Row, Cs),
+    atomic_list_concat(Cs, ',', A),
+    format(string(RJ), "[~w]", [A]).
+
+row_shape(Row, list(N)) :- is_list(Row), !, length(Row, N), N > 0.
+row_shape(Row, term(F, N)) :- compound(Row), compound_name_arity(Row, F, N), N > 0.
+
+row_cells(Row, Row) :- is_list(Row), !.
+row_cells(Row, Cells) :- compound_name_arguments(Row, _, Cells).
+
+header_cells(H, H) :- is_list(H), !.
+header_cells(H, Cells) :- compound(H), compound_name_arguments(H, _, Cells).
+
+row_json(Row, RJ) :-
+    row_cells(Row, Cells),
+    maplist(text_json(quoted), Cells, CJs),
+    atomic_list_concat(CJs, ',', A),
+    format(string(RJ), "[~w]", [A]).
+
+% text_json(+Modo, +Termo, -JSON): o termo como texto, em uma string JSON.
+text_json(Mode, T, J) :-
+    (   string(T) , Mode == plain -> S = T
+    ;   Mode == plain -> format(string(S), "~w", [T])
+    ;   format(string(S), "~W", [T, [quoted(true), portray(true), max_depth(20)]])
+    ),
+    string_codes(S, Cs),
+    maplist(json_escape, Cs, Ls),
+    append(Ls, Body),
+    append([[34], Body, [34]], All),
+    string_codes(J, All).
+
+json_escape(34, [92, 34]) :- !.
+json_escape(92, [92, 92]) :- !.
+json_escape(10, [92, 110]) :- !.
+json_escape(9, [92, 116]) :- !.
+json_escape(13, [92, 114]) :- !.
+json_escape(C, [32]) :- C < 32, !.
+json_escape(C, [C]).
+
+graph_parts(digraph(S), digraph, none, S).
+graph_parts(digraph(N, S), digraph, N, S).
+graph_parts(graph(S), graph, none, S).
+graph_parts(graph(N, S), graph, N, S).
+
+write_graph(Kind, Name, Stmts) :-
+    write(Kind), write(' '),
+    ( Name == none -> true ; dot_id(Name), write(' ') ),
+    write('{'), nl,
+    ( Kind == digraph -> Op = ' -> ' ; Op = ' -- ' ),
+    forall(member(S, Stmts), dot_stmt(S, Op)),
+    write('}'), nl.
+
+dot_stmt(Var, _) :- var(Var), !, fail.
+dot_stmt(subgraph(S), Op) :- !, dot_subgraph(none, S, Op).
+dot_stmt(subgraph(N, S), Op) :- !, dot_subgraph(N, S, Op).
+dot_stmt(edge(E, Attrs), Op) :- !, dot_edge(E, Op), dot_attrs(Attrs), write(';'), nl.
+dot_stmt(node(N, Attrs), _) :- !, dot_id(N), dot_attrs(Attrs), write(';'), nl.
+dot_stmt(node(N), _) :- !, dot_id(N), write(';'), nl.
+dot_stmt(K = V, _) :- !, write(K), write('='), dot_id(V), write(';'), nl.
+dot_stmt(E, Op) :- dot_edge(E, Op), write(';'), nl.
+
+dot_edge(A -> B, Op) :- !, dot_id(A), write(Op), dot_id(B).
+dot_edge(A - B, Op) :- dot_id(A), write(Op), dot_id(B).
+
+dot_subgraph(N, S, Op) :-
+    is_list(S),
+    write('subgraph '), ( N == none -> true ; dot_id(N), write(' ') ),
+    write('{'), nl,
+    forall(member(X, S), dot_stmt(X, Op)),
+    write('}'), nl.
+
+dot_attrs(Attrs) :-
+    is_list(Attrs),
+    write(' ['),
+    forall(nth1(I, Attrs, K = V),
+           ( ( I > 1 -> write(', ') ; true ), write(K), write('='), dot_id(V) )),
+    write(']').
+
+dot_id(X) :-
+    format(string(S), "~w", [X]),
+    string_codes(S, Cs),
+    maplist(dot_escape, Cs, Ls),
+    append(Ls, Body),
+    atom_codes(A, Body),
+    write('"'), write(A), write('"').
+
+dot_escape(34, [92, 34]) :- !.
+dot_escape(10, [92, 110]) :- !.
+dot_escape(C, [C]).
 `;
 
   let enginePromise = null;
@@ -42,17 +213,17 @@ livro_solve(M, Text, Bindings, Status) :-
 
   // ---------- Motor ----------
 
-  function engineUrl() {
-    const meta = document.querySelector('meta[name="prolog-engine"]');
-    return (meta && meta.content) || DEFAULT_ENGINE;
+  function metaUrl(name, fallback) {
+    const meta = document.querySelector('meta[name="' + name + '"]');
+    return (meta && meta.content) || fallback;
   }
 
-  function loadScript(src) {
+  function loadScript(src, what) {
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
       s.src = src;
       s.onload = resolve;
-      s.onerror = () => reject(new Error("não foi possível baixar o SWI-Prolog (" + src + ")"));
+      s.onerror = () => reject(new Error("não foi possível baixar " + what + " (" + src + ")"));
       document.head.appendChild(s);
     });
   }
@@ -60,7 +231,7 @@ livro_solve(M, Text, Bindings, Status) :-
   function engine() {
     if (!enginePromise) {
       enginePromise = (async () => {
-        if (typeof SWIPL === "undefined") await loadScript(engineUrl());
+        if (typeof SWIPL === "undefined") await loadScript(metaUrl("prolog-engine", DEFAULT_ENGINE), "o SWI-Prolog");
         const swipl = await SWIPL({
           arguments: ["-q"],
           print: text => sink && sink(text + "\n", "out"),
@@ -101,6 +272,90 @@ livro_solve(M, Text, Bindings, Status) :-
 
   function cleanQuery(text) {
     return text.trim().replace(/^\?-\s*/, "").replace(/\.\s*$/, "").trim();
+  }
+
+  // ---------- Renderizadores ----------
+
+  let vizPromise = null;
+
+  function viz() {
+    if (!vizPromise) {
+      vizPromise = (async () => {
+        if (typeof Viz === "undefined") await loadScript(metaUrl("prolog-viz", DEFAULT_VIZ), "o Graphviz (Viz.js)");
+        return Viz.instance();
+      })();
+      vizPromise.catch(() => { vizPromise = null; });
+    }
+    return vizPromise;
+  }
+
+  function renderChess(spec) {
+    const n = spec.cols.length;
+    const board = el("div", { class: "pl-chess", role: "img", "aria-label": "Tabuleiro " + n + "×" + n });
+    board.style.setProperty("--n", n);
+    board.style.setProperty("--cell", (n <= 8 ? 30 : Math.max(12, Math.floor(260 / n))) + "px");
+    for (let row = 1; row <= n; row++) {
+      for (let col = 0; col < n; col++) {
+        const cell = el("span", { class: "pl-sq" + ((row + col) % 2 ? " pl-dark" : "") });
+        if (spec.cols[col] === row) cell.textContent = "♛";
+        board.append(cell);
+      }
+    }
+    return board;
+  }
+
+  function renderSudoku(spec) {
+    const n = spec.rows.length, box = Math.round(Math.sqrt(n));
+    const table = el("table", { class: "pl-sudoku" });
+    spec.rows.forEach((row, r) => {
+      const tr = el("tr");
+      row.forEach((v, c) => {
+        const td = el("td", {}, v === null ? "" : String(v));
+        if (c % box === 0 && c > 0) td.classList.add("pl-box-left");
+        if (r % box === 0 && r > 0) td.classList.add("pl-box-top");
+        tr.append(td);
+      });
+      table.append(tr);
+    });
+    return table;
+  }
+
+  function renderTable(spec) {
+    const table = el("table", { class: "pl-table" });
+    if (spec.header) table.append(el("thead", {}, el("tr", {}, ...spec.header.map(h => el("th", {}, h)))));
+    const tbody = el("tbody");
+    for (const row of spec.rows) tbody.append(el("tr", {}, ...row.map(c => el("td", {}, c))));
+    table.append(tbody);
+    return table;
+  }
+
+  function renderGraphviz(spec) {
+    const box = el("div", { class: "pl-graph" }, el("span", { class: "pl-render-info" }, "Desenhando o grafo..."));
+    viz()
+      .then(v => box.replaceChildren(v.renderSVGElement(spec.dot)))
+      .catch(err => box.replaceChildren(el("span", { class: "pl-render-info" },
+        "Não foi possível desenhar o grafo: " + (err.message || err))));
+    return box;
+  }
+
+  const RENDERERS = { chess: renderChess, sudoku: renderSudoku, table: renderTable, graphviz: renderGraphviz };
+
+  /** Desenho de um valor, com um botão para alternar com o texto. Null se não houver. */
+  function renderView(json, text) {
+    let spec;
+    try { spec = JSON.parse(json); } catch (e) { return null; }
+    const draw = RENDERERS[spec.type];
+    if (!draw) return null;
+    const drawing = el("div", { class: "pl-render-body" }, draw(spec));
+    const plain = el("div", { class: "pl-render-text" }, text.slice(text.indexOf(" = ") + 3));
+    plain.hidden = true;
+    const toggle = el("button", { type: "button", class: "pl-render-toggle" }, "texto");
+    toggle.addEventListener("click", () => {
+      plain.hidden = !plain.hidden;
+      drawing.hidden = !drawing.hidden;
+      toggle.textContent = plain.hidden ? "texto" : "desenho";
+    });
+    return el("div", { class: "pl-render" }, toggle, drawing, plain);
   }
 
   // ---------- Blocos ----------
@@ -274,6 +529,19 @@ livro_solve(M, Text, Bindings, Status) :-
       this.output.scrollTop = this.output.scrollHeight;
     }
 
+    /** Escreve uma resposta; valores com renderizador aparecem desenhados. */
+    writeAnswer(bindings, renders, end) {
+      if (!bindings.length) { this.write("true" + end, "answer"); return; }
+      bindings.forEach((text, i) => {
+        const sep = i < bindings.length - 1 ? ",\n" : end;
+        const view = renders[i] ? renderView(renders[i], text) : null;
+        if (!view) { this.write(text + sep, "answer"); return; }
+        this.write(text.slice(0, text.indexOf(" = ") + 3), "answer");
+        this.output.append(view);
+        this.write(sep.trimStart(), "answer");
+      });
+    }
+
     async run() {
       const query = cleanQuery(this.input.value);
       closeOpenQuery();
@@ -300,7 +568,7 @@ livro_solve(M, Text, Bindings, Status) :-
         const mod = this.moduleName();
         const file = "/livro/" + mod + ".pl";
         swipl.FS.writeFile(file, this.program() + "\n");
-        const loaded = swipl.prolog.query("M:consult(F)", { M: mod, F: file }).once();
+        const loaded = swipl.prolog.query("livro:livro_load(M, F)", { M: mod, F: file }).once();
         if (loaded && loaded.error) this.write("Erro ao carregar: " + loaded.message + "\n", "err");
 
         if (!query) {
@@ -308,7 +576,7 @@ livro_solve(M, Text, Bindings, Status) :-
           return;
         }
         this.write("?- " + query + ".\n", "echo");
-        openQuery = { block: this, query: swipl.prolog.query("livro:livro_solve(M, T, B, S)", { M: mod, T: query }) };
+        openQuery = { block: this, query: swipl.prolog.query("livro:livro_solve(M, T, B, R, S)", { M: mod, T: query }) };
         this.next(1);
       } finally {
         this.btnRun.disabled = false;
@@ -348,8 +616,9 @@ livro_solve(M, Text, Bindings, Status) :-
           return;
         }
         const bindings = Array.isArray(value.B) ? value.B.map(String) : [];
+        const renders = Array.isArray(value.R) ? value.R.map(String) : [];
         const last = value.S === "!" || step.done;
-        this.write((bindings.length ? bindings.join(",\n") : "true") + (last ? ".\n" : " ;\n"), "answer");
+        this.writeAnswer(bindings, renders, last ? ".\n" : " ;\n");
         if (last) {
           closeOpenQuery();
           return;
