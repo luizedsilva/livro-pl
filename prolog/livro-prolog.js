@@ -67,7 +67,7 @@ render_json(M, V, J) :-
     ;   J = ""
     ).
 
-% ---- chess: lista de N inteiros em 1..N (a rainha da coluna I está na linha da posição I)
+% ---- chess: lista de N inteiros em 1..N; o I-ésimo é a coluna da rainha da linha I (como no SWISH)
 render(chess, L, _, J) :-
     is_list(L), length(L, N), N > 0, N =< 32,
     forall(member(X, L), (var(X) ; integer(X), between(1, N, X))),
@@ -297,7 +297,7 @@ dot_escape(C, [C]).
     for (let row = 1; row <= n; row++) {
       for (let col = 0; col < n; col++) {
         const cell = el("span", { class: "pl-sq" + ((row + col) % 2 ? " pl-dark" : "") });
-        if (spec.cols[col] === row) cell.textContent = "♛";
+        if (spec.cols[row - 1] === col + 1) cell.textContent = "♛";  // linha 1 em cima, como no SWISH
         board.append(cell);
       }
     }

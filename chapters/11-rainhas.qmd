@@ -10,7 +10,46 @@
 
 ## O problema
 
-<!-- A escrever: Enunciado e representação do tabuleiro (figura das 4 rainhas). -->
+O problema das oito rainhas é um problema clássico de Inteligência Artificial: posicionar 8 rainhas em um tabuleiro de xadrez 8×8 de modo que nenhuma rainha possa capturar outra. No xadrez, uma rainha captura qualquer peça que esteja na mesma **linha**, na mesma **coluna** ou em uma mesma **diagonal**. No tabuleiro abaixo, a rainha `R` ataca todas as casas marcadas com `*`:
+
+```
+*  .  *  .  *
+.  *  *  *  .
+*  *  R  *  *
+.  *  *  *  .
+*  .  *  .  *
+```
+
+O mesmo problema pode ser proposto para N rainhas em um tabuleiro N×N. Vamos começar com 4 rainhas, que é pequeno o bastante para acompanhar a busca à mão, e depois passar para 8.
+
+### Representação da solução
+
+Como duas rainhas não podem estar na mesma linha, uma solução tem exatamente uma rainha em cada linha. Basta, então, dizer em que coluna fica a rainha de cada linha. Numerando as linhas e as colunas de 1 a N, com a linha 1 em cima, uma solução é uma lista
+
+$$
+[C_1, C_2, \ldots, C_N]
+$$
+
+em que $C_i$ é a coluna da rainha da linha $i$. A lista `[2,4,1,3]`, por exemplo, representa o tabuleiro:
+
+```
+.  R  .  .      linha 1: coluna 2
+.  .  .  R      linha 2: coluna 4
+R  .  .  .      linha 3: coluna 1
+.  .  R  .      linha 4: coluna 3
+```
+
+Essa é uma das duas soluções para 4 rainhas. A outra, `[3,1,4,2]`, é a sua imagem no espelho.
+
+Essa representação é a mesma usada pelo renderizador `chess` do SWISH. Na versão online deste livro e no SWISH, um programa que começa com a diretiva `:- use_rendering(chess).` mostra as listas de colunas como tabuleiros desenhados (o botão **texto**, ao lado do desenho, mostra a lista). A diretiva não muda o significado do programa. Ela só existe nesses dois ambientes: no SWI-Prolog instalado no computador, apague essa linha antes de carregar o programa.
+
+```{.prolog .executavel consulta="tabuleiro(S)"}
+:- use_rendering(chess).
+
+tabuleiro([2,4,1,3]).
+```
+
+Troque a lista para ver outras posições, por exemplo `[1,2,3,4]`, em que todas as rainhas estão na mesma diagonal.
 
 ## Gerar e testar
 
@@ -18,16 +57,149 @@
 
 ## Construção incremental
 
-<!-- A escrever: Podando cedo: posicionar rainha por rainha. -->
+A solução apresentada a seguir monta o tabuleiro **linha por linha**. Em cada linha, ela escolhe uma coluna que ainda esteja livre e verifica se as duas diagonais que passam por aquela casa também estão livres. Se alguma estiver ocupada, a escolha é desfeita e outra coluna é tentada; se nenhuma coluna servir, o Prolog volta à linha anterior e muda a escolha feita lá.
+
+### Identificando as diagonais
+
+Para saber rapidamente se uma diagonal está ocupada, cada diagonal recebe um número. Na casa da linha $L$ e coluna $C$:
+
+- a diferença $L - C$ é a mesma em todas as casas de uma diagonal que desce para a direita;
+- a soma $L + C$ é a mesma em todas as casas de uma diagonal que desce para a esquerda.
+
+Os valores de $L - C$ e de $L + C$ em um tabuleiro 4×4 mostram isso:
+
+```
+     L - C                L + C
+ 0  -1  -2  -3        2   3   4   5
+ 1   0  -1  -2        3   4   5   6
+ 2   1   0  -1        4   5   6   7
+ 3   2   1   0        5   6   7   8
+```
+
+Em um tabuleiro 4×4, as diferenças vão de $-3$ a $3$ e as somas vão de $2$ a $8$: são 7 diagonais em cada direção. Duas rainhas estão na mesma diagonal exatamente quando têm a mesma diferença ou a mesma soma.
+
+### O programa
+
+O programa guarda três listas com o que ainda está livre: as colunas, as diagonais identificadas pela diferença e as diagonais identificadas pela soma. Cada rainha colocada retira da lista a sua coluna, a sua diferença e a sua soma.
+
+```{.prolog .executavel programa="rainhas" consulta="solucao4(S)"}
+:- use_rendering(chess).
+
+solucao4(S) :-
+    resolve(S,
+            [1,2,3,4],            % linhas a preencher
+            [1,2,3,4],            % colunas livres
+            [3,2,1,0,-1,-2,-3],   % diagonais L-C livres
+            [2,3,4,5,6,7,8]).     % diagonais L+C livres
+
+resolve([], [], _, _, _).
+resolve([C|Cs], [L|Ls], Colunas, Difs, Somas) :-
+    apaga(C, Colunas, Colunas1),   % coluna livre
+    Dif is L - C,
+    apaga(Dif, Difs, Difs1),       % diagonal L-C livre
+    Soma is L + C,
+    apaga(Soma, Somas, Somas1),    % diagonal L+C livre
+    resolve(Cs, Ls, Colunas1, Difs1, Somas1).
+
+apaga(X, [X|R], R).
+apaga(X, [Y|R], [Y|R1]) :- apaga(X, R, R1).
+```
+
+O predicado `resolve/5` relaciona a solução, as linhas que ainda faltam preencher e as três listas de posições livres:
+
+- **caso base:** quando não há mais linhas, não há mais rainhas a colocar, e a solução está completa;
+- **caso recursivo:** para a primeira linha `L` que falta, escolhe uma coluna `C`, confere as diagonais e resolve as linhas restantes com as listas atualizadas. A coluna `C` é a cabeça da solução.
+
+O predicado `apaga/3` remove um elemento de uma lista (o SWI-Prolog tem um predicado equivalente, `select/3`). No programa, ele é usado de dois modos diferentes:
+
+- em `apaga(C, Colunas, Colunas1)`, a variável `C` ainda não tem valor. O `apaga` **gera** uma coluna livre e, a cada retrocesso, oferece a próxima;
+- em `apaga(Dif, Difs, Difs1)`, `Dif` já foi calculado. O `apaga` **testa** se essa diagonal está na lista de livres e, se estiver, a retira. Se a diagonal já estiver ocupada, `apaga` falha, e o Prolog volta para escolher outra coluna.
+
+Execute a consulta `solucao4(S)` e peça a próxima resposta: ela é a segunda solução, `[3,1,4,2]`.
+
+### Acompanhando a busca
+
+A tabela abaixo mostra todas as tentativas que o Prolog faz até encontrar a primeira solução. A coluna "Já colocadas" traz as colunas das rainhas das linhas anteriores.
+
+| Já colocadas | Linha | Coluna | Resultado |
+|---|:-:|:-:|---|
+| `[]` | 1 | 1 | livre |
+| `[1]` | 2 | 2 | diagonal $L-C = 0$ ocupada |
+| `[1]` | 2 | 3 | livre |
+| `[1,3]` | 3 | 2 | diagonal $L+C = 5$ ocupada |
+| `[1,3]` | 3 | 4 | diagonal $L-C = -1$ ocupada; volta à linha 2 |
+| `[1]` | 2 | 4 | livre |
+| `[1,4]` | 3 | 2 | livre |
+| `[1,4,2]` | 4 | 3 | diagonal $L-C = 1$ ocupada; volta à linha 3 |
+| `[1,4]` | 3 | 3 | diagonal $L-C = 0$ ocupada; volta à linha 1 |
+| `[]` | 1 | 2 | livre |
+| `[2]` | 2 | 1 | diagonal $L+C = 3$ ocupada |
+| `[2]` | 2 | 3 | diagonal $L-C = -1$ ocupada |
+| `[2]` | 2 | 4 | livre |
+| `[2,4]` | 3 | 1 | livre |
+| `[2,4,1]` | 4 | 3 | livre: `S = [2,4,1,3]` |
+
+Duas coisas chamam a atenção. Primeiro, o Prolog nunca tenta uma coluna já ocupada, porque `apaga` só oferece colunas da lista de livres. Segundo, assim que uma rainha ataca outra, a construção daquele tabuleiro é abandonada: com a rainha da linha 1 na coluna 1 e a da linha 2 na coluna 2, nenhum dos tabuleiros que começam assim é examinado. Foram 15 tentativas, contra as $4^4 = 256$ maneiras de colocar uma rainha em cada linha.
+
+### Oito rainhas
+
+Para resolver o problema com 8 rainhas, o predicado `resolve/5` não muda. Só mudam as listas iniciais: as linhas e colunas vão de 1 a 8, as diferenças vão de $7$ a $-7$ e as somas vão de $2$ a $16$.
+
+```{.prolog .executavel programa="rainhas" consulta="solucao8(S)"}
+solucao8(S) :-
+    resolve(S,
+            [1,2,3,4,5,6,7,8],
+            [1,2,3,4,5,6,7,8],
+            [7,6,5,4,3,2,1,0,-1,-2,-3,-4,-5,-6,-7],
+            [2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]).
+```
+
+A primeira solução encontrada é `S = [1,5,8,6,3,7,2,4]`:
+
+```
+R  .  .  .  .  .  .  .
+.  .  .  .  R  .  .  .
+.  .  .  .  .  .  .  R
+.  .  .  .  .  R  .  .
+.  .  R  .  .  .  .  .
+.  .  .  .  .  .  R  .
+.  R  .  .  .  .  .  .
+.  .  .  R  .  .  .  .
+```
+
+O problema das oito rainhas tem 92 soluções. A consulta abaixo conta todas elas, sem mostrá-las:
+
+```prolog
+?- aggregate_all(count, solucao8(_), N).
+N = 92.
+```
+
+Muitas dessas soluções são a mesma solução girada ou refletida no espelho. Descontadas essas simetrias, restam 12 soluções diferentes.
 
 ## Para ir além
 
 <!-- A escrever: Programação por restrições com `library(clpfd)` (opcional). -->
 
-## Exemplos interativos sugeridos {.unnumbered}
-
-<!-- Solução executável para 4 e 8 rainhas, com "Todas" contando as 92 soluções. -->
-
 ## Exercícios
+
+1. Generalize o programa para N rainhas, em que N é um parâmetro adicional do predicado `solucao/2`. As listas iniciais devem ser construídas a partir de N (veja `numlist/3`). Por exemplo:
+
+   ```prolog
+   ?- solucao(4, S).
+   S = [2,4,1,3] ;
+   S = [3,1,4,2] ;
+   false.
+   ```
+
+2. Escreva um predicado que mostre uma solução em modo texto, com `R` nas casas ocupadas e `.` nas vazias:
+
+   ```prolog
+   ?- solucao(4, S), mostra(S).
+   . R . .
+   . . . R
+   R . . .
+   . . R .
+   S = [2,4,1,3]
+   ```
 
 <!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
