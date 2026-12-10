@@ -8,26 +8,389 @@
 
 <!-- Base: slides "Programação Lógica" — Seção "Processamento de Linguagens Naturais": Gramáticas. -->
 
+O **processamento de linguagem natural** (PLN) é a área da inteligência artificial que estuda o tratamento, pelo computador, das línguas usadas pelas pessoas, como o português e o inglês. Ela tem muitas aplicações: tradução automática, extração de informações de textos, reconhecimento de voz, corretores ortográficos e gramaticais, assistentes que respondem a perguntas e muitas outras.
+
+O Prolog nasceu do processamento de linguagem natural. Alain Colmerauer e a sua equipe criaram a linguagem, no início dos anos 1970, para construir um sistema de perguntas e respostas em francês, como vimos no @sec-introducao. Por isso, o Prolog tem um recurso próprio para escrever gramáticas, as **gramáticas de cláusulas definidas**, ou DCG, que é o assunto deste capítulo. Todos os blocos formam o programa `pln`.
+
 ## Gramáticas livres de contexto
 
-<!-- A escrever: Ligação com o livro de Teoria de Linguagens. -->
+Uma **gramática** descreve as frases de uma linguagem por meio de regras de substituição. Uma gramática livre de contexto tem quatro componentes:
+
+- os **símbolos terminais**, as palavras da linguagem, que aparecem nas frases;
+- os **símbolos não terminais**, que representam as partes da frase, como "frase nominal" ou "verbo";
+- as **regras de produção**, da forma $A \rightarrow \alpha$, que dizem que o não terminal $A$ pode ser substituído pela sequência de símbolos $\alpha$;
+- o **símbolo inicial**, o não terminal que representa uma frase completa.
+
+Uma frase pertence à linguagem se pode ser obtida a partir do símbolo inicial por uma sequência de substituições, chamada de **derivação**. Por exemplo, a gramática abaixo, com símbolo inicial $R$, descreve as sequências de zero ou mais `a` seguidas de zero ou mais `b`, a linguagem $a^*b^*$:
+
+$$
+\begin{array}{lcl}
+R & \rightarrow & A\ B \\
+A & \rightarrow & a\ A \mid \varepsilon \\
+B & \rightarrow & b\ B \mid \varepsilon
+\end{array}
+$$
+
+O símbolo $\varepsilon$ representa a sequência vazia, e $\mid$ separa as alternativas. A frase `a b b` é derivada assim: $R \Rightarrow A\,B \Rightarrow a\,A\,B \Rightarrow a\,B \Rightarrow a\,b\,B \Rightarrow a\,b\,b\,B \Rightarrow a\,b\,b$.
+
+As gramáticas livres de contexto, os autômatos que as reconhecem e a hierarquia de linguagens formais a que pertencem são estudados na disciplina de teoria das linguagens formais. Aqui, o interesse é outro: como transformar uma gramática em um programa Prolog que reconhece as frases da linguagem.
+
+### A gramática como programa
+
+Em Prolog, uma frase pode ser representada pela lista das suas palavras, como `[a, b, b]`. A tradução mais direta da gramática define, para cada não terminal, um predicado que é verdadeiro para as listas que ele gera. Uma frase de $R$ é uma lista que pode ser dividida em uma parte gerada por $A$ e uma gerada por $B$:
+
+```{.prolog .executavel programa="pln" consulta="r_lista([a, b, b])"}
+r_lista(L) :-
+    append(X, Y, L),       % divide L em X e Y
+    a_lista(X),
+    b_lista(Y).
+
+a_lista([]).
+a_lista([a | L]) :- a_lista(L).
+
+b_lista([]).
+b_lista([b | L]) :- b_lista(L).
+```
+
+O programa funciona, mas é ineficiente: `append/3` tenta todas as formas de dividir a lista, e cada divisão é testada do início. Com regras mais longas, que dividem a frase em muitas partes, o número de tentativas cresce rapidamente.
+
+Uma tradução melhor evita as divisões. Em vez de dizer que uma lista inteira é gerada por um não terminal, cada não terminal recebe a lista de palavras ainda não analisadas, consome um pedaço do início dela e devolve o **resto**. Um par de listas como esse, a entrada e o resto, é chamado de **lista de diferença**: ele representa as palavras que estão na entrada, mas não no resto:
+
+```{.prolog .executavel programa="pln" consulta="r_dif([a, b, b], [])"}
+% r_dif(S0, S): o início de S0 é uma frase de R, e S é o que sobra
+r_dif(S0, S) :-
+    a_dif(S0, S1),
+    b_dif(S1, S).
+
+a_dif([a | S0], S) :- a_dif(S0, S).
+a_dif(S, S).
+
+b_dif([b | S0], S) :- b_dif(S0, S).
+b_dif(S, S).
+```
+
+A regra de `r_dif/2` diz: $A$ consome um pedaço do início de `S0` e deixa o resto `S1`; $B$ consome um pedaço do início de `S1` e deixa o resto `S`. Não há divisões a adivinhar: cada palavra é examinada uma única vez, da esquerda para a direita. Uma lista é uma frase completa quando nada sobra, isto é, quando o resto é `[]`. Experimente `r_dif([a, b, a], R)`: a análise consome `a b` e deixa o resto `[a]`, entre outras respostas.
 
 ## Gramáticas de cláusulas definidas (DCG)
 
-<!-- A escrever: A notação `-->` e sua tradução para cláusulas. -->
+Escrever os dois argumentos das listas de diferença em todas as regras é trabalhoso e propenso a erros. A notação **DCG** (*Definite Clause Grammar*) permite escrever a gramática quase como na teoria, e o Prolog acrescenta os argumentos automaticamente. A gramática de $a^*b^*$ fica:
+
+```{.prolog .executavel programa="pln" consulta="r([a, b, b], [])"}
+r --> a, b.
+
+a --> [a], a.
+a --> [].
+
+b --> [b], b.
+b --> [].
+```
+
+Nas regras de uma DCG:
+
+- o símbolo `-->` separa o lado esquerdo do lado direito da regra;
+- os não terminais são escritos como átomos ou estruturas, como `a` e `b`;
+- os terminais são escritos entre colchetes, como `[a]`, e uma sequência de terminais é uma lista, como `[o, gato]`;
+- a sequência vazia é a lista vazia, `[]`;
+- a vírgula separa os símbolos do lado direito, e as alternativas podem ser regras separadas ou ser escritas com `;`.
+
+Ao carregar o programa, o Prolog **traduz** cada regra DCG em uma cláusula comum, com dois argumentos a mais, exatamente como no programa `r_dif/2`. A regra `r --> a, b.` vira `r(S0, S) :- a(S0, S1), b(S1, S).`, e a regra `a --> [a], a.` vira `a([a | S0], S) :- a(S0, S).`. A consulta `listing(a)` mostra as cláusulas produzidas pela tradução.
+
+Por isso, a consulta é feita com dois argumentos: a lista de palavras e o resto que deve sobrar. A consulta sugerida, `r([a, b, b], [])`, verifica se `a b b` é uma frase completa. Também é possível usar o predicado `phrase/2`, que faz a mesma coisa sem expor os argumentos da tradução: `phrase(r, [a, b, b])`.
+
+A ordem das regras importa. As alternativas são tentadas na ordem em que aparecem, e, por isso, a alternativa vazia de `a` e de `b` foi colocada por último: assim, a análise sempre tenta consumir a entrada antes de desistir. Na consulta `r([a, b, a], Resto)`, a primeira resposta é `Resto = [a]`, a análise que consome mais palavras. Com a alternativa vazia em primeiro lugar, a primeira resposta seria `Resto = [a, b, a]`, sem consumir nada.
+
+As DCGs também herdam a principal limitação do Prolog: a **recursão à esquerda**. Uma regra como `a --> a, [a].`, que é perfeitamente válida na teoria, faz o Prolog chamar `a` sem consumir nenhuma palavra, e de novo, e de novo, sem fim, como o predicado `conectado/2` do @sec-resolucao. Uma regra recursiva à esquerda deve ser reescrita com a recursão à direita: `a --> [a], a.`, que gera a mesma linguagem.
+
+### Gerando frases
+
+Como todo programa Prolog, uma gramática pode ser usada nos dois sentidos: para **analisar** uma frase dada ou para **gerar** frases. A consulta `phrase(r, L)`, com `L` livre, gera frases de $a^*b^*$, mas a primeira regra de `a` gera infinitas frases só com `a`, e a geração nunca chega aos `b`. Limitando o comprimento da frase, a geração percorre todas as frases de um tamanho:
+
+```{.prolog .executavel programa="pln" consulta="length(L, 2), phrase(r, L)"}
+% (este bloco só contém a consulta)
+```
+
+As respostas são `[a, a]`, `[a, b]` e `[b, b]`, as três frases de comprimento 2.
+
+### Chamadas Prolog e argumentos
+
+Duas extensões tornam as DCGs muito mais poderosas que as gramáticas livres de contexto:
+
+- os não terminais podem ter **argumentos**, como qualquer predicado. Os argumentos permitem passar informações entre as partes da frase e construir resultados;
+- o lado direito de uma regra pode conter **objetivos Prolog**, escritos entre chaves, `{ ... }`. Eles são executados normalmente, sem consumir palavras.
+
+A linguagem $a^n b^n$, das frases com $n$ letras `a` seguidas do mesmo número $n$ de letras `b`, é o exemplo clássico de linguagem livre de contexto que não é regular. A gramática `ab//1` abaixo a reconhece e, além disso, calcula o valor de $n$ com um argumento:
+
+```{.prolog .executavel programa="pln" consulta="phrase(ab(N), [a, a, a, b, b, b])"}
+% ab(N): a sequência tem N letras a seguidas de N letras b
+ab(0) --> [].
+ab(N) --> [a], ab(N0), [b], { N is N0 + 1 }.
+```
+
+A notação `ab//1` indica um não terminal com um argumento, que, depois da tradução, é o predicado `ab/3`. A consulta sugerida responde `N = 3`, e `phrase(ab(N), [a, a, b])` falha.
+
+Os argumentos permitem ir além das linguagens livres de contexto. A linguagem $a^n b^n c^n$ não é livre de contexto: nenhuma gramática livre de contexto a descreve. Com um argumento que obriga as três partes a ter o mesmo tamanho, ela tem uma DCG simples:
+
+```{.prolog .executavel programa="pln" consulta="phrase(abc(N), [a, a, b, b, c, c])"}
+abc(N) --> letras(a, N), letras(b, N), letras(c, N).
+
+% letras(X, N): uma sequência de N letras X
+letras(_, 0) --> [].
+letras(X, N) --> [X], letras(X, N0), { N is N0 + 1 }.
+```
+
+Experimente `phrase(abc(N), [a, a, b, c, c])`, que falha, e `phrase(abc(N), [a, b, c])`.
+
+### Uma gramática do português
+
+A gramática abaixo descreve frases simples em português: uma frase nominal, o sujeito, seguida de uma frase verbal, com um verbo e, opcionalmente, o seu complemento:
+
+```{.prolog .executavel programa="pln" consulta="phrase(sentenca, [o, gato, persegue, o, rato])"}
+sentenca --> frase_nominal, frase_verbal.
+
+frase_nominal --> artigo, nome.
+frase_nominal --> nome.
+frase_nominal --> pronome.
+
+frase_verbal --> verbo, frase_nominal.
+frase_verbal --> verbo.
+
+nome --> [bidu] ; [mimi] ; [mikey].
+nome --> [cao] ; [gato] ; [gata] ; [gatas] ; [rato] ; [queijo].
+pronome --> [ele] ; [ela].
+verbo --> [late] ; [persegue] ; [come] ; [comem] ; [dorme].
+artigo --> [A], { member(A, [a, as, o, os, um, uns, uma, umas]) }.
+```
+
+As regras de `nome`, `pronome` e `verbo` formam o **léxico**, o vocabulário da gramática. A regra de `artigo` mostra outra forma de escrevê-lo: ela aceita qualquer palavra `A` e verifica, com um objetivo Prolog, se ela está na lista dos artigos.
+
+A gramática reconhece `o gato persegue o rato` e `bidu dorme`. Mas ela também reconhece `o gatas come um cao`, em que o artigo não concorda com o nome nem o verbo com o sujeito, e `bidu late o queijo`, em que um verbo que não aceita complemento aparece com um. Gerando todas as frases com `findall(F, phrase(sentenca, F), L), length(L, N)`, obtêm-se 34.860 frases, a maioria delas erradas.
 
 ## Árvores sintáticas e concordância
 
-<!-- A escrever: Argumentos extras nas regras. -->
+Os argumentos dos não terminais resolvem esses dois problemas e ainda permitem construir a **árvore sintática** da frase, que mostra a sua estrutura: quais palavras formam o sujeito, qual é o verbo, qual é o complemento.
+
+Na nova gramática, cada não terminal tem um argumento a mais com a sua árvore, e as partes que precisam concordar recebem argumentos com o **gênero** (`m` ou `f`) e o **número** (`s` ou `p`). O léxico passa a ser formado por fatos comuns, com as informações de cada palavra:
+
+```{.prolog .executavel programa="pln" consulta="phrase(sentenca(T), [os, gatos, perseguem, o, rato])"}
+% sentenca(T): T é a árvore sintática da frase
+sentenca(s(FN, FV)) -->
+    frase_nominal(FN, N),         % o sujeito e o verbo
+    frase_verbal(FV, N).          % concordam em número
+
+frase_nominal(fn(Art, Nome), N) -->
+    artigo(Art, G, N),            % o artigo e o nome concordam
+    nome(Nome, G, N).             % em gênero e em número
+frase_nominal(fn(np(P)), s) -->
+    [P], { proprio(P) }.
+frase_nominal(fn(pro(P)), N) -->
+    [P], { pron(P, N) }.
+
+frase_verbal(fv(V, FN), N) -->
+    verbo(V, N, transitivo),
+    frase_nominal(FN, _).
+frase_verbal(fv(V), N) -->
+    verbo(V, N, intransitivo).
+
+artigo(art(A), G, N) --> [A], { art(A, G, N) }.
+nome(n(S), G, N) --> [S], { subst(S, G, N) }.
+verbo(v(V), N, T) --> [V], { verb(V, N, T) }.
+
+% o léxico
+art(o, m, s).    art(a, f, s).    art(os, m, p).   art(as, f, p).
+art(um, m, s).   art(uma, f, s).  art(uns, m, p).  art(umas, f, p).
+
+subst(cao, m, s).    subst(caes, m, p).
+subst(gato, m, s).   subst(gatos, m, p).
+subst(gata, f, s).   subst(gatas, f, p).
+subst(rato, m, s).   subst(ratos, m, p).
+subst(queijo, m, s).
+
+proprio(bidu).   proprio(mimi).   proprio(mikey).
+
+pron(ele, s).   pron(ela, s).   pron(eles, p).   pron(elas, p).
+
+verb(late, s, intransitivo).    verb(latem, p, intransitivo).
+verb(dorme, s, intransitivo).   verb(dormem, p, intransitivo).
+verb(persegue, s, transitivo).  verb(perseguem, p, transitivo).
+verb(come, s, transitivo).      verb(comem, p, transitivo).
+```
+
+A concordância é feita pela unificação. Na regra de `frase_nominal`, o artigo e o nome compartilham as variáveis `G` e `N`: o artigo `os` dá `G = m` e `N = p`, e o nome precisa ser masculino e plural. Na regra de `sentenca`, o número `N` do sujeito é o mesmo do verbo. Nenhum teste explícito foi escrito: as restrições estão nos próprios argumentos. E o terceiro argumento de `verbo` separa os verbos **transitivos**, que pedem complemento, dos **intransitivos**, que não aceitam um.
+
+Agora `phrase(sentenca(T), [o, gatas, come, um, cao])` e `phrase(sentenca(T), [bidu, late, o, queijo])` falham, e a gramática gera 1.300 frases, todas corretas, embora nem sempre com sentido, como `o queijo persegue os gatos`. A gramática também pode completar frases: `phrase(sentenca(_), [as, X, dormem])` responde `X = gatas`, o único nome feminino plural do léxico.
+
+### Desenhando a árvore
+
+A árvore sintática é um termo Prolog, que pode ser desenhado pelo predicado `desenha/2` do @sec-termos, repetido aqui:
+
+```{.prolog .executavel programa="pln" consulta="phrase(sentenca(T), [os, gatos, perseguem, o, rato]), desenha(T, G)"}
+:- use_rendering(graphviz).
+
+% desenha(T, G): G é o desenho da árvore do termo T
+desenha(T, digraph([ordering=out, node([shape=plaintext]) | Ds])) :-
+    itens(T, 1, _, Ds).
+
+itens(T, N0, N, [node(N0, [label=R])]) :-       % folha
+    \+ compound(T),
+    format(atom(R), "~w", [T]),
+    N is N0 + 1.
+itens(T, N0, N, [node(N0, [label=F]) | Ds]) :-  % estrutura
+    compound(T),
+    T =.. [F | Args],
+    N1 is N0 + 1,
+    filhos(Args, N0, N1, N, Ds).
+
+filhos([], _, N, N, []).
+filhos([A | As], Pai, N0, N, [Pai -> N0 | Ds]) :-
+    itens(A, N0, N1, DA),
+    filhos(As, Pai, N1, N, DB),
+    append(DA, DB, Ds).
+```
+
+No desenho, a raiz `s` tem dois filhos: a frase nominal `fn`, com o artigo e o nome do sujeito, e a frase verbal `fv`, com o verbo e a frase nominal do complemento. As palavras da frase são as folhas, lidas da esquerda para a direita. Desenhe também as árvores de `[bidu, persegue, mimi]` e de `[ela, dorme]`.
 
 ## Um interpretador de comandos simples
 
-<!-- A escrever: De frases em português a consultas Prolog. -->
+Analisar uma frase é só o primeiro passo: o objetivo do processamento de linguagem natural é **entender** o que ela diz. Para frases sobre um assunto bem delimitado, isso pode ser feito traduzindo cada frase em um termo Prolog que represente o seu significado. Esta seção constrói um pequeno sistema que conversa sobre quem persegue quem e quem come o quê, e que aprende com o que lhe dizem.
 
-## Exemplos interativos sugeridos {.unnumbered}
+### Das letras às palavras
 
-<!-- Gramática de frases simples em português com `phrase/2`, analisando e gerando frases. -->
+O texto digitado pelo usuário é uma sequência de caracteres, e não uma lista de palavras. Separar o texto em palavras é a primeira etapa, chamada de **análise léxica**, e ela também pode ser feita com uma DCG, que agora analisa uma lista de códigos de caracteres:
+
+```{.prolog .executavel programa="pln" consulta="string_codes(&quot;Quem persegue Mimi?&quot;, Cs), phrase(palavras(Ps), Cs)"}
+% palavras(Ps): o texto é formado pelas palavras Ps
+palavras([P | Ps]) --> espacos, palavra(P), !, palavras(Ps).
+palavras([]) --> espacos.
+
+palavra(P) -->
+    letras([C | Cs]),
+    { atom_codes(P0, [C | Cs]), downcase_atom(P0, P) }.
+palavra('?') --> "?".
+
+letras([C | Cs]) --> [C], { code_type(C, alpha) }, !, letras(Cs).
+letras([]) --> [].
+
+espacos --> [C], { code_type(C, space) }, !, espacos.
+espacos --> [].
+```
+
+O predicado `string_codes/2` transforma o texto na lista dos códigos dos seus caracteres. A DCG `palavras//1` pula os espaços, lê uma palavra e continua. Uma palavra é uma sequência de uma ou mais letras, reconhecidas por `code_type(C, alpha)`, e é convertida em átomo, com as letras minúsculas, por `downcase_atom/2`. O ponto de interrogação é uma palavra à parte. Em uma DCG, um texto entre aspas, como `"?"`, representa a sequência dos seus caracteres. Os cortes fazem com que cada sequência de letras ou de espaços seja lida inteira, sem alternativas no retrocesso.
+
+### Das palavras ao significado
+
+A base de conhecimento do sistema tem fatos `persegue/2` e `come/2`, dinâmicos, porque o sistema pode aprender fatos novos. A gramática dos comandos traduz cada frase em um termo que diz o que fazer:
+
+- uma **afirmação**, como `bidu persegue mikey`, é traduzida em `afirma(persegue(bidu, mikey))`;
+- uma **pergunta de sim ou não**, como `mikey come o queijo?`, é traduzida em `confirma(come(mikey, queijo))`;
+- uma **pergunta com "quem"**, como `quem persegue mimi?`, é traduzida em `pergunta(X, persegue(X, mimi))`: quais são os `X` que perseguem `mimi`?
+- uma **pergunta com "o que"**, como `o que mikey come?`, é traduzida em `pergunta(X, come(mikey, X))`.
+
+```{.prolog .executavel programa="pln" consulta="phrase(comando(C), [quem, persegue, mimi, ?])"}
+:- dynamic persegue/2, come/2.
+
+persegue(bidu, mimi).
+persegue(mimi, mikey).
+come(mikey, queijo).
+
+% comando(C): C é o significado da frase
+comando(confirma(F)) -->
+    termo(S), relacao(R), termo(O), ['?'],
+    { F =.. [R, S, O] }.
+comando(afirma(F)) -->
+    termo(S), relacao(R), termo(O),
+    { F =.. [R, S, O] }.
+comando(pergunta(S, F)) -->
+    [quem], relacao(R), termo(O), interrogacao,
+    { F =.. [R, S, O] }.
+comando(pergunta(O, F)) -->
+    [o, que], termo(S), relacao(R), interrogacao,
+    { F =.. [R, S, O] }.
+
+termo(T) --> [T], { entidade(T) }.
+termo(T) --> [o], [T], { entidade(T) }.
+
+relacao(persegue) --> [persegue].
+relacao(come) --> [come].
+
+interrogacao --> ['?'].
+interrogacao --> [].
+
+entidade(bidu).
+entidade(mimi).
+entidade(mikey).
+entidade(queijo).
+```
+
+O significado é montado com o `=..` do @sec-termos: o verbo dá o nome da relação, e os termos, os seus argumentos. Nas perguntas, o termo desconhecido fica como uma variável, que é devolvida no primeiro argumento de `pergunta/2`. O artigo `o` é aceito antes de uma entidade, como em `o queijo`, e o ponto de interrogação é opcional nas perguntas com "quem" e "o que", que já são reconhecidas pela primeira palavra.
+
+### Executando os comandos
+
+Falta executar o significado de cada frase. Uma afirmação acrescenta o fato à base, com `assertz/1`, se ele ainda não estiver lá. Uma pergunta de sim ou não é uma consulta. Uma pergunta com "quem" ou "o que" coleta todas as respostas com `findall/3`:
+
+```{.prolog .executavel programa="pln" consulta="conversa([&quot;quem persegue mimi?&quot;, &quot;Mikey come o queijo?&quot;, &quot;bidu persegue mikey&quot;, &quot;quem persegue mikey&quot;, &quot;o que mikey come?&quot;, &quot;mimi late&quot;])"}
+% diga(Texto): responde ao Texto
+diga(Texto) :-
+    format("> ~s~n", [Texto]),
+    string_codes(Texto, Cs),
+    phrase(palavras(Ps), Cs),
+    (   phrase(comando(C), Ps)
+    ->  executa(C)
+    ;   writeln("Não entendi.")
+    ).
+
+executa(afirma(F)) :-
+    (   call(F)
+    ->  writeln("Eu já sabia.")
+    ;   assertz(F),
+        writeln("Entendi.")
+    ).
+executa(confirma(F)) :-
+    (   call(F)
+    ->  writeln("Sim.")
+    ;   writeln("Não.")
+    ).
+executa(pergunta(X, F)) :-
+    findall(X, F, L),
+    (   L == []
+    ->  writeln("Ninguém.")
+    ;   atomic_list_concat(L, ", ", Resposta),
+        writeln(Resposta)
+    ).
+
+% conversa(Textos): responde a cada texto da lista, em ordem
+conversa(Textos) :-
+    maplist(diga, Textos).
+```
+
+O predicado `atomic_list_concat/3`, do SWI-Prolog, junta os elementos de uma lista em um só átomo, separados pelo texto dado. A conversa da consulta sugerida é:
+
+```
+> quem persegue mimi?
+bidu
+> Mikey come o queijo?
+Sim.
+> bidu persegue mikey
+Entendi.
+> quem persegue mikey
+mimi, bidu
+> o que mikey come?
+queijo
+> mimi late
+Não entendi.
+```
+
+Depois de ouvir que Bidu persegue Mikey, o sistema passa a incluí-lo na resposta. A última frase é uma frase correta em português, mas o sistema não a entende, porque ela não está na sua gramática. Como cada execução de um bloco recarrega o programa, os fatos aprendidos valem só até o fim da conversa; no interpretador, eles continuam na base até que o programa seja carregado de novo.
+
+Esse pequeno sistema mostra a estrutura de muitos sistemas de linguagem natural: análise léxica, análise sintática, construção do significado e execução. Os sistemas reais têm gramáticas e léxicos muito maiores e precisam lidar com ambiguidades, erros e frases incompletas. Hoje, boa parte do processamento de linguagem natural usa métodos estatísticos e redes neurais, treinadas com grandes quantidades de texto, mas as gramáticas continuam úteis sempre que é preciso garantir que uma linguagem seja entendida com precisão, como nas linguagens de programação e nos comandos de sistemas.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Escreva uma DCG para a linguagem dos palíndromos sobre as letras `a` e `b`, isto é, as sequências que são iguais lidas nos dois sentidos, como `[a, b, b, a]` e `[b, a, b]`.
+2. Escreva uma DCG para os números binários que calcule o valor do número: `phrase(binario(V), [1, 0, 1])` deve responder `V = 5`.
+3. Escreva uma DCG para expressões aritméticas com números inteiros, `+`, `*` e parênteses, que calcule o valor da expressão. Por exemplo, `phrase(expr(V), [2, +, 3, *, '(', 4, +, 1, ')'])` deve responder `V = 17`. Respeite a precedência: a multiplicação deve ser feita antes da soma. Cuidado com a recursão à esquerda.
+4. Acrescente adjetivos à gramática com concordância, depois do nome, como em `o gato preto` e `as gatas pretas`. Os adjetivos devem concordar em gênero e número com o nome.
+5. Acrescente à gramática com concordância frases com dois sujeitos ligados por `e`, como `bidu e mimi dormem`. Um sujeito composto exige o verbo no plural.
+6. Escreva `traduz(Frase, Traducao)`, que traduz as frases da gramática com concordância para o inglês, usando a árvore sintática. Por exemplo, `[o, gato, persegue, o, rato]` deve ser traduzida em `[the, cat, chases, the, rat]`.
+7. Acrescente ao interpretador de comandos perguntas na voz passiva, como `quem é perseguido por mimi?`, e o verbo `gosta de`, como em `mimi gosta de mikey`.
+8. Modifique o interpretador para que ele responda `Não conheço x.` quando uma frase usar um nome que não está entre as entidades, e para que ele aprenda novas entidades nas afirmações.
+9. A recursão à esquerda pode ser eliminada de qualquer gramática. Reescreva a regra `lista --> lista, [','], item.`, com `lista --> item.`, de forma que ela possa ser usada em uma DCG.
