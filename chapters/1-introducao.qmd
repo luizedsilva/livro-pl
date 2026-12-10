@@ -222,7 +222,7 @@ Em cada bloco:
 
 Os blocos que têm o mesmo nome de programa na barra superior formam um único programa: um bloco é executado junto com os blocos anteriores de mesmo nome, como os dois blocos do programa `geografia` acima. Os blocos marcados apenas com **Prolog** são independentes.
 
-Se o programa tiver um erro de sintaxe, a mensagem indica a linha e a coluna dentro do bloco em que o erro está. Um programa que entra em laço infinito é interrompido depois de 20 milhões de inferências, com uma mensagem avisando que o limite foi atingido. Os programas que leem dados do teclado, com `read/1`, não funcionam nos blocos: nos exemplos, os dados ficam escritos no próprio programa.
+Se o programa tiver um erro de sintaxe, a mensagem indica a linha e a coluna dentro do bloco em que o erro está. Um programa que entra em laço infinito é interrompido depois de 20 milhões de inferências, com uma mensagem avisando que o limite foi atingido. Nos blocos não há teclado de onde ler dados. Por isso, os programas que leem dados, com `read/1`, são executados com o predicado `com_entrada/2`, apresentado no @sec-procedural, que fornece os dados escritos na própria consulta, como se tivessem sido digitados. As diferenças entre os blocos e o SWI-Prolog instalado no computador são descritas no @sec-ambiente.
 
 Alguns capítulos usam **renderizadores**, como no SWISH: com uma diretiva como `:- use_rendering(chess).` no início do programa, as respostas aparecem desenhadas, como tabuleiros de xadrez, tabelas ou grafos. O @sec-rainhas e o @sec-estruturas usam esse recurso.
 :::
