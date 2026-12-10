@@ -8,26 +8,429 @@
 
 <!-- Base: slides "Programação Lógica" — Seção "Teoria de Lógica": Lógica, Lógica de proposições, Implicação lógica. -->
 
+A lógica estuda as formas corretas de raciocinar: quando uma afirmação decorre de outras, independentemente do assunto de que elas tratam. Na computação, dois sistemas lógicos são especialmente importantes:
+
+- a **lógica proposicional**, formada por proposições e operadores lógicos, como em $A \lor \lnot B \rightarrow C$;
+- a **lógica de predicados**, ou lógica de primeira ordem, que acrescenta relações entre objetos e quantificadores, como em
+
+  $$
+  \forall X\, \forall Y\, \forall P\, \big(\mathit{pai}(P, X) \land \mathit{pai}(P, Y) \land X \neq Y \rightarrow \mathit{irmao}(X, Y)\big)
+  $$
+
+O Prolog implementa um modelo lógico que fica entre esses dois, chamado **lógica de cláusulas definidas**. Para chegar a ele, este capítulo apresenta a lógica proposicional, a mais simples das duas. A lógica de predicados e as cláusulas são o assunto do @sec-logica-predicados.
+
 ## Proposições e conectivos
 
-<!-- A escrever: Negação, conjunção, disjunção, implicação e bicondicional. -->
+Uma **proposição** é uma sentença declarativa que é **verdadeira** ou **falsa**, mas não as duas coisas ao mesmo tempo. São proposições:
+
+- "Alfenas fica em Minas Gerais." (verdadeira)
+- "2 + 2 = 5." (falsa)
+- "Está chovendo." (verdadeira ou falsa, conforme o momento em que é dita)
+
+Não são proposições as perguntas ("Que horas são?"), as ordens ("Feche a porta.") e as sentenças cujo valor depende de algo não especificado, como "$x > 3$", enquanto não se sabe quem é $x$.
+
+A lógica proposicional não se interessa pelo conteúdo das proposições, só pelo seu **valor-verdade**: verdadeiro (V) ou falso (F). Por isso, as proposições são representadas por letras, as **variáveis proposicionais**, como $p$, $q$ e $r$. Em circuitos digitais e em muitas linguagens de programação, usa-se 1 para verdadeiro e 0 para falso. A lógica proposicional também é chamada de **lógica booleana** ou **cálculo proposicional**.
+
+Proposições simples, ou **atômicas**, são combinadas por **conectivos lógicos** para formar proposições **compostas**:
+
+| Conectivo | Símbolo | Leitura | Exemplo |
+|---|:-:|---|---|
+| negação | $\lnot p$ | não $p$ | não está chovendo |
+| conjunção | $p \land q$ | $p$ e $q$ | está chovendo e faz frio |
+| disjunção | $p \lor q$ | $p$ ou $q$ | está chovendo ou faz frio |
+| ou exclusivo | $p \oplus q$ | ou $p$ ou $q$, mas não ambos | ou vou ao cinema ou vou ao teatro |
+| implicação | $p \rightarrow q$ | se $p$, então $q$ | se chove, então a rua fica molhada |
+| bicondicional | $p \leftrightarrow q$ | $p$ se e somente se $q$ | a lâmpada acende se e somente se o interruptor está ligado |
+
+Com as proposições
+
+- $c$: está chovendo,
+- $f$: faz frio,
+- $m$: a rua está molhada,
+
+a sentença "se está chovendo e não faz frio, então a rua está molhada" é escrita $c \land \lnot f \rightarrow m$.
+
+### Fórmulas
+
+As expressões da lógica proposicional são chamadas de **fórmulas** e são definidas de forma recursiva:
+
+1. toda variável proposicional é uma fórmula, e as constantes V e F também são;
+2. se $A$ é uma fórmula, então $\lnot A$ é uma fórmula;
+3. se $A$ e $B$ são fórmulas, então $(A \land B)$, $(A \lor B)$, $(A \oplus B)$, $(A \rightarrow B)$ e $(A \leftrightarrow B)$ são fórmulas.
+
+Para não escrever parênteses demais, os conectivos têm uma **precedência**, como os operadores da aritmética: a negação é aplicada primeiro, depois a conjunção, a disjunção, a implicação e, por último, a bicondicional. Assim,
+
+$$
+\lnot p \land q \lor r \rightarrow s \quad\text{é o mesmo que}\quad ((\lnot p \land q) \lor r) \rightarrow s.
+$$
+
+Quando há dúvida, é melhor usar os parênteses.
 
 ## Tabelas-verdade
 
-<!-- A escrever: Avaliação de fórmulas; tautologia, contradição e contingência. -->
+O valor-verdade de uma fórmula composta depende apenas dos valores das proposições que a formam. A **tabela-verdade** de um conectivo mostra o seu valor para cada combinação possível de valores dos operandos. A negação troca o valor da proposição:
 
-## A implicação lógica
+| $p$ | $\lnot p$ |
+|:-:|:-:|
+| V | F |
+| F | V |
 
-<!-- A escrever: Observações e exemplo dos slides; por que "falso implica qualquer coisa". -->
+Os outros conectivos têm dois operandos, e por isso as suas tabelas têm quatro linhas:
+
+| $p$ | $q$ | $p \land q$ | $p \lor q$ | $p \oplus q$ | $p \rightarrow q$ | $p \leftrightarrow q$ |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| V | V | V | V | F | V | V |
+| V | F | F | V | V | F | F |
+| F | V | F | V | V | V | F |
+| F | F | F | F | F | V | V |
+
+Em palavras:
+
+- a **conjunção** $p \land q$ só é verdadeira quando $p$ e $q$ são ambas verdadeiras;
+- a **disjunção** $p \lor q$ só é falsa quando $p$ e $q$ são ambas falsas. É o *ou inclusivo*: $p \lor q$ é verdadeira também quando as duas são verdadeiras;
+- o **ou exclusivo** $p \oplus q$ é verdadeiro quando exatamente uma das duas é verdadeira;
+- a **implicação** $p \rightarrow q$ só é falsa quando $p$ é verdadeira e $q$ é falsa. Ela é estudada com mais cuidado na @sec-implicacao;
+- a **bicondicional** $p \leftrightarrow q$ é verdadeira quando $p$ e $q$ têm o mesmo valor. Por isso, também é chamada de **igualdade**.
+
+### Avaliando uma fórmula
+
+Para calcular o valor de uma fórmula, aplicam-se as tabelas dos conectivos de dentro para fora, como em uma expressão aritmética. Vamos avaliar $A \lor \lnot B \rightarrow C$ quando $A$ e $B$ são verdadeiras e $C$ é falsa:
+
+1. $\lnot B = \lnot \text{V} = \text{F}$;
+2. $A \lor \lnot B = \text{V} \lor \text{F} = \text{V}$;
+3. $A \lor \lnot B \rightarrow C = \text{V} \rightarrow \text{F} = \text{F}$.
+
+A tabela-verdade de uma fórmula repete esse cálculo para todas as combinações de valores das suas variáveis. Com $n$ variáveis, há $2^n$ combinações: 4 linhas para duas variáveis, 8 para três, 1024 para dez. A tabela de $A \lor \lnot B \rightarrow C$, com uma coluna para cada parte da fórmula, é:
+
+| $A$ | $B$ | $C$ | $\lnot B$ | $A \lor \lnot B$ | $A \lor \lnot B \rightarrow C$ |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| V | V | V | F | V | V |
+| V | V | F | F | V | F |
+| V | F | V | V | V | V |
+| V | F | F | V | V | F |
+| F | V | V | F | F | V |
+| F | V | F | F | F | V |
+| F | F | V | V | V | V |
+| F | F | F | V | V | F |
+
+### Tautologia, contradição e contingência
+
+Algumas fórmulas têm sempre o mesmo valor, quaisquer que sejam os valores das suas variáveis. Uma fórmula é:
+
+- uma **tautologia** quando é verdadeira em todas as linhas da tabela-verdade. Exemplo: $p \lor \lnot p$ ("está chovendo ou não está chovendo");
+- uma **contradição** quando é falsa em todas as linhas. Exemplo: $p \land \lnot p$;
+- uma **contingência** quando é verdadeira em algumas linhas e falsa em outras. Exemplo: $A \lor \lnot B \rightarrow C$, cuja tabela está acima.
+
+| $p$ | $\lnot p$ | $p \lor \lnot p$ | $p \land \lnot p$ |
+|:-:|:-:|:-:|:-:|
+| V | F | V | F |
+| F | V | V | F |
+
+Uma fórmula que é verdadeira em pelo menos uma linha é chamada de **satisfazível**: toda fórmula que não é uma contradição é satisfazível. Cada linha da tabela em que a fórmula é verdadeira é um **modelo** da fórmula. Decidir se uma fórmula é satisfazível é um dos problemas mais estudados da computação, conhecido como **SAT**.
+
+As tautologias são importantes porque expressam verdades que não dependem dos fatos do mundo: valem só pela sua forma. São elas que garantem que um raciocínio é correto, como veremos na @sec-consequencia.
+
+## Tabelas-verdade em Prolog
+
+O Prolog pode calcular as tabelas-verdade para nós. A primeira coisa a observar é que a tabela-verdade de um conectivo é uma relação entre os valores dos operandos e o valor do resultado. Em Prolog, uma relação desse tipo é escrita como um conjunto de fatos, com uma linha da tabela em cada fato. Com os átomos `v` e `f` no lugar de V e F:
+
+```{.prolog .executavel programa="logica" consulta="impl(f, Q, V)"}
+:- op(200, fy,  nao).
+:- op(400, xfy, e).
+:- op(500, xfy, ou).
+:- op(500, xfy, xou).
+:- op(600, xfy, implica).
+:- op(650, xfy, sse).
+
+neg(v, f).
+neg(f, v).
+
+conj(v, v, v).    conj(v, f, f).    conj(f, v, f).    conj(f, f, f).
+disj(v, v, v).    disj(v, f, v).    disj(f, v, v).    disj(f, f, f).
+ouex(v, v, f).    ouex(v, f, v).    ouex(f, v, v).    ouex(f, f, f).
+impl(v, v, v).    impl(v, f, f).    impl(f, v, v).    impl(f, f, v).
+bicond(v, v, v).  bicond(v, f, f).  bicond(f, v, f).  bicond(f, f, v).
+```
+
+O fato `impl(v, f, f)`, por exemplo, diz que $\text{V} \rightarrow \text{F} = \text{F}$. A consulta sugerida pergunta o valor de uma implicação cujo antecedente é falso: use **Todas** e observe que ela é verdadeira qualquer que seja `Q`. Como as tabelas são relações, elas também podem ser consultadas "de trás para frente": a consulta `conj(P, Q, v)` pergunta em que casos uma conjunção é verdadeira, e `disj(P, Q, f)`, em que casos uma disjunção é falsa.
+
+As linhas que começam com `:- op` são **diretivas**: comandos executados quando o programa é carregado. Elas definem os conectivos como **operadores**, para que as fórmulas possam ser escritas na forma usual, como `nao P e Q implica R`, em vez de `implica(e(nao(P), Q), R)`. O número em cada diretiva é a precedência do operador: quanto menor o número, mais forte ele liga os operandos, o que reproduz a precedência dos conectivos vista acima. Os operadores são estudados no @sec-termos.
+
+### Avaliando fórmulas
+
+Para avaliar uma fórmula, o programa segue a definição recursiva de fórmula. As variáveis proposicionais são representadas por variáveis do Prolog, e as constantes V e F, pelos átomos `v` e `f`:
+
+```{.prolog .executavel programa="logica" consulta="valor(A ou nao B implica C, V)"}
+% valor(Formula, V): V é o valor-verdade da Formula
+valor(P, V) :- var(P), booleano(P), V = P.
+valor(F, V) :- nonvar(F), avalia(F, V).
+
+booleano(v).
+booleano(f).
+
+avalia(v, v).
+avalia(f, f).
+avalia(nao A, V)       :- valor(A, VA), neg(VA, V).
+avalia(A e B, V)       :- valor(A, VA), valor(B, VB), conj(VA, VB, V).
+avalia(A ou B, V)      :- valor(A, VA), valor(B, VB), disj(VA, VB, V).
+avalia(A xou B, V)     :- valor(A, VA), valor(B, VB), ouex(VA, VB, V).
+avalia(A implica B, V) :- valor(A, VA), valor(B, VB), impl(VA, VB, V).
+avalia(A sse B, V)     :- valor(A, VA), valor(B, VB), bicond(VA, VB, V).
+```
+
+As cláusulas de `avalia/2` dizem, por exemplo, que o valor de `A e B` é `V` se o valor de `A` é `VA`, o valor de `B` é `VB` e `conj(VA, VB, V)`. É a avaliação "de dentro para fora" que fizemos à mão.
+
+O detalhe interessante está em `valor/2`. O predicado `var(P)` é verdadeiro quando `P` é uma variável ainda sem valor, e `nonvar(P)`, quando não é. Quando a fórmula é uma variável sem valor, a primeira cláusula escolhe um valor para ela com `booleano(P)`: primeiro `v` e, se o Prolog voltar a essa escolha, `f`. Como o Prolog volta às escolhas feitas para buscar novas respostas, a consulta sugerida percorre todas as combinações de valores de `A`, `B` e `C`. Use **Todas** e compare as respostas com a tabela de $A \lor \lnot B \rightarrow C$ da seção anterior: elas são as suas oito linhas.
+
+Uma variável que aparece várias vezes na fórmula recebe o mesmo valor em todas as ocorrências, porque, depois de ligada a `v` ou a `f`, ela deixa de ser uma variável sem valor. Experimente `valor(P ou nao P, V)` e `valor(P e nao P, V)`.
+
+Também é possível fixar o valor de algumas proposições, como em `A = v, B = v, C = f, valor(A ou nao B implica C, V)`, que repete o cálculo feito à mão, ou perguntar em que casos a fórmula é falsa: `valor(A ou nao B implica C, f)`.
+
+### Montando a tabela
+
+O predicado `tabela/3` reúne todas as linhas em uma lista, com o predicado `findall/3`, estudado no @sec-controle. Cada linha é a lista dos valores das variáveis, seguida do valor da fórmula. A diretiva `use_rendering(table)` faz com que, na versão online, a lista de linhas seja desenhada como uma tabela:
+
+```{.prolog .executavel programa="logica" consulta="tabela([P, Q], P implica Q, T)"}
+:- use_rendering(table).
+
+% tabela(Vars, Formula, T): T é a tabela-verdade da Formula
+% nas variáveis Vars
+tabela(Vars, F, T) :-
+    findall(Linha,
+            ( valor(F, V), append(Vars, [V], Linha) ),
+            T).
+```
+
+Na tabela desenhada, as primeiras colunas são as variáveis, na ordem em que aparecem na lista, e a última é o valor da fórmula. Experimente com outras fórmulas, como `tabela([P, Q], P xou Q, T)` ou `tabela([A, B, C], A ou nao B implica C, T)`.
+
+### Classificando fórmulas
+
+Por fim, uma fórmula é uma tautologia se não existe nenhuma combinação de valores que a torne falsa, e uma contradição se não existe nenhuma que a torne verdadeira:
+
+```{.prolog .executavel programa="logica" consulta="tautologia(P ou nao P)"}
+tautologia(F) :- \+ valor(F, f).
+contradicao(F) :- \+ valor(F, v).
+contingencia(F) :- \+ tautologia(F), \+ contradicao(F).
+satisfazivel(F) :- \+ contradicao(F).
+```
+
+O operador `\+` é a negação do Prolog: `\+ valor(F, f)` é verdadeiro quando o Prolog **não consegue** encontrar valores que tornem `F` falsa. Como `valor/2` experimenta todas as combinações, isso significa que não existe nenhuma. A negação em Prolog tem particularidades importantes, discutidas no @sec-controle.
+
+Teste as três fórmulas da seção anterior: `tautologia(P ou nao P)`, `contradicao(P e nao P)` e `contingencia(A ou nao B implica C)`.
+
+## A implicação lógica {#sec-implicacao}
+
+A **implicação** $p \rightarrow q$ é uma relação entre duas proposições, em que a primeira, chamada de **antecedente**, é uma condição para que a segunda, chamada de **consequente**, seja verdadeira. A implicação é falsa somente quando o antecedente é verdadeiro e o consequente é falso.
+
+Considere a proposição "se está chovendo, então o chão está molhado". O antecedente é "está chovendo", e o consequente, "o chão está molhado". As quatro situações possíveis são:
+
+| | Antecedente | | Consequente | Implicação |
+|---|---|---|---|:-:|
+| se | está chovendo (V) | então | o chão está molhado (V) | V |
+| se | está chovendo (V) | então | o chão **não** está molhado (F) | F |
+| se | **não** está chovendo (F) | então | o chão está molhado (V) | V |
+| se | **não** está chovendo (F) | então | o chão **não** está molhado (F) | V |
+
+A segunda linha é a única em que a afirmação "se está chovendo, então o chão está molhado" foi desmentida: choveu, e o chão continuou seco. A terceira linha costuma causar estranheza, mas ela não contradiz a afirmação: não choveu, e o chão está molhado por outro motivo, porque alguém derrubou um copo de água, por exemplo. A afirmação só fala do que acontece quando chove. Quando não chove, ela não diz nada sobre o chão, e por isso não pode ser desmentida.
+
+Isso explica a frase "o falso implica qualquer coisa": quando o antecedente é falso, a implicação é verdadeira, qualquer que seja o consequente. A implicação da lógica, chamada de **implicação material**, não exige nenhuma relação de causa entre o antecedente e o consequente. A proposição "se 2 + 2 = 5, então a Lua é de queijo" é verdadeira, porque o seu antecedente é falso.
+
+### Formas de dizer a mesma coisa
+
+Em português, a implicação $p \rightarrow q$ aparece de muitas maneiras:
+
+- se $p$, então $q$;
+- $q$, se $p$;
+- $p$ somente se $q$;
+- $p$ é condição **suficiente** para $q$;
+- $q$ é condição **necessária** para $p$.
+
+A forma "$q$, se $p$", com a conclusão antes da condição, é a que o Prolog usa. A regra
+
+```prolog
+molhado :- chove.
+```
+
+se lê "molhado, **se** chove", e corresponde à implicação $\mathit{chove} \rightarrow \mathit{molhado}$, escrita da direita para a esquerda: o símbolo `:-` representa a seta $\leftarrow$.
+
+### Recíproca e contrapositiva
+
+A partir de uma implicação $p \rightarrow q$, podem-se formar outras três:
+
+| Nome | Fórmula | Exemplo |
+|---|---|---|
+| implicação | $p \rightarrow q$ | se chove, então o chão está molhado |
+| recíproca | $q \rightarrow p$ | se o chão está molhado, então chove |
+| contrária | $\lnot p \rightarrow \lnot q$ | se não chove, então o chão não está molhado |
+| contrapositiva | $\lnot q \rightarrow \lnot p$ | se o chão não está molhado, então não chove |
+
+A contrapositiva tem sempre o mesmo valor que a implicação original, mas a recíproca e a contrária não. Confundir uma implicação com a sua recíproca é um dos erros de raciocínio mais comuns. Com o programa da seção anterior, isso pode ser verificado: `tautologia((P implica Q) sse (nao Q implica nao P))` é verdadeiro, enquanto `tautologia((P implica Q) sse (Q implica P))` é falso.
+
+A bicondicional $p \leftrightarrow q$ afirma a implicação nos dois sentidos, isto é, $(p \rightarrow q) \land (q \rightarrow p)$: $p$ é condição necessária **e** suficiente para $q$.
+
+## Consequência lógica {#sec-consequencia}
+
+Um **argumento** é formado por algumas proposições, as **premissas**, e uma proposição que se afirma decorrer delas, a **conclusão**. Por exemplo:
+
+> Se chove, o chão fica molhado. Chove. Logo, o chão está molhado.
+
+O argumento é **válido** quando a conclusão é verdadeira em todas as situações em que as premissas são todas verdadeiras. Nesse caso, diz-se que a conclusão é uma **consequência lógica** das premissas. Escrevendo $c$ para "chove" e $m$ para "o chão está molhado", o argumento acima é válido se a fórmula
+
+$$
+(c \rightarrow m) \land c \rightarrow m
+$$
+
+é uma tautologia. Em geral, a conclusão $C$ é consequência lógica das premissas $P_1, P_2, \ldots, P_n$ quando $P_1 \land P_2 \land \cdots \land P_n \rightarrow C$ é uma tautologia. Com o programa `logica`, podemos verificar isso:
+
+```{.prolog .executavel programa="logica" consulta="valido([C implica M, C], M)"}
+% valido(Premissas, Conclusao): a Conclusao é consequência
+% lógica da lista de Premissas
+valido(Premissas, Conclusao) :-
+    conjuncao(Premissas, P),
+    tautologia(P implica Conclusao).
+
+conjuncao([P], P).
+conjuncao([P, Q | R], P e C) :- conjuncao([Q | R], C).
+```
+
+O predicado `conjuncao/2` junta a lista de premissas em uma única conjunção. Algumas formas de argumento válidas são usadas o tempo todo e têm nomes próprios:
+
+| Nome | Premissas | Conclusão | Consulta |
+|---|---|---|---|
+| *modus ponens* | $p \rightarrow q$, $p$ | $q$ | `valido([P implica Q, P], Q)` |
+| *modus tollens* | $p \rightarrow q$, $\lnot q$ | $\lnot p$ | `valido([P implica Q, nao Q], nao P)` |
+| silogismo hipotético | $p \rightarrow q$, $q \rightarrow r$ | $p \rightarrow r$ | `valido([P implica Q, Q implica R], P implica R)` |
+| silogismo disjuntivo | $p \lor q$, $\lnot p$ | $q$ | `valido([P ou Q, nao P], Q)` |
+
+O *modus ponens* é a forma de raciocínio que o Prolog usa quando aplica uma regra: se a regra `molhado :- chove.` está no programa e `chove` é verdadeiro, então `molhado` é verdadeiro.
+
+Um argumento inválido, por outro lado, tem pelo menos uma situação em que as premissas são verdadeiras e a conclusão é falsa, chamada de **contraexemplo**. O argumento "se chove, o chão fica molhado; o chão está molhado; logo, chove" é inválido: é o erro conhecido como **afirmação do consequente**. A consulta
+
+```prolog
+?- valor((C implica M) e M implica C, f).
+C = f,
+M = v.
+```
+
+encontra o contraexemplo: não chove, e o chão está molhado. É a terceira linha da tabela da seção anterior, o copo de água derrubado.
+
+Há outra forma de verificar um argumento, que será a base do @sec-resolucao. A conclusão $C$ decorre das premissas exatamente quando é **impossível** que as premissas sejam verdadeiras e a conclusão falsa, isto é, quando
+
+$$
+P_1 \land P_2 \land \cdots \land P_n \land \lnot C
+$$
+
+é uma contradição. Para provar $C$, supõe-se que $C$ é falsa e mostra-se que essa suposição leva a uma contradição. Esse método é chamado de **prova por refutação**, ou prova por absurdo, e é o método que o Prolog usa para responder às consultas.
 
 ## Equivalências e formas normais
 
-<!-- A escrever: Leis de De Morgan, distributividade, forma normal conjuntiva (base para as cláusulas). -->
+Duas fórmulas $A$ e $B$ são **equivalentes**, o que se escreve $A \equiv B$, quando têm o mesmo valor-verdade em todas as linhas da tabela-verdade, ou seja, quando $A \leftrightarrow B$ é uma tautologia. No programa `logica`:
 
-## Exemplos interativos sugeridos {.unnumbered}
+```{.prolog .executavel programa="logica" consulta="equivalentes(nao (P e Q), nao P ou nao Q)"}
+equivalentes(A, B) :- tautologia(A sse B).
+```
 
-<!-- Gerador de tabela-verdade em Prolog (o próprio Prolog calcula as tabelas). -->
+Fórmulas equivalentes podem substituir umas às outras, como expressões iguais na álgebra. As equivalências mais usadas são:
+
+| Nome | Equivalência |
+|---|---|
+| dupla negação | $\lnot\lnot p \equiv p$ |
+| comutatividade | $p \land q \equiv q \land p$ <br> $p \lor q \equiv q \lor p$ |
+| associatividade | $(p \land q) \land r \equiv p \land (q \land r)$ <br> $(p \lor q) \lor r \equiv p \lor (q \lor r)$ |
+| idempotência | $p \land p \equiv p$ <br> $p \lor p \equiv p$ |
+| distributividade | $p \land (q \lor r) \equiv (p \land q) \lor (p \land r)$ <br> $p \lor (q \land r) \equiv (p \lor q) \land (p \lor r)$ |
+| De Morgan | $\lnot(p \land q) \equiv \lnot p \lor \lnot q$ <br> $\lnot(p \lor q) \equiv \lnot p \land \lnot q$ |
+| absorção | $p \land (p \lor q) \equiv p$ <br> $p \lor (p \land q) \equiv p$ |
+| identidade | $p \land \text{V} \equiv p$ <br> $p \lor \text{F} \equiv p$ |
+| dominação | $p \land \text{F} \equiv \text{F}$ <br> $p \lor \text{V} \equiv \text{V}$ |
+| implicação | $p \rightarrow q \equiv \lnot p \lor q$ |
+| contrapositiva | $p \rightarrow q \equiv \lnot q \rightarrow \lnot p$ |
+| bicondicional | $p \leftrightarrow q \equiv (p \rightarrow q) \land (q \rightarrow p)$ |
+
+A lei distributiva parece com a da aritmética, em que a multiplicação se distribui sobre a soma: $2 \times (3 + 4) = 2 \times 3 + 2 \times 4$. Mas há uma diferença: na lógica, a distribuição vale nos dois sentidos, e a disjunção também se distribui sobre a conjunção. Na aritmética, a soma não se distribui sobre a multiplicação: $2 + 3 \times 4 = 14$, enquanto $(2 + 3) \times (2 + 4) = 30$.
+
+Cada linha da tabela pode ser verificada no bloco acima. Por exemplo, para a segunda lei distributiva:
+
+```prolog
+?- equivalentes(P ou (Q e R), (P ou Q) e (P ou R)).
+true.
+```
+
+### Conectivos suficientes
+
+As equivalências mostram que alguns conectivos podem ser escritos em função de outros. Na verdade, toda fórmula da lógica proposicional pode ser reescrita usando somente a negação e a conjunção:
+
+| Fórmula | Equivalente | Só com $\lnot$ e $\land$ |
+|---|---|---|
+| $p \lor q$ | | $\lnot(\lnot p \land \lnot q)$ |
+| $p \rightarrow q$ | $\lnot p \lor q$ | $\lnot(p \land \lnot q)$ |
+| $p \leftrightarrow q$ | $(p \rightarrow q) \land (q \rightarrow p)$ | $\lnot(p \land \lnot q) \land \lnot(q \land \lnot p)$ |
+| $p \oplus q$ | $\lnot(p \leftrightarrow q)$ | $\lnot\big(\lnot(p \land \lnot q) \land \lnot(q \land \lnot p)\big)$ |
+
+O mesmo vale para a negação e a disjunção. Um conjunto de conectivos com essa propriedade é chamado de **funcionalmente completo**.
+
+### Formas normais
+
+Uma **forma normal** é um formato padronizado para escrever fórmulas. As duas mais usadas são construídas a partir de **literais**: um literal é uma variável proposicional ($p$) ou a negação de uma variável ($\lnot p$).
+
+- Uma fórmula está na **forma normal conjuntiva** (FNC) quando é uma conjunção de **cláusulas**, e cada cláusula é uma disjunção de literais. Exemplo: $(p \lor \lnot q) \land (\lnot p \lor q \lor r) \land r$.
+- Uma fórmula está na **forma normal disjuntiva** (FND) quando é uma disjunção de conjunções de literais. Exemplo: $(p \land \lnot q) \lor (\lnot p \land r)$.
+
+Toda fórmula pode ser transformada em uma fórmula equivalente na FNC, aplicando as equivalências da tabela nesta ordem:
+
+1. eliminar as bicondicionais, com $p \leftrightarrow q \equiv (p \rightarrow q) \land (q \rightarrow p)$;
+2. eliminar as implicações, com $p \rightarrow q \equiv \lnot p \lor q$;
+3. levar as negações para junto das variáveis, com as leis de De Morgan e a dupla negação;
+4. distribuir as disjunções sobre as conjunções, com $p \lor (q \land r) \equiv (p \lor q) \land (p \lor r)$.
+
+Por exemplo, para $\lnot(p \land q) \rightarrow r$:
+
+$$
+\begin{aligned}
+\lnot(p \land q) \rightarrow r
+  &\equiv \lnot\lnot(p \land q) \lor r && \text{implicação} \\
+  &\equiv (p \land q) \lor r && \text{dupla negação} \\
+  &\equiv (p \lor r) \land (q \lor r) && \text{distributividade}
+\end{aligned}
+$$
+
+O resultado é uma conjunção de duas cláusulas, $p \lor r$ e $q \lor r$.
+
+A FNC é a ponte entre a lógica e o Prolog. Uma cláusula com um único literal positivo, como $a \lor \lnot b \lor \lnot c$, pode ser reescrita, pela lei de De Morgan e pela equivalência da implicação, como
+
+$$
+a \lor \lnot b \lor \lnot c \;\equiv\; a \lor \lnot(b \land c) \;\equiv\; b \land c \rightarrow a,
+$$
+
+que é exatamente a regra Prolog `a :- b, c.` Um programa Prolog é, portanto, uma fórmula na FNC: uma conjunção de cláusulas, uma em cada linha. O @sec-logica-predicados desenvolve essa ideia para a lógica de predicados e mostra quais cláusulas podem ser escritas em Prolog.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Quais das sentenças abaixo são proposições? Para as que são, diga, quando possível, se são verdadeiras ou falsas.
+   (a) "Belo Horizonte é a capital de Minas Gerais."
+   (b) "Qual é a capital de Minas Gerais?"
+   (c) "$x + 1 = 3$."
+   (d) "Todo número par maior que 2 é a soma de dois números primos."
+   (e) "Estude para a prova."
+2. Usando $c$: "está chovendo", $f$: "faz frio" e $s$: "vou sair", escreva as sentenças como fórmulas.
+   (a) Está chovendo, mas não faz frio.
+   (b) Se está chovendo ou faz frio, então não vou sair.
+   (c) Vou sair somente se não estiver chovendo.
+   (d) Não vou sair se, e somente se, estiver chovendo e fizer frio.
+3. Construa à mão as tabelas-verdade das fórmulas abaixo e confira os resultados com o predicado `tabela/3`.
+   (a) $\lnot(p \lor q) \leftrightarrow (\lnot p \land \lnot q)$
+   (b) $(p \rightarrow q) \land (q \rightarrow r) \rightarrow (p \rightarrow r)$
+   (c) $(p \oplus q) \oplus q$
+4. Classifique cada fórmula como tautologia, contradição ou contingência. Responda antes e depois confira no programa `logica`.
+   (a) $(p \rightarrow q) \lor (q \rightarrow p)$
+   (b) $(p \rightarrow q) \land p \land \lnot q$
+   (c) $(p \lor q) \rightarrow p$
+   (d) $p \rightarrow (q \rightarrow p)$
+5. Use o predicado `equivalentes/2` para verificar as leis de absorção e a lei de **exportação**, $p \land q \rightarrow r \equiv p \rightarrow (q \rightarrow r)$. Mostre também que a implicação não é associativa: $(p \rightarrow q) \rightarrow r$ e $p \rightarrow (q \rightarrow r)$ não são equivalentes.
+6. O argumento "se chove, o chão fica molhado; não chove; logo, o chão não está molhado" é conhecido como **negação do antecedente**. Verifique com `valido/2` que ele é inválido e encontre um contraexemplo com `valor/2`.
+7. Transforme as fórmulas para a FNC, mostrando cada passo, e confira com `equivalentes/2` que o resultado é equivalente à fórmula original.
+   (a) $p \leftrightarrow q$
+   (b) $(p \rightarrow q) \rightarrow r$
+   (c) $\lnot(p \lor \lnot q) \lor (r \land s)$
+8. O conectivo **não-e** (em inglês, *nand*), $p \uparrow q$, é definido como $\lnot(p \land q)$. Acrescente ao programa `logica` o operador `nand`, a sua tabela e a cláusula de `avalia/2` correspondente. Depois, mostre que ele sozinho é funcionalmente completo, verificando as equivalências $\lnot p \equiv p \uparrow p$ e $p \land q \equiv (p \uparrow q) \uparrow (p \uparrow q)$, e encontre uma fórmula só com $\uparrow$ equivalente a $p \lor q$.
+9. Escreva o predicado `modelos(Vars, F, Ms)`, em que `Ms` é a lista das combinações de valores de `Vars` que tornam `F` verdadeira. Por exemplo, `modelos([P, Q], P ou Q, Ms)` deve resultar em `Ms = [[v,v], [v,f], [f,v]]`.

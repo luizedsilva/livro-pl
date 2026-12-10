@@ -44,7 +44,7 @@ livro_load(M, File) :-
     M:consult(File).
 
 livro_solve(M, Text, Bindings, Renders, Status) :-
-    term_string(G, Text, [variable_names(Vs)]),
+    term_string(G, Text, [variable_names(Vs), module(M)]),   % operadores do programa
     (   catch(call_with_inference_limit(M:G, ${INFERENCE_LIMIT}, R), E,
               ( termina_linha, throw(E) ))
     *-> termina_linha
@@ -58,7 +58,7 @@ livro_solve(M, Text, Bindings, Renders, Status) :-
                 (   member(N=V, Vs),
                     \\+ sub_atom(N, 0, _, _, '_'),
                     nonvar(V),
-                    format(string(S), "~w = ~W", [N, V, [quoted(true), portray(true), max_depth(60)]]),
+                    format(string(S), "~w = ~W", [N, V, [quoted(true), portray(true), max_depth(60), module(M)]]),
                     render_json(M, V, J)
                 ),
                 Pairs),
