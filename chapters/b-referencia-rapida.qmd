@@ -1,25 +1,231 @@
 # Referência Rápida de Predicados {#sec-referencia}
 
+Este apêndice resume os predicados predefinidos do SWI-Prolog mais usados no livro. Os predicados são indicados pelo nome e pela aridade, como `append/3`, e os argumentos seguem as convenções do @sec-listas: os de entrada costumam vir primeiro, e os de saída, depois. Cada exemplo mostra uma consulta e a sua **primeira** resposta, como o interpretador a escreveria. Quando a consulta não tem variáveis, a resposta é `true` ou `false`.
+
+A descrição completa de cada predicado, com todas as suas opções, está no manual do SWI-Prolog, em <https://www.swi-prolog.org/pldoc/>, e pode ser consultada no interpretador com `help(nome)`.
+
 ## Controle
 
-<!-- A escrever: `,`, `;`, `->`, `!`, `\+`, `call/N`. -->
+Os conectivos e os predicados de controle são apresentados no @sec-fatos-regras e no @sec-controle.
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `A, B` | conjunção: prova `A` e depois `B` | `member(X, [1, 2, 3]), X > 1` → `X = 2` |
+| `A ; B` | disjunção: prova `A` ou, no retrocesso, `B` | `(X = 1 ; X = 2)` → `X = 1` |
+| `(C -> T ; E)` | se `C`, então `T`, senão `E`; `C` é provado uma única vez | `(3 > 2 -> X = sim ; X = nao)` → `X = sim` |
+| `(C -> T)` | se-então sem senão: falha se `C` falhar | `(1 > 2 -> X = sim)` → `false` |
+| `!` | corte: descarta as alternativas da cláusula e dos objetivos anteriores a ele | `member(X, [a, b, c]), !` → `X = a` |
+| `\+ G` | negação por falha: verdadeiro se `G` não puder ser provado | `\+ member(4, [1, 2, 3])` → `true` |
+| `true` | sempre verdadeiro | `true` → `true` |
+| `fail` | sempre falha | `fail` → `false` |
+| `call(G)` | executa o termo `G` como objetivo | `G = atom(a), call(G)` → `G = atom(a)` |
+| `call(G, A1, ...)` | acrescenta os argumentos `A1, ...` a `G` e o executa | `call(plus(1), 2, X)` → `X = 3` |
+| `once(G)` | executa `G` e fica só com a primeira solução | `once(member(X, [a, b]))` → `X = a` |
+| `halt` | encerra o interpretador | |
 
 ## Termos e unificação
 
-<!-- A escrever: `=`, `==`, `functor/3`, `arg/3`, `=../2`. -->
+A unificação e a manipulação de termos são o assunto do @sec-termos.
+
+### Unificação e comparação
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `X = Y` | unifica `X` e `Y` | `f(X, b) = f(a, Y)` → `X = a, Y = b` |
+| `X \= Y` | `X` e `Y` não unificam | `f(X) \= g(a)` → `true` |
+| `X == Y` | `X` e `Y` são idênticos, sem unificar | `f(X) == f(Y)` → `false` |
+| `X \== Y` | `X` e `Y` não são idênticos | `X \== Y` → `true` |
+| `X @< Y` | `X` vem antes de `Y` na ordem padrão dos termos; há também `@>`, `@=<` e `@>=` | `abacate @< banana` → `true` |
+| `compare(O, X, Y)` | `O` é `<`, `=` ou `>`, conforme a ordem padrão de `X` e `Y` | `compare(O, 2, 1)` → `O = (>)` |
+
+Na **ordem padrão**, as variáveis vêm antes dos números, que vêm antes dos átomos, que vêm antes das cadeias de caracteres e, por fim, das estruturas. Os números são comparados pelo valor, os átomos em ordem alfabética, e as estruturas pela aridade, depois pelo nome e depois pelos argumentos.
+
+### Construção e decomposição
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `T =.. L` | `L` é a lista com o nome e os argumentos de `T` | `f(a, b) =.. L` → `L = [f, a, b]` |
+| `functor(T, N, A)` | `T` tem nome `N` e aridade `A` | `functor(f(a, b), N, A)` → `N = f, A = 2` |
+| `arg(I, T, A)` | `A` é o argumento de número `I` de `T` | `arg(2, f(a, b), A)` → `A = b` |
+| `copy_term(T, C)` | `C` é uma cópia de `T`, com variáveis novas | `copy_term(f(X), f(a))` → `true` |
+
+### Tipos de termos
+
+| Predicado | Verdadeiro quando o argumento é | Exemplo |
+|-----------|---------------------------------|---------|
+| `var(X)` | uma variável sem valor | `var(X)` → `true` |
+| `nonvar(X)` | um termo que não é uma variável sem valor | `nonvar(f(X))` → `true` |
+| `atom(X)` | um átomo | `atom(ana)` → `true` |
+| `number(X)` | um número | `number(3.14)` → `true` |
+| `integer(X)` | um número inteiro | `integer(3.0)` → `false` |
+| `float(X)` | um número real | `float(3.0)` → `true` |
+| `atomic(X)` | um átomo, um número ou uma cadeia de caracteres | `atomic(42)` → `true` |
+| `compound(X)` | uma estrutura | `compound(f(a))` → `true` |
+| `is_list(X)` | uma lista completa | `is_list([a, b])` → `true` |
+| `string(X)` | uma cadeia de caracteres | `string("ola")` → `true` |
+
+### Átomos e cadeias de caracteres
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `atom_chars(A, L)` | `L` é a lista dos caracteres do átomo `A` | `atom_chars(ola, L)` → `L = [o, l, a]` |
+| `atom_codes(A, L)` | `L` é a lista dos códigos dos caracteres de `A` | `atom_codes(ola, L)` → `L = [111, 108, 97]` |
+| `atom_length(A, N)` | `A` tem `N` caracteres | `atom_length(prolog, N)` → `N = 6` |
+| `atom_number(A, N)` | o átomo `A` representa o número `N` | `atom_number('42', N)` → `N = 42` |
+| `sub_atom(A, I, T, D, S)` | `S` é o pedaço de `A` que começa depois de `I` caracteres e tem `T` caracteres; `D` é o que sobra depois | `sub_atom(prolog, 0, 3, _, S)` → `S = pro` |
+| `atomic_list_concat(L, Sep, A)` | `A` é a junção dos elementos de `L`, separados por `Sep` | `atomic_list_concat([a, b, c], '-', A)` → `A = 'a-b-c'` |
+| `upcase_atom(A, M)` | `M` é `A` com letras maiúsculas; `downcase_atom/2` faz o contrário | `upcase_atom(ana, M)` → `M = 'ANA'` |
+| `string_codes(S, L)` | `L` é a lista dos códigos dos caracteres da cadeia `S` | `string_codes("ola", L)` → `L = [111, 108, 97]` |
+| `split_string(S, Sep, Pad, L)` | `L` são os pedaços de `S` separados pelos caracteres de `Sep`, sem os caracteres de `Pad` nas pontas | `split_string("a b c", " ", "", L)` → `L = ["a", "b", "c"]` |
+| `term_to_atom(T, A)` | `A` é o texto do termo `T` | `term_to_atom(T, 'f(a, 1)')` → `T = f(a, 1)` |
 
 ## Aritmética
 
-<!-- A escrever: `is/2`, comparações, funções. -->
+A aritmética e as comparações numéricas são apresentadas no @sec-aritmetica. Os dois lados das comparações são avaliados, e as variáveis que aparecem neles precisam ter valor.
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `X is E` | `X` é o valor da expressão `E` | `X is 7 // 2` → `X = 3` |
+| `E1 =:= E2` | os valores são iguais | `1 + 2 =:= 3` → `true` |
+| `E1 =\= E2` | os valores são diferentes | `1 + 2 =\= 3` → `false` |
+| `E1 < E2` | menor; há também `>`, `=<` e `>=` | `2 * 3 < 7` → `true` |
+| `between(I, F, X)` | `X` é um inteiro entre `I` e `F`, inclusive; gera os valores em ordem | `between(1, 3, X)` → `X = 1` |
+| `succ(X, Y)` | `Y` é o sucessor do número natural `X` | `succ(X, 4)` → `X = 3` |
+| `plus(X, Y, Z)` | `Z` é `X + Y`; funciona com qualquer um dos três desconhecido | `plus(2, Y, 5)` → `Y = 3` |
+
+As funções que podem aparecer nas expressões incluem:
+
+| Função | Resultado | Exemplo |
+|--------|-----------|---------|
+| `X + Y`, `X - Y`, `X * Y`, `-X` | soma, subtração, multiplicação, troca de sinal | `X is 2 + 3 * 4` → `X = 14` |
+| `X / Y` | divisão; dá um inteiro só quando a divisão é exata | `X is 7 / 2` → `X = 3.5` |
+| `X // Y` | quociente inteiro, truncado | `X is -7 // 2` → `X = -3` |
+| `X mod Y` | resto da divisão inteira, com o sinal de `Y` | `X is -7 mod 2` → `X = 1` |
+| `X rem Y` | resto da divisão inteira, com o sinal de `X` | `X is -7 rem 2` → `X = -1` |
+| `abs(X)`, `sign(X)` | valor absoluto e sinal | `X is abs(-5)` → `X = 5` |
+| `min(X, Y)`, `max(X, Y)` | menor e maior dos dois | `X is max(3, 8)` → `X = 8` |
+| `X ** Y`, `X ^ Y` | potência; `^` exige inteiros | `X is 2 ^ 10` → `X = 1024` |
+| `sqrt(X)`, `exp(X)`, `log(X)` | raiz quadrada, exponencial e logaritmo natural | `X is sqrt(16)` → `X = 4.0` |
+| `sin(X)`, `cos(X)`, `tan(X)`, `atan(X)` | funções trigonométricas, em radianos | `X is cos(0)` → `X = 1.0` |
+| `pi`, `e`, `inf` | as constantes $\pi$, $e$ e infinito | `X is pi` → `X = 3.141592653589793` |
+| `round(X)`, `truncate(X)` | inteiro mais próximo e parte inteira | `X is round(2.5)` → `X = 3` |
+| `floor(X)`, `ceiling(X)` | arredondamento para baixo e para cima | `X is ceiling(2.1)` → `X = 3` |
+| `float(X)`, `integer(X)` | conversão para real e para o inteiro mais próximo | `X is float(7)` → `X = 7.0` |
+| `gcd(X, Y)` | máximo divisor comum | `X is gcd(12, 18)` → `X = 6` |
+| `random(N)` | um inteiro aleatório entre 0 e `N - 1` | |
 
 ## Listas
 
-<!-- A escrever: `member/2`, `append/3`, `length/2`, `nth0/3`, `msort/2`, `sort/4`. -->
+As listas são o assunto do @sec-listas. Os predicados abaixo fazem parte da biblioteca de listas do SWI-Prolog, carregada automaticamente quando é usada.
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `member(X, L)` | `X` é um elemento de `L`; gera os elementos | `member(X, [a, b, c])` → `X = a` |
+| `memberchk(X, L)` | como `member/2`, mas só a primeira ocorrência | `memberchk(b, [a, b, c])` → `true` |
+| `append(L1, L2, L)` | `L` é `L1` seguida de `L2`; também divide `L` | `append([a], [b, c], L)` → `L = [a, b, c]` |
+| `length(L, N)` | `L` tem `N` elementos; também cria listas de variáveis | `length([a, b, c], N)` → `N = 3` |
+| `nth1(I, L, X)` | `X` é o elemento de posição `I` de `L`, contando de 1 | `nth1(2, [a, b, c], X)` → `X = b` |
+| `nth0(I, L, X)` | como `nth1/3`, contando de 0 | `nth0(2, [a, b, c], X)` → `X = c` |
+| `last(L, X)` | `X` é o último elemento de `L` | `last([a, b, c], X)` → `X = c` |
+| `reverse(L, R)` | `R` é `L` invertida | `reverse([a, b, c], R)` → `R = [c, b, a]` |
+| `nextto(X, Y, L)` | `Y` vem logo depois de `X` em `L` | `nextto(X, c, [a, b, c])` → `X = b` |
+| `select(X, L, R)` | `R` é `L` sem uma ocorrência de `X`; gera todas | `select(b, [a, b, c], R)` → `R = [a, c]` |
+| `selectchk(X, L, R)` | como `select/3`, só a primeira ocorrência | `selectchk(a, [a, b, a], R)` → `R = [b, a]` |
+| `permutation(L, P)` | `P` é uma permutação de `L`; gera todas | `permutation([1, 2, 3], P)` → `P = [1, 2, 3]` |
+| `numlist(I, F, L)` | `L` é a lista dos inteiros de `I` a `F` | `numlist(1, 5, L)` → `L = [1, 2, 3, 4, 5]` |
+| `sum_list(L, S)` | `S` é a soma dos números de `L` | `sum_list([1, 2, 3], S)` → `S = 6` |
+| `max_list(L, M)` | `M` é o maior número de `L`; `min_list/2`, o menor | `max_list([3, 1, 4], M)` → `M = 4` |
+| `list_to_set(L, C)` | `C` é `L` sem repetições, na ordem original | `list_to_set([a, b, a, c], C)` → `C = [a, b, c]` |
+| `msort(L, S)` | `S` é `L` ordenada, mantendo as repetições | `msort([b, a, c, a], S)` → `S = [a, a, b, c]` |
+| `sort(L, S)` | `S` é `L` ordenada, sem repetições | `sort([b, a, c, a], S)` → `S = [a, b, c]` |
+| `sort(K, Ord, L, S)` | ordena pela chave `K` (0 é o termo inteiro) e pela ordem `Ord`: `@<`, `@>`, `@=<` ou `@>=` | `sort(0, @>=, [1, 3, 2, 3], S)` → `S = [3, 3, 2, 1]` |
+| `keysort(L, S)` | ordena uma lista de pares `Chave-Valor` pelas chaves, de forma estável | `keysort([b-1, a-2, b-0], S)` → `S = [a-2, b-1, b-0]` |
+| `predsort(P, L, S)` | ordena usando o predicado de comparação `P`, que dá `<`, `=` ou `>`; elimina os elementos considerados iguais | |
+| `ord_union(A, B, C)` | `C` é a união dos conjuntos ordenados `A` e `B` | `ord_union([a, c], [b, c], C)` → `C = [a, b, c]` |
+| `subtract(L, R, D)` | `D` são os elementos de `L` que não estão em `R` | `subtract([a, b, c], [b], D)` → `D = [a, c]` |
+
+### Predicados de ordem superior
+
+Estes predicados recebem um predicado como argumento, que é chamado com `call/N`, como no @sec-controle.
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `maplist(P, L)` | `P` é verdadeiro para todos os elementos de `L` | `maplist(integer, [1, 2, 3])` → `true` |
+| `maplist(P, L1, L2)` | `P(X, Y)` vale para os elementos correspondentes de `L1` e `L2` | `maplist(succ, [1, 2, 3], L)` → `L = [2, 3, 4]` |
+| `include(P, L, I)` | `I` são os elementos de `L` para os quais `P` é verdadeiro | `include(integer, [a, 1, b, 2], I)` → `I = [1, 2]` |
+| `exclude(P, L, E)` | `E` são os elementos de `L` para os quais `P` é falso | `exclude(integer, [a, 1, b, 2], E)` → `E = [a, b]` |
+| `foldl(P, L, V0, V)` | aplica `P(X, Acc0, Acc)` a cada elemento, passando adiante o acumulador | `foldl(plus, [1, 2, 3], 0, S)` → `S = 6` |
 
 ## Coleta de soluções
 
-<!-- A escrever: `findall/3`, `bagof/3`, `setof/3`, `forall/2`, `aggregate_all/3`. -->
+Os predicados de coleta de soluções são apresentados no @sec-controle. Nos exemplos, as soluções vêm de `member/2`.
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `findall(T, G, L)` | `L` é a lista das instâncias de `T` para todas as soluções de `G`; vazia se não houver | `findall(X, member(X-1, [a-1, b-2, c-1]), L)` → `L = [a, c]` |
+| `bagof(T, G, L)` | como `findall/3`, mas falha se não houver soluções e agrupa as soluções pelas variáveis livres de `G` | `bagof(X, member(X-Y, [a-1, b-2, c-1]), L)` → `Y = 1, L = [a, c]` |
+| `setof(T, G, L)` | como `bagof/3`, com `L` ordenada e sem repetições | `setof(X, member(X, [c, a, b, a]), L)` → `L = [a, b, c]` |
+| `V^G` | em `bagof/3` e `setof/3`, indica que a variável `V` não agrupa as soluções | `setof(X, Y^member(X-Y, [b-1, a-2]), L)` → `L = [a, b]` |
+| `forall(C, A)` | para todas as soluções de `C`, `A` é verdadeiro | `forall(member(X, [1, 2, 3]), X > 0)` → `true` |
+| `aggregate_all(count, G, N)` | `N` é o número de soluções de `G` | `aggregate_all(count, member(_, [a, b]), N)` → `N = 2` |
+| `aggregate_all(sum(E), G, S)` | `S` é a soma dos valores de `E` nas soluções de `G`; há também `max(E)`, `min(E)`, `bag(E)` e `set(E)` | `aggregate_all(sum(X), member(X, [1, 2, 3]), S)` → `S = 6` |
 
 ## Base dinâmica e E/S
 
-<!-- A escrever: `assert/1`, `retract/1`, `format/2`, `read/1`. -->
+A base dinâmica e a entrada e saída são apresentadas no @sec-procedural.
+
+### Base dinâmica
+
+| Predicado | Significado |
+|-----------|-------------|
+| `:- dynamic p/N.` | declara que o predicado `p/N` pode ser alterado durante a execução |
+| `assertz(C)` | acrescenta a cláusula `C` no fim das cláusulas do seu predicado |
+| `asserta(C)` | acrescenta a cláusula `C` no início das cláusulas do seu predicado |
+| `retract(C)` | remove a primeira cláusula que unifica com `C`; no retrocesso, remove as seguintes |
+| `retractall(H)` | remove todas as cláusulas cuja cabeça unifica com `H`; sempre tem sucesso |
+| `abolish(p/N)` | remove todas as cláusulas e a própria definição de `p/N` |
+| `clause(H, B)` | há uma cláusula com cabeça `H` e corpo `B`; para um fato, `B = true` |
+| `listing(p)` | escreve as cláusulas do predicado `p` |
+
+### Saída
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `write(T)` | escreve o termo `T` | `write(f('Ana', "x"))` escreve `f(Ana,x)` |
+| `print(T)` | escreve `T` como o interpretador escreve as respostas | `print(f('Ana', "x"))` escreve `f('Ana',"x")` |
+| `writeq(T)` | escreve `T` de forma que ele possa ser lido de volta | `writeq('Ana')` escreve `'Ana'` |
+| `writeln(T)` | escreve `T` e muda de linha | |
+| `nl` | muda de linha | |
+| `tab(N)` | escreve `N` espaços | |
+| `format(F, Args)` | escreve o formato `F`, substituindo as diretivas pelos `Args` | `format("~w + ~w = ~d", [2, 3, 5])` escreve `2 + 3 = 5` |
+| `format(atom(A), F, Args)` | como `format/2`, mas guarda o texto no átomo `A`; `string(S)` guarda em uma cadeia | `format(atom(A), "~w-~w", [a, b])` → `A = 'a-b'` |
+
+As principais diretivas de `format/2` são:
+
+- `~w`: escreve o argumento como `write/1`; `~p`, como `print/1`; `~q`, como `writeq/1`;
+- `~a`: escreve um átomo;
+- `~d`: escreve um inteiro; `~D` separa os milhares;
+- `~Nf`: escreve um número com `N` casas decimais, como em `~2f`;
+- `~s`: escreve uma cadeia de caracteres ou uma lista de códigos;
+- `~n`: muda de linha; `~~` escreve o próprio `~`.
+
+### Entrada
+
+| Predicado | Significado |
+|-----------|-------------|
+| `read(T)` | lê um termo terminado por ponto; no fim da entrada, `T = end_of_file` |
+| `read_term(T, Opcoes)` | como `read/1`, com opções, como `variable_names(Vs)` |
+
+Nos blocos executáveis do livro, os dados que seriam digitados são fornecidos com o predicado `com_entrada/2`, definido no @sec-procedural.
+
+## Outros predicados
+
+| Predicado | Significado | Exemplo |
+|-----------|-------------|---------|
+| `phrase(G, L)` | a lista `L` é uma frase da gramática DCG `G` (@sec-pln) | `phrase(([a], [b]), [a, b])` → `true` |
+| `phrase(G, L, R)` | como `phrase/2`, sobrando o resto `R` | `phrase([a], [a, b], R)` → `R = [b]` |
+| `statistics(inferences, N)` | `N` é o número de inferências feitas até o momento; usado para medir o trabalho de uma consulta (@sec-listas) | |
+| `flag(Nome, Antigo, Novo)` | consulta e altera um contador global (@sec-jogos) | |
+| `consult(F)`, `[F]` | carrega o arquivo `F` (@sec-ambiente) | |
+| `make` | recarrega os arquivos modificados (@sec-ambiente) | |
+| `trace`, `notrace` | ligam e desligam o depurador (@sec-aritmetica) | |
