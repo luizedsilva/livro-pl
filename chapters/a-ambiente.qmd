@@ -50,7 +50,69 @@ O comando deve mostrar a versão instalada. Para entrar no interpretador, digite
 
 ## O interpretador
 
-<!-- A escrever: Carregar arquivos (`consult/1`, `[arquivo]`), `make/0`, `halt/0`. -->
+O SWI-Prolog é usado por meio de um **interpretador** interativo: o programa fica em um arquivo de texto, que é carregado no interpretador, e as consultas são digitadas no prompt `?-`.
+
+### Carregando um programa
+
+Os programas Prolog são escritos em arquivos de texto comuns, com a extensão `.pl`, em qualquer editor. Para carregar um programa, a forma mais simples é passar o nome do arquivo ao abrir o interpretador:
+
+```bash
+swipl familia.pl
+```
+
+Com o interpretador já aberto, um arquivo é carregado com o predicado `consult/1` ou com a forma abreviada, o nome do arquivo entre colchetes:
+
+```
+?- consult('familia.pl').
+true.
+
+?- [familia].
+true.
+```
+
+A extensão `.pl` pode ser omitida. Quando o nome tem caracteres especiais, como `-` ou `/`, ele deve ficar entre apóstrofos: `['exemplos/familia.pl']`. O arquivo é procurado no **diretório de trabalho**, que é o diretório em que o interpretador foi aberto. Os predicados `pwd/0`, `ls/0` e `cd/1` mostram o diretório atual, listam os seus arquivos e mudam de diretório, como os comandos de mesmo nome do terminal.
+
+Ao carregar um arquivo, o SWI-Prolog mostra os **erros de sintaxe**, com o arquivo, a linha e a coluna em que estão, e alguns **avisos**. Os dois avisos mais comuns são:
+
+- *Singleton variables*: uma variável aparece uma única vez em uma cláusula. Quase sempre é um erro de digitação, como `Pessoa` em um lugar e `Pesoa` em outro. Quando a variável é de fato usada uma só vez, escreva-a como `_` ou com um nome que comece com `_`, como `_Idade`;
+- *Clauses of ... are not together*: as cláusulas de um predicado estão separadas por cláusulas de outros predicados. Isso costuma indicar um erro, mas, quando é intencional, a diretiva `:- discontiguous nome/aridade.` elimina o aviso.
+
+Depois de alterar o arquivo no editor, não é preciso sair do interpretador. O predicado `make/0` recarrega todos os arquivos que foram modificados desde a última carga:
+
+```
+?- make.
+% /home/ana/prolog/familia.pl compiled 0.00 sec, 0 clauses
+true.
+```
+
+### Fazendo consultas
+
+Uma consulta termina sempre com um **ponto final**. Se o ponto for esquecido, o interpretador espera a continuação da consulta na linha seguinte, mostrando `|`; basta digitar o ponto e pressionar Enter. Quando a resposta tem variáveis, o interpretador mostra a primeira solução e espera:
+
+- `;` (ou a barra de espaço) pede a próxima solução;
+- Enter (ou `.`) encerra a consulta, aceitando a solução mostrada.
+
+Quando não há mais soluções, o interpretador responde `false.`. Uma consulta sem variáveis responde `true.` ou `false.`.
+
+Listas e estruturas muito longas são mostradas abreviadas, com `...`:
+
+```
+?- numlist(1, 20, L).
+L = [1, 2, 3, 4, 5, 6, 7, 8, 9|...].
+```
+
+Para ver a resposta inteira, pressione `w` antes de aceitar a solução, quando o interpretador estiver esperando o `;` ou o Enter.
+
+As setas para cima e para baixo percorrem as consultas já digitadas, que podem ser editadas e executadas de novo. Uma consulta que entra em laço infinito pode ser interrompida com **Ctrl+C**. O interpretador mostra o prompt `Action (h for help) ?`, e a tecla `a` (*abort*) cancela a consulta e volta ao prompt `?-`.
+
+### Outros predicados úteis
+
+- `listing(nome)` mostra as cláusulas do predicado `nome` carregadas na memória, incluindo as que foram acrescentadas com `assertz`;
+- `help(nome)` mostra a documentação de um predicado predefinido, e `apropos(texto)` procura os predicados cuja documentação contém o texto;
+- `trace` liga o depurador, descrito no @sec-aritmetica, e `nodebug` o desliga;
+- `halt` encerra o interpretador. Ctrl+D, no prompt vazio, faz o mesmo.
+
+A documentação completa do SWI-Prolog está em <https://www.swi-prolog.org/pldoc/>, com um manual de referência e a descrição de todos os predicados predefinidos.
 
 ## SWISH
 
@@ -91,8 +153,82 @@ Essas restrições não afetam os programas deste livro. Para programas maiores,
 
 ## Editores
 
-<!-- A escrever: VS Code e extensões para Prolog. -->
+Qualquer editor de texto serve para escrever programas Prolog, mas um editor de programação ajuda muito, com cores para a sintaxe, recuo automático e indicação de parênteses correspondentes.
+
+### VS Code
+
+O [Visual Studio Code](https://code.visualstudio.com) é um editor livre, disponível para Linux, Windows e macOS. O suporte ao Prolog é obtido com uma **extensão**: no painel de extensões (Ctrl+Shift+X), procure por *Prolog* e instale uma das extensões disponíveis, como a *VSC-Prolog*. Em geral, essas extensões oferecem:
+
+- cores para a sintaxe do Prolog;
+- a indicação de erros e avisos do SWI-Prolog no próprio editor, enquanto o programa é escrito;
+- comandos para carregar o arquivo atual no SWI-Prolog, em um terminal dentro do editor.
+
+Para que a extensão encontre o SWI-Prolog, o comando `swipl` precisa estar no `PATH`, como descrito na seção de instalação; se não estiver, o caminho do executável pode ser informado nas configurações da extensão.
+
+Há um cuidado a tomar: a extensão `.pl` também é usada pela linguagem Perl, e o VS Code às vezes abre os arquivos Prolog como se fossem Perl. O modo da linguagem aparece no canto inferior direito da janela; clicando nele, é possível escolher *Prolog*. Para que todos os arquivos `.pl` sejam abertos como Prolog, acrescente às configurações do VS Code (arquivo `settings.json`):
+
+```json
+"files.associations": {
+    "*.pl": "prolog"
+}
+```
+
+Uma forma prática de trabalhar é manter o arquivo aberto no editor e o interpretador aberto no terminal integrado do VS Code (menu **Terminal**, opção **New Terminal**). Depois de salvar uma alteração, basta digitar `make.` no interpretador.
+
+### Outros editores
+
+- O SWI-Prolog tem um editor próprio, o **PceEmacs**, que conhece a sintaxe do Prolog e marca os erros enquanto o programa é escrito. Ele é aberto pelo predicado `edit/1`, como em `edit(familia)`, quando a interface gráfica do SWI-Prolog está instalada, o que acontece por padrão no Windows e no macOS. O comando `gtrace` abre o depurador gráfico, que mostra a execução de uma consulta passo a passo, junto com o código.
+- O **Emacs** tem um modo próprio para o Prolog, e o **Vim** e o **Neovim** reconhecem a sintaxe do Prolog. Como no VS Code, pode ser preciso indicar que os arquivos `.pl` são Prolog, e não Perl.
+- O **SWISH**, descrito na seção anterior, tem um editor com cores para a sintaxe, adequado para programas pequenos.
 
 ## Os blocos executáveis deste livro
 
-<!-- A escrever: Como funcionam (SWI-Prolog em WebAssembly), limites e diferenças em relação ao interpretador completo. -->
+Na versão online do livro, em <https://luizedsilva.github.io/livro-pl/>, os blocos de código marcados com **Prolog** ou **programa: *nome*** podem ser executados diretamente na página. O uso dos botões é descrito no @sec-introducao. Esta seção explica como os blocos funcionam e em que eles diferem do SWI-Prolog instalado no computador.
+
+### Como funcionam
+
+Os blocos usam o SWI-Prolog compilado para **WebAssembly**, um formato que permite executar no navegador programas escritos para o computador. É o mesmo SWI-Prolog descrito neste apêndice, e não uma imitação: ele roda inteiramente no navegador, sem enviar o programa nem as consultas a nenhum servidor. Na primeira execução, o navegador baixa o SWI-Prolog, cerca de 6 MB, e o guarda em cache para as próximas visitas.
+
+Cada vez que **▶ Executar** é pressionado, o programa do bloco é carregado de novo, e só depois a consulta é executada. Isso tem algumas consequências:
+
+- os blocos com o mesmo nome de programa formam um único programa: um bloco é carregado junto com os blocos **anteriores** de mesmo nome, na ordem da página, como se todos estivessem no mesmo arquivo. Os blocos seguintes não são incluídos;
+- os programas de nomes diferentes são carregados em **módulos** separados, e um não vê os predicados do outro. Os blocos marcados apenas com **Prolog** são programas independentes;
+- os fatos acrescentados com `assertz` e `retract` durante uma consulta **não sobrevivem** à consulta seguinte, porque o programa é recarregado. Para ver o efeito de uma alteração na base dinâmica, a alteração e a verificação devem estar na mesma consulta, como `assertz(p(1)), p(X)`. Os exemplos do @sec-procedural, do @sec-especialistas e do @sec-pln são escritos dessa forma.
+
+### Diferenças em relação ao interpretador
+
+Os blocos executam o SWI-Prolog completo, mas a interface é diferente da do interpretador:
+
+- a consulta é escrita **sem** o ponto final e sem o prompt `?-`;
+- as variáveis cujo nome começa com `_`, como `_L`, não aparecem na resposta. Isso é útil para esconder valores grandes, como uma lista de mil números usada só para medir o tempo de um predicado;
+- não há teclado de onde ler os dados: um programa que usa `read/1` não pode esperar que o usuário digite algo. Os programas que leem dados, a partir do @sec-procedural, usam o predicado `com_entrada/2`, que executa um objetivo lendo os dados de um texto escrito na própria consulta, como se ele tivesse sido digitado. No interpretador, os mesmos programas podem ser executados sem `com_entrada/2`, com os dados digitados no teclado;
+- não há depurador interativo: o `trace` do interpretador, que espera um comando do teclado a cada passo, não pode ser usado nos blocos. O @sec-aritmetica mostra um rastreador, escrito em Prolog, que escreve as portas da execução e funciona nos blocos;
+- o programa não tem acesso aos arquivos do computador.
+
+### Limites
+
+Para que um erro no programa não trave a página, os blocos têm dois limites:
+
+- uma consulta é interrompida depois de **20 milhões de inferências**, com uma mensagem avisando que o limite foi atingido. Isso interrompe os laços infinitos, mas também os programas que fazem muito trabalho, como alguns dos exemplos de busca do @sec-busca e do @sec-heuristica, que o texto indica. No interpretador, esses programas executam normalmente;
+- o botão **Todas** mostra no máximo **100** respostas por vez. Se houver mais, ele pode ser pressionado de novo.
+
+Uma recursão muito profunda, sem fim, também pode esgotar a memória antes de atingir o limite de inferências. Nesse caso, aparece uma mensagem de erro de falta de memória, como acontece no interpretador, com a mensagem *Stack limit exceeded*.
+
+### Renderizadores
+
+Alguns capítulos usam **renderizadores**, que mostram as respostas desenhadas, como no SWISH. Um programa escolhe um renderizador com uma diretiva no início do programa:
+
+| Diretiva | Desenha | Usado em |
+|----------|---------|----------|
+| `:- use_rendering(chess).` | uma lista de N números como um tabuleiro com N rainhas | @sec-rainhas |
+| `:- use_rendering(sudoku).` | uma lista de listas como um tabuleiro de sudoku | |
+| `:- use_rendering(table).` | uma lista de listas como uma tabela | @sec-logica-proposicional |
+| `:- use_rendering(graphviz).` | termos `graph(...)` e `digraph(...)` como grafos | @sec-termos, @sec-estruturas e capítulos seguintes |
+
+O botão **texto**, ao lado de um desenho, mostra o termo Prolog da resposta. O renderizador `graphviz` aceita os mesmos termos que o do SWISH: uma lista de declarações com nós, como `a` ou `node(a, [label="A"])`, arestas, como `a -> b` ou `edge(a -> b, [color=red])`, e atributos do grafo. Os termos `neato(...)`, `circo(...)` e semelhantes escolhem outro programa de desenho do Graphviz, como no mapa do @sec-heuristica.
+
+As diretivas `use_rendering` só existem nos blocos e no SWISH. No SWI-Prolog instalado no computador, apague essas linhas antes de carregar o programa: sem elas, o programa funciona do mesmo jeito, e as respostas aparecem como texto.
+
+### Mensagens de erro
+
+As mensagens de erro de sintaxe indicam a linha e a coluna **dentro do bloco** em que o erro está. Quando o programa tem vários blocos, a mensagem diz em qual deles está o erro, como em "linha 3, coluna 10 do 2º bloco do programa *familia*". Os erros de execução, como os de instanciação do @sec-aritmetica, aparecem como no interpretador.
