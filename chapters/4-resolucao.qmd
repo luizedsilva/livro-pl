@@ -1,0 +1,33 @@
+# Resolução e Prova por Refutação {#sec-resolucao}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Aplicar a regra de resolução
+- Provar teoremas por refutação
+- Entender a unificação como o motor da resolução em predicados
+:::
+
+<!-- Base: slides "Programação Lógica" — Slides "Prova por refutação (para proposições)" e "Prova por refutação". -->
+
+## A regra de resolução
+
+<!-- A escrever: Resolução proposicional passo a passo. -->
+
+## Prova por refutação
+
+<!-- A escrever: Negar a conclusão e derivar a cláusula vazia (exemplos dos slides). -->
+
+## Unificação
+
+<!-- A escrever: Substituições e o unificador mais geral; a verificação de ocorrência. -->
+
+## Resolução SLD: como o Prolog responde
+
+<!-- A escrever: Busca em profundidade, da esquerda para a direita, com retrocesso; árvore de prova. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Consultas com `trace` desativado mostrando a árvore de busca; `unify_with_occurs_check/2`. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

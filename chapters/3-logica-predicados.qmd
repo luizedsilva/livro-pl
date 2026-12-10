@@ -1,0 +1,33 @@
+# Lógica de Predicados e Cláusulas {#sec-logica-predicados}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Usar predicados, variáveis e quantificadores
+- Converter fórmulas para a forma clausal
+- Reconhecer cláusulas de Horn e sua relação com fatos, regras e consultas
+:::
+
+<!-- Base: slides "Programação Lógica" — Seção "Lógica de cláusulas": Cláusulas, Resumindo, Cláusulas de Horn com Predicados. -->
+
+## Predicados e quantificadores
+
+<!-- A escrever: Do "todo homem é mortal" à notação com variáveis. -->
+
+## Forma clausal
+
+<!-- A escrever: Passos da conversão e exemplos dos slides. -->
+
+## Cláusulas de Horn
+
+<!-- A escrever: Fatos, regras e objetivos; por que o Prolog se restringe a elas. -->
+
+## Da lógica ao programa
+
+<!-- A escrever: A mesma cláusula escrita em lógica e em Prolog. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Lado a lado: fórmula em lógica e cláusulas Prolog equivalentes, com consultas. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

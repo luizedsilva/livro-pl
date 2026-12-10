@@ -1,0 +1,25 @@
+# Referência Rápida de Predicados {#sec-referencia}
+
+## Controle
+
+<!-- A escrever: `,`, `;`, `->`, `!`, `\+`, `call/N`. -->
+
+## Termos e unificação
+
+<!-- A escrever: `=`, `==`, `functor/3`, `arg/3`, `=../2`. -->
+
+## Aritmética
+
+<!-- A escrever: `is/2`, comparações, funções. -->
+
+## Listas
+
+<!-- A escrever: `member/2`, `append/3`, `length/2`, `nth0/3`, `msort/2`, `sort/4`. -->
+
+## Coleta de soluções
+
+<!-- A escrever: `findall/3`, `bagof/3`, `setof/3`, `forall/2`, `aggregate_all/3`. -->
+
+## Base dinâmica e E/S
+
+<!-- A escrever: `assert/1`, `retract/1`, `format/2`, `read/1`. -->

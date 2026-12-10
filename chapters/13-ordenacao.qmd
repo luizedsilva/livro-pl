@@ -1,0 +1,36 @@
+# Ordenação {#sec-ordenacao}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Implementar algoritmos de ordenação declarativamente
+- Comparar desempenho e estilo das implementações
+:::
+
+<!-- Base: slides "Programação Lógica" — Subseção "Ordenação": Definição, Inserção Direta, Seleção, Troca, QuickSort. -->
+
+## Definição
+
+<!-- A escrever: Ordenação como relação: permutação ordenada. -->
+
+## Inserção direta
+
+<!-- A escrever. -->
+
+## Seleção
+
+<!-- A escrever. -->
+
+## Troca (bolha)
+
+<!-- A escrever. -->
+
+## Quicksort e mergesort
+
+<!-- A escrever: Partição; comparação com `msort/2` e `sort/4`. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Os algoritmos no mesmo programa, com consulta que mede inferências (`statistics/2`). -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

@@ -1,0 +1,29 @@
+# Programação Procedural e Base Dinâmica {#sec-procedural}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Expressar sequência, seleção e repetição em Prolog
+- Ler e escrever dados
+- Alterar a base de conhecimento durante a execução
+:::
+
+<!-- Base: slides "Programação Lógica" — Subseção "Programação Procedural" (sequência, seleção, repetição) e "Fatos e regras dinâmicas". -->
+
+## Sequência, seleção e repetição
+
+<!-- A escrever: Conjunção, `( -> ; )` e repetição por recursão ou `between/3`/`repeat`. -->
+
+## Entrada e saída
+
+<!-- A escrever: `write/1`, `nl/0`, `format/2`; leitura com `read/1` (no livro, entrada fixa). -->
+
+## Base dinâmica
+
+<!-- A escrever: `dynamic/1`, `assert/1`, `retract/1`; contadores e memorização. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Tabuada com `format/2`; contador com `assert`/`retract`. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

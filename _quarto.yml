@@ -1,0 +1,77 @@
+project:
+  type: book
+
+lang: pt-BR
+
+licence: "CC BY-SA 4.0"
+
+number-depth: 2
+
+filters:
+  - prolog.lua
+
+# Motor Prolog usado pelos blocos executáveis (SWI-Prolog em WebAssembly).
+# Para publicar sem depender do CDN, copie o swipl-bundle.js para prolog/swipl/
+# e troque por: prolog-engine: "/prolog/swipl/swipl-bundle.js"
+prolog-engine: "https://cdn.jsdelivr.net/npm/swipl-wasm@8.3.1/dist/swipl/swipl-bundle.js"
+
+resources:
+  - exemplos
+
+syntax-highlighting: github
+
+book:
+  title: "Programação Lógica com Prolog"
+  subtitle: "Uma abordagem interativa"
+  author: "Luiz Eduardo da Silva"
+  date: today
+  chapters:
+    - index.qmd
+    - part: "Fundamentos de Lógica"
+      chapters:
+        - chapters/1-introducao.qmd
+        - chapters/2-logica-proposicional.qmd
+        - chapters/3-logica-predicados.qmd
+        - chapters/4-resolucao.qmd
+    - part: "A Linguagem Prolog"
+      chapters:
+        - chapters/5-fatos-regras.qmd
+        - chapters/6-termos-unificacao.qmd
+        - chapters/7-listas-recursao.qmd
+        - chapters/8-aritmetica-depuracao.qmd
+        - chapters/9-controle.qmd
+        - chapters/10-procedural.qmd
+        - chapters/11-rainhas.qmd
+    - part: "Estruturas de Dados e Algoritmos"
+      chapters:
+        - chapters/12-estruturas.qmd
+        - chapters/13-ordenacao.qmd
+    - part: "Inteligência Artificial com Prolog"
+      chapters:
+        - chapters/14-busca.qmd
+        - chapters/15-heuristica.qmd
+        - chapters/16-jogos.qmd
+        - chapters/17-sistemas-especialistas.qmd
+        - chapters/18-linguagem-natural.qmd
+    - chapters/referencias.qmd
+  appendices:
+    - chapters/a-ambiente.qmd
+    - chapters/b-referencia-rapida.qmd
+
+bibliography: chapters/referencias.bib
+csl: abnt.csl
+
+format:
+  html:
+    theme:
+      - cosmo
+    css: styles.css
+    date-format: "DD/MM/YYYY"
+
+  pdf:
+    documentclass: book
+    geometry:
+      - paperwidth=17cm
+      - paperheight=24cm
+      - margin=2cm
+    include-in-header: include-in-header.tex

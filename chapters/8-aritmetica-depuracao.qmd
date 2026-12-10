@@ -1,0 +1,33 @@
+# Aritmética, Comparação e Depuração {#sec-aritmetica}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Avaliar expressões com `is/2`
+- Comparar números e termos
+- Acompanhar a execução com `trace` e `spy`
+:::
+
+<!-- Base: slides "Programação Lógica" — Slides "Operações Aritméticas e Relacionais", "Aritmética e Relacionais" e "Depuração". -->
+
+## O operador `is`
+
+<!-- A escrever: Por que `X = 1 + 2` não calcula; avaliação aritmética. -->
+
+## Comparações
+
+<!-- A escrever: `=:=`, `=\=`, `<`, `>`, `=<`, `>=` e comparação de termos (`@<`). -->
+
+## Recursão numérica
+
+<!-- A escrever: Fatorial, Fibonacci, soma de lista, máximo. -->
+
+## Depuração
+
+<!-- A escrever: O modelo de caixas (call, exit, redo, fail), `trace/0`, `spy/1`. No livro, usar mensagens com `format/2`. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Fatorial e Fibonacci executáveis; exemplo de erro de instanciação para discussão. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

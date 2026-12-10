@@ -1,0 +1,33 @@
+# Termos e Unificação {#sec-termos}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Distinguir átomos, números, variáveis e estruturas
+- Prever o resultado de uma unificação
+- Usar estruturas para representar objetos compostos
+:::
+
+<!-- Base: slides "Programação Lógica" — Subseção "Objetos Prolog". -->
+
+## Tipos de termos
+
+<!-- A escrever: Átomos, números, strings, variáveis e variável anônima. -->
+
+## Estruturas
+
+<!-- A escrever: Functor, aridade e argumentos; representação em árvore (figuras dos slides). -->
+
+## Unificação em Prolog
+
+<!-- A escrever: Os operadores `=`, `\=`, `==` e `\==`; exemplos de sucesso e falha. -->
+
+## Representando objetos
+
+<!-- A escrever: Pontos, segmentos e figuras geométricas como estruturas. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Blocos com consultas `=`/`==` para o leitor prever o resultado antes de executar. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

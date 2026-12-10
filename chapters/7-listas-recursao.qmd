@@ -1,0 +1,45 @@
+# Recursão e Listas {#sec-listas}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Escrever predicados recursivos
+- Manipular listas com cabeça e cauda
+- Usar um mesmo predicado de diferentes modos (entrada e saída)
+:::
+
+<!-- Base: slides "Programação Lógica" — Subseção "Listas em Prolog": Pertence, Concatenação, Remoção, Programação com listas, Trabalhando com ordem. -->
+
+## Recursão
+
+<!-- A escrever: Caso base e caso recursivo; o exemplo do antecessor. -->
+
+## A notação de listas
+
+<!-- A escrever: `[H|T]`, lista vazia, representação interna (figura dos slides). -->
+
+## Pertinência
+
+<!-- A escrever: `pertence/2` (`member/2`). -->
+
+## Concatenação
+
+<!-- A escrever: `conc/3` (`append/3`) e seus usos ao contrário: dividir uma lista. -->
+
+## Remoção e inserção
+
+<!-- A escrever: `remove/3`, inserção em qualquer posição. -->
+
+## Outros predicados sobre listas
+
+<!-- A escrever: Comprimento, inversão, último elemento, sublista; acumuladores. -->
+
+## Listas e ordem
+
+<!-- A escrever: Verificar se está ordenada; permutação. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Programa "listas" acumulado ao longo do capítulo (`programa="listas"`), com `conc(A, B, [1,2,3])`. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

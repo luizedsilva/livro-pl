@@ -1,0 +1,119 @@
+/* Blocos de Prolog executáveis (livro-prolog.js) */
+
+.pl-bloco {
+  border: 1px solid #d5dbe5;
+  border-radius: 8px;
+  margin: 1.2em 0;
+  background: #fbfcfe;
+  overflow: hidden;
+}
+
+.pl-bloco.pl-modificado { border-color: #e0a800; }
+
+.pl-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #eef2f8;
+  border-bottom: 1px solid #d5dbe5;
+  font-size: 0.82rem;
+}
+
+.pl-tag { color: #4a5568; font-weight: 600; }
+.pl-spacer { flex: 1; }
+
+.pl-bloco > div.sourceCode,
+.pl-bloco pre.sourceCode {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.pl-editor {
+  display: block;
+  width: 100%;
+  border: 0;
+  margin: 0;
+  padding: 0.75em 1em;
+  font-family: SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.875em;
+  line-height: 1.5;
+  background: #fffdf3;
+  color: #1d2330;
+  resize: vertical;
+  outline: none;
+  tab-size: 4;
+}
+
+.pl-queryrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid #d5dbe5;
+  background: #fff;
+}
+
+.pl-prompt {
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  color: #1f5fbf;
+}
+
+.pl-query {
+  flex: 1;
+  min-width: 0;
+  font-family: SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9rem;
+  padding: 5px 8px;
+  border: 1px solid #cbd3df;
+  border-radius: 6px;
+}
+
+.pl-query:focus { outline: 2px solid #9cbcf0; border-color: #1f5fbf; }
+
+.pl-btn {
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 4px 10px;
+  border: 1px solid #cbd3df;
+  border-radius: 6px;
+  background: #fff;
+  color: #1d2330;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.pl-btn:hover:not(:disabled) { background: #f3f6fb; border-color: #9aa8bd; }
+.pl-btn:disabled { opacity: 0.45; cursor: default; }
+.pl-btn.pl-primary { background: #1f5fbf; border-color: #1f5fbf; color: #fff; font-weight: 600; }
+.pl-btn.pl-primary:hover:not(:disabled) { background: #174a96; }
+.pl-link { color: #1f5fbf; }
+
+.pl-output {
+  margin: 0;
+  padding: 8px 12px;
+  max-height: 320px;
+  overflow: auto;
+  background: #111827;
+  color: #e5e7eb;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  border-radius: 0;
+  white-space: pre-wrap;
+}
+
+.pl-output .pl-echo { color: #93c5fd; }
+.pl-output .pl-answer { color: #86efac; font-weight: 600; }
+.pl-output .pl-false { color: #fca5a5; font-weight: 600; }
+.pl-output .pl-err { color: #fbbf24; }
+.pl-output .pl-info { color: #9ca3af; font-style: italic; }
+
+@media (max-width: 640px) {
+  .pl-queryrow { flex-wrap: wrap; }
+  .pl-query { flex-basis: 100%; order: 2; }
+  .pl-prompt { order: 1; }
+  .pl-btn { order: 3; }
+}

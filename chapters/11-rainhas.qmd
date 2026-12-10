@@ -1,0 +1,33 @@
+# Estudo de Caso: o Problema das N Rainhas {#sec-rainhas}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Modelar um problema combinatório em Prolog
+- Comparar gerar-e-testar com geração incremental
+- Medir o efeito das escolhas de representação
+:::
+
+<!-- Base: slides "Programação Lógica" — Subseção "O problema das Oito Rainhas" (4 rainhas, 8 rainhas, exercício). -->
+
+## O problema
+
+<!-- A escrever: Enunciado e representação do tabuleiro (figura das 4 rainhas). -->
+
+## Gerar e testar
+
+<!-- A escrever: Permutações + verificação de ataques. -->
+
+## Construção incremental
+
+<!-- A escrever: Podando cedo: posicionar rainha por rainha. -->
+
+## Para ir além
+
+<!-- A escrever: Programação por restrições com `library(clpfd)` (opcional). -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Solução executável para 4 e 8 rainhas, com "Todas" contando as 92 soluções. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

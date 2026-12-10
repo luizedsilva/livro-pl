@@ -1,0 +1,33 @@
+# Lógica Proposicional {#sec-logica-proposicional}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Representar sentenças com proposições e conectivos
+- Construir tabelas-verdade e reconhecer tautologias
+- Compreender a implicação lógica e as equivalências usadas em Prolog
+:::
+
+<!-- Base: slides "Programação Lógica" — Seção "Teoria de Lógica": Lógica, Lógica de proposições, Implicação lógica. -->
+
+## Proposições e conectivos
+
+<!-- A escrever: Negação, conjunção, disjunção, implicação e bicondicional. -->
+
+## Tabelas-verdade
+
+<!-- A escrever: Avaliação de fórmulas; tautologia, contradição e contingência. -->
+
+## A implicação lógica
+
+<!-- A escrever: Observações e exemplo dos slides; por que "falso implica qualquer coisa". -->
+
+## Equivalências e formas normais
+
+<!-- A escrever: Leis de De Morgan, distributividade, forma normal conjuntiva (base para as cláusulas). -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Gerador de tabela-verdade em Prolog (o próprio Prolog calcula as tabelas). -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

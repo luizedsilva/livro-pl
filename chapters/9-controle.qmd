@@ -1,0 +1,37 @@
+# Controle da Execução {#sec-controle}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Usar o corte e entender seu efeito no retrocesso
+- Aplicar negação por falha
+- Coletar soluções e usar predicados de ordem superior
+:::
+
+<!-- Base: slides "Programação Lógica" — Slides "O corte !", "Exemplo de uso do corte", "Predicados Findall, Forall, Between e Maplist", "maplist", "call", "Outros predicados". -->
+
+## O corte
+
+<!-- A escrever: Cortes verdes e vermelhos; exemplos dos slides. -->
+
+## Negação por falha
+
+<!-- A escrever: `\+/1` e a hipótese do mundo fechado. -->
+
+## Coletando soluções
+
+<!-- A escrever: `findall/3`, `bagof/3` e `setof/3`. -->
+
+## Iteração declarativa
+
+<!-- A escrever: `forall/2` e `between/3`. -->
+
+## Ordem superior
+
+<!-- A escrever: `call/N`, `maplist/2..5`, `foldl/4`. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Comparar uma versão com e sem corte do mesmo predicado, usando "Todas" para ver as soluções. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

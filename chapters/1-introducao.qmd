@@ -1,0 +1,37 @@
+# Introdução à Programação Lógica {#sec-introducao}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Situar a programação lógica entre os paradigmas de programação
+- Conhecer a origem do Prolog e suas principais aplicações
+- Saber como usar os exemplos executáveis deste livro
+:::
+
+<!-- Base: slides "Programação Lógica" — Seção "Programação Lógica" (slides iniciais sobre Prolog: histórico, Kowalski, Colmerauer). -->
+
+## Paradigmas de programação
+
+<!-- A escrever: Imperativo, funcional, orientado a objetos e lógico: o que muda ao programar declarando relações. -->
+
+## Um pouco de história
+
+<!-- A escrever: Kowalski (teoria), van Emden (demonstração experimental) e Colmerauer (implementação); Prolog e a Quinta Geração. -->
+
+## Onde a programação lógica é usada
+
+<!-- A escrever: IA simbólica, sistemas especialistas, processamento de linguagem natural, bancos de dados dedutivos. -->
+
+## O primeiro programa
+
+<!-- A escrever: Um programa pequeno e executável para o leitor experimentar o editor do livro. -->
+
+## Como usar este livro
+
+<!-- A escrever: Blocos executáveis, botão Editar, campo de consulta, "Próxima ;" e abertura no SWISH. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Bloco executável com um programa de 3–4 fatos e uma consulta simples, apresentando o editor. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

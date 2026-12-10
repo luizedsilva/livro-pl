@@ -1,0 +1,33 @@
+# Gramáticas e Processamento de Linguagem Natural {#sec-pln}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Escrever gramáticas com DCG
+- Analisar e gerar frases
+- Construir árvores sintáticas e interpretar comandos simples
+:::
+
+<!-- Base: slides "Programação Lógica" — Seção "Processamento de Linguagens Naturais": Gramáticas. -->
+
+## Gramáticas livres de contexto
+
+<!-- A escrever: Ligação com o livro de Teoria de Linguagens. -->
+
+## Gramáticas de cláusulas definidas (DCG)
+
+<!-- A escrever: A notação `-->` e sua tradução para cláusulas. -->
+
+## Árvores sintáticas e concordância
+
+<!-- A escrever: Argumentos extras nas regras. -->
+
+## Um interpretador de comandos simples
+
+<!-- A escrever: De frases em português a consultas Prolog. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Gramática de frases simples em português com `phrase/2`, analisando e gerando frases. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

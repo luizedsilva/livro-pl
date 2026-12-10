@@ -1,0 +1,32 @@
+# Sistemas Especialistas {#sec-especialistas}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Entender a arquitetura de um sistema especialista
+- Construir uma base de regras com explicação do raciocínio
+:::
+
+<!-- Base: slides "Programação Lógica" — Seção "Sistemas Especialistas". -->
+
+## Arquitetura
+
+<!-- A escrever: Base de conhecimento, motor de inferência e interface. -->
+
+## Encadeamento para trás e para frente
+
+<!-- A escrever. -->
+
+## Um sistema especialista em Prolog
+
+<!-- A escrever: Classificação de animais; perguntas com respostas fixas no livro. -->
+
+## Explicação
+
+<!-- A escrever: Respondendo "por quê?" e "como?". -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Sistema de classificação com respostas fornecidas como fatos (sem leitura do teclado). -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

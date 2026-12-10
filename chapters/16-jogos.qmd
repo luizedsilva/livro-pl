@@ -1,0 +1,32 @@
+# Busca Competitiva e Jogos {#sec-jogos}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Representar jogos de dois jogadores
+- Implementar minimax e poda alfa-beta
+:::
+
+<!-- Base: slides "Programação Lógica" — Subseção "Busca Competitiva": Grundy, Xadrez, Árvore E-OU, Min-Max, Jogo da Velha, Poda Alfa/Beta. -->
+
+## Jogos como busca
+
+<!-- A escrever: Árvore completa (Grundy) e incompleta (xadrez); árvores E-OU. -->
+
+## Minimax
+
+<!-- A escrever: Rotina e árvore min-max. -->
+
+## Jogo da velha
+
+<!-- A escrever: Representação do tabuleiro e avaliação. -->
+
+## Poda alfa-beta
+
+<!-- A escrever: Poda alfa e poda beta. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Jogo de Grundy completo e escolha de jogada no jogo da velha. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

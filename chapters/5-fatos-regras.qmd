@@ -1,0 +1,79 @@
+# Fatos, Regras e Consultas {#sec-fatos-regras}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Escrever fatos e regras em Prolog
+- Fazer consultas com e sem variáveis
+- Entender como o Prolog encontra várias respostas por retrocesso
+:::
+
+<!-- Base: slides "Programação Lógica" — subseção "Prolog" (relações familiares, avô, antecessor). -->
+
+Prolog é uma linguagem para computação simbólica, não numérica. Ela é indicada para resolver problemas que envolvem **objetos** e **relações** entre esses objetos. Um programa Prolog não descreve *como* calcular uma resposta: ele descreve o que é verdadeiro sobre o problema, e o próprio Prolog procura as respostas.
+
+## Fatos
+
+Considere uma pequena árvore genealógica. Escolhemos `pai` como o nome da relação e, por exemplo, `joao` e `joaquim` como os seus argumentos: o fato `pai(joao, joaquim)` afirma que joao é pai de joaquim. A árvore inteira pode ser descrita pelos fatos abaixo.
+
+Os blocos de código deste livro podem ser executados: digite uma consulta no campo `?-` e clique em **Executar**. Experimente as consultas sugeridas no texto.
+
+```{.prolog .executavel programa="familia" consulta="pai(pedro, silvia)"}
+pai(joao, joaquim).     % joao é pai de joaquim
+pai(joao, lucas).
+pai(pedro, silvia).
+pai(joaquim, bruno).
+mae(maria, joaquim).    % maria é mãe de joaquim
+mae(maria, lucas).
+mae(laura, silvia).
+mae(silvia, bruno).
+```
+
+Algumas consultas a esse programa:
+
+| Consulta | Pergunta |
+|---|---|
+| `pai(pedro, silvia).` | pedro é pai de silvia? |
+| `pai(pedro, claudio).` | pedro é pai de claudio? |
+| `pai(X, silvia).` | quem é o pai de silvia? |
+| `pai(joao, X).` | de quem joao é pai? |
+| `pai(X, Y).` | quais são todos os pares pai–filho? |
+
+Quando a consulta tem variáveis, pode haver mais de uma resposta. O botão **Próxima ;** pede a resposta seguinte, como a tecla `;` no interpretador; **Todas** mostra todas as respostas restantes. Quando não há mais respostas, o Prolog responde `false`.
+
+## Consultas compostas
+
+Uma consulta pode combinar vários objetivos, separados por vírgula, que significa *e*. A pergunta "quem é o avô de bruno?" pode ser escrita como:
+
+```prolog
+?- pai(Y, bruno), pai(X, Y).
+```
+
+O Prolog primeiro encontra um `Y` que seja pai de bruno e, em seguida, procura um `X` que seja pai desse `Y`. Experimente essa consulta no bloco anterior.
+
+## Regras
+
+Em vez de repetir consultas compostas, podemos definir novas relações por meio de **regras**. A regra abaixo define o avô paterno a partir da relação `pai`:
+
+```{.prolog .executavel programa="familia" consulta="avo_paterno(X, bruno)"}
+avo_paterno(X, Y) :- pai(X, Z), pai(Z, Y).
+```
+
+Ela pode ser lida como: *X é avô paterno de Y **se** X é pai de Z **e** Z é pai de Y*. Como este bloco pertence ao mesmo programa (`familia`) do anterior, os fatos de `pai` e `mae` continuam valendo aqui.
+
+## Regras recursivas
+
+A relação *antecessor* pode ser expressa com quatro regras. As duas primeiras definem o antecessor diretamente (pai e mãe); as duas últimas o definem de forma indireta, usando a própria relação `antecessor`:
+
+```{.prolog .executavel programa="familia" consulta="antecessor(X, bruno)"}
+antecessor(X, Y) :- pai(X, Y).
+antecessor(X, Y) :- mae(X, Y).
+antecessor(X, Y) :- pai(X, Z), antecessor(Z, Y).
+antecessor(X, Y) :- mae(X, Z), antecessor(Z, Y).
+```
+
+Use **Todas** para ver todos os antecessores de bruno e observe a ordem em que aparecem: ela segue a ordem das regras e dos fatos no programa. Essa ordem é consequência da estratégia de busca do Prolog, estudada no @sec-resolucao.
+
+## Exercícios
+
+1. Escreva as regras `avo_materno/2`, `avo/2` e `irmao/2`. Atenção: ninguém é irmão de si mesmo.
+2. Use o botão **Editar** no primeiro bloco para acrescentar a sua família e teste as regras.
+3. Troque a ordem das regras de `antecessor/2` e compare a ordem das respostas.

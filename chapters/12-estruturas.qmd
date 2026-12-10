@@ -1,0 +1,32 @@
+# Pilhas, Filas, Árvores e Grafos {#sec-estruturas}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Implementar estruturas de dados clássicas com termos e listas
+- Percorrer árvores e grafos recursivamente
+:::
+
+<!-- Base: slides "Programação Lógica" — Seção "Estruturas de dados": Pilha, Fila, Árvore Binária, Exercícios, Grafo. -->
+
+## Pilha
+
+<!-- A escrever: Empilhar e desempilhar com listas. -->
+
+## Fila
+
+<!-- A escrever: Fila com listas e com listas de diferença. -->
+
+## Árvore binária
+
+<!-- A escrever: Representação `arv(E, Esq, Dir)`, inserção, busca e percursos. -->
+
+## Grafos
+
+<!-- A escrever: Arestas como fatos, caminhos e detecção de ciclos (figura do grafo). -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Árvore binária de busca construída a partir de uma lista; caminho entre dois vértices. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

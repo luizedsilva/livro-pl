@@ -1,0 +1,28 @@
+# Busca Heurística {#sec-heuristica}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Usar heurísticas para guiar a busca
+- Implementar a busca A* e reconhecer heurísticas admissíveis
+:::
+
+<!-- Base: slides "Programação Lógica" — Subseção "Busca Heurística" (algoritmo A*). -->
+
+## Busca gulosa e A*
+
+<!-- A escrever: Função de avaliação f = g + h (figura do A*). -->
+
+## Implementação em Prolog
+
+<!-- A escrever: Fronteira ordenada por custo. -->
+
+## Heurísticas
+
+<!-- A escrever: Admissibilidade; exemplo do mapa / quebra-cabeça de 8 peças. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- A* executável num mapa pequeno de cidades. -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

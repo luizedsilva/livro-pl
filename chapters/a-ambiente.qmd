@@ -1,0 +1,21 @@
+# O Ambiente SWI-Prolog {#sec-ambiente}
+
+## Instalação
+
+<!-- A escrever: SWI-Prolog no Linux, Windows e macOS. -->
+
+## O interpretador
+
+<!-- A escrever: Carregar arquivos (`consult/1`, `[arquivo]`), `make/0`, `halt/0`. -->
+
+## SWISH
+
+<!-- A escrever: Uso no navegador: https://swish.swi-prolog.org. -->
+
+## Editores
+
+<!-- A escrever: VS Code e extensões para Prolog. -->
+
+## Os blocos executáveis deste livro
+
+<!-- A escrever: Como funcionam (SWI-Prolog em WebAssembly), limites e diferenças em relação ao interpretador completo. -->

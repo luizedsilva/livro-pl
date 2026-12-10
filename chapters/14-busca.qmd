@@ -1,0 +1,37 @@
+# Busca em Espaço de Estados {#sec-busca}
+
+::: {.callout-note title="Objetivos do capítulo"}
+- Formular problemas como estados, ações e objetivo
+- Implementar buscas em profundidade e em largura
+- Evitar ciclos no espaço de estados
+:::
+
+<!-- Base: slides "Programação Lógica" — Seção "Busca em Espaço de Estados": Introdução, Algoritmo não determinístico, Busca em largura, Busca em profundidade. -->
+
+## Formulação de problemas
+
+<!-- A escrever: Estados, ações, estado inicial e objetivo; o mundo do aspirador. -->
+
+## Algoritmo não determinístico
+
+<!-- A escrever: O retrocesso do Prolog como busca; detecção de ciclos. -->
+
+## Busca em profundidade
+
+<!-- A escrever: Problema do fazendeiro (lobo, cabra e repolho). -->
+
+## Busca em largura
+
+<!-- A escrever: Fila de caminhos; problema dos jarros. -->
+
+## Outros problemas
+
+<!-- A escrever: Missionários e canibais. -->
+
+## Exemplos interativos sugeridos {.unnumbered}
+
+<!-- Um mesmo programa de busca genérico, aplicado a vários problemas (fazendeiro, jarros). -->
+
+## Exercícios
+
+<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->

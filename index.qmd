@@ -1,0 +1,33 @@
+# Prefácio {.unnumbered}
+
+<!-- Rascunho: ajustar o texto final. -->
+
+Este livro apresenta a **programação lógica** e a linguagem **Prolog** de forma introdutória e progressiva. Os capítulos partem dos fundamentos de lógica proposicional e de predicados, passam pela linguagem Prolog e por estruturas de dados e algoritmos, e terminam com aplicações clássicas de Inteligência Artificial: busca em espaço de estados, jogos, sistemas especialistas e processamento de linguagem natural.
+
+Os materiais reunidos aqui foram desenvolvidos e utilizados pelo autor ao longo de vários anos na disciplina de **Programação Lógica**, a partir das apresentações usadas em aula, que foram reorganizadas e ampliadas para o formato de livro.
+
+## Como usar os exemplos interativos {.unnumbered}
+
+A maior parte dos programas do livro pode ser executada diretamente nesta página, sem instalar nada. Os exemplos usam o **SWI-Prolog** compilado para WebAssembly, que roda no próprio navegador. É o mesmo Prolog usado no [SWISH](https://swish.swi-prolog.org) e no interpretador instalado no computador.
+
+```{.prolog .executavel consulta="saudacao(X)"}
+saudacao(ola).
+saudacao(mundo).
+```
+
+Em cada bloco executável:
+
+- digite uma consulta no campo `?-` e pressione **Executar** (ou Enter);
+- use **Próxima ;** para pedir a resposta seguinte e **Todas** para ver todas as respostas;
+- use **Editar** para alterar o programa e **Restaurar** para voltar ao código original;
+- use **SWISH ↗** para abrir o programa no SWISH, em outra aba.
+
+Na primeira execução, o navegador baixa o SWI-Prolog (cerca de 6 MB), que depois fica guardado em cache. Programas que entram em laço infinito são interrompidos automaticamente.
+
+O livro foi produzido com o [Quarto](https://quarto.org/docs/books). A elaboração e a revisão do material contaram também com o auxílio de ferramentas de Inteligência Artificial; todo o conteúdo foi revisado e validado pelo autor.
+
+::: {.license}
+![](/cc-by-sa.png)
+
+Este trabalho está licenciado sob a Licença Creative Commons CC BY-SA 4.0.
+:::
