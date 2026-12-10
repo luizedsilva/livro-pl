@@ -10,7 +10,40 @@
 
 ## SWISH
 
-<!-- A escrever: Uso no navegador: https://swish.swi-prolog.org. -->
+O **SWISH** (*SWI-Prolog for Sharing*) é uma versão do SWI-Prolog que roda no navegador. Ele está disponível em <https://swish.swi-prolog.org> e pode ser usado sem instalar nada e sem criar conta. É uma boa opção para dar os primeiros passos, para testar um trecho de código rapidamente ou para usar em computadores onde não é possível instalar programas.
+
+### A interface
+
+A tela do SWISH tem duas áreas principais:
+
+- à esquerda, o **editor do programa**, onde ficam os fatos e as regras;
+- à direita, a **área de resultados** e, abaixo dela, o **campo de consulta**.
+
+Para usar, escreva (ou cole) o programa no editor, digite a consulta no campo de consulta e pressione o botão **Run!** (ou Ctrl+Enter). A consulta é escrita sem o prompt `?-`, e o ponto final é opcional. Por exemplo, com o programa
+
+```prolog
+saudacao(ola).
+saudacao(mundo).
+```
+
+a consulta `saudacao(X)` mostra a primeira resposta, `X = ola`. Para pedir mais respostas, use os botões que aparecem abaixo do resultado: **Next** pede a próxima, os botões numerados (10, 100, ...) pedem várias de uma vez, e **Stop** encerra a consulta. Esses botões fazem o papel do `;` e do Enter no interpretador.
+
+Ao contrário do interpretador instalado, no SWISH não é preciso carregar o arquivo com `consult/1`: o conteúdo do editor é carregado de novo a cada consulta. Basta alterar o programa e executar a consulta outra vez.
+
+### Salvar e compartilhar
+
+A opção **Save** do menu **File** grava o programa no servidor e gera um endereço próprio para ele, que pode ser enviado a colegas ou ao professor. Quem abrir o endereço vê o mesmo programa e pode executá-lo e modificá-lo. Os programas salvos sem login ficam públicos; para manter arquivos sob seu nome, é possível entrar com uma conta.
+
+Na versão online deste livro, o botão **SWISH ↗** de cada bloco executável abre o programa e a consulta do bloco diretamente no SWISH, em outra aba.
+
+### Limitações
+
+Como o SWISH é um servidor compartilhado, cada consulta roda em um ambiente protegido (*sandbox*). Por isso:
+
+- predicados que acessam arquivos, o sistema operacional ou a rede não são permitidos;
+- consultas muito longas são interrompidas após um tempo limite.
+
+Essas restrições não afetam os programas deste livro. Para programas maiores, ou que precisem ler e gravar arquivos, use o SWI-Prolog instalado no computador.
 
 ## Editores
 
