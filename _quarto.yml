@@ -28,6 +28,8 @@ book:
   repo-actions: [source, issue]
   author: "Luiz Eduardo da Silva"
   date: today
+  cover-image: capa-livro-prolog/exportacao/ebook-capa-1600x2300.jpg
+  cover-image-alt: "Capa do livro Programação Lógica com Prolog: uma abordagem interativa, de Luiz Eduardo da Silva"
   chapters:
     - index.qmd
     - part: "Fundamentos de Lógica"
@@ -78,3 +80,5 @@ format:
       - paperheight=24cm
       - margin=2cm
     include-in-header: include-in-header.tex
+    template-partials:
+      - before-body.tex

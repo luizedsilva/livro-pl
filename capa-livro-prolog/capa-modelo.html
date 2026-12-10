@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Capa — Programação Lógica com Prolog</title>
+<style>
+/*FONTES*/
+
+/* ===== Medidas (mm) — ajuste aqui ===== */
+:root {
+  --largura: 160mm;   /* largura do livro (frente) */
+  --altura: 230mm;    /* altura do livro */
+  --lombada: 11mm;    /* 215 p. em offset 75 g ≈ 11 mm: confirme com a gráfica */
+  --sangria: 3mm;
+
+  --azul: #1d2b3d;
+  --azul-2: #26384d;
+  --creme: #f3eee3;
+  --ouro: #b8924a;
+  --ouro-escuro: #8f6b2c;
+  --cinza: #8a9bb0;
+}
+
+@page { size: calc(2 * 160mm + 11mm + 6mm) 236mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.capa {
+  position: relative;
+  width: calc(2 * var(--largura) + var(--lombada) + 2 * var(--sangria));
+  height: calc(var(--altura) + 2 * var(--sangria));
+  background: var(--creme);
+  color: var(--azul);
+  overflow: hidden;
+  font-family: "EB Garamond", "EB Garamond 12", Georgia, serif;
+}
+
+/* ---------- Painéis ---------- */
+.verso   { position: absolute; left: 0; top: 0; width: calc(var(--sangria) + var(--largura)); height: 100%; }
+.lombada { position: absolute; left: calc(var(--sangria) + var(--largura)); top: 0; width: var(--lombada); height: 100%; background: var(--azul); }
+.frente  { position: absolute; left: calc(var(--sangria) + var(--largura) + var(--lombada)); top: 0; width: calc(var(--largura) + var(--sangria)); height: 100%; }
+
+/* ---------- Frente ---------- */
+.frente .painel { position: absolute; left: 0; top: 0; width: 100%; height: 140mm; background: var(--azul); }
+.frente .painel svg { position: absolute; left: 0; top: 0; width: 163mm; height: 140mm; }
+.frente .autor {
+  position: absolute; left: 13mm; top: 13mm;
+  font-family: "EB Garamond SC", "EB Garamond", serif;
+  font-size: 4.3mm; letter-spacing: .22em; color: var(--creme);
+}
+.frente .fio { position: absolute; left: 13mm; top: 153mm; width: 18mm; height: .6mm; background: var(--ouro); }
+.frente h1 {
+  position: absolute; left: 12mm; top: 157mm; width: 140mm;
+  font-weight: 400; font-size: 15.5mm; line-height: 1.02; letter-spacing: -.005em;
+}
+.frente .sub {
+  position: absolute; left: 13mm; top: 194mm;
+  font-style: italic; font-size: 7mm; color: var(--ouro-escuro);
+}
+.frente .inst {
+  position: absolute; left: 13mm; top: 214mm;
+  font-family: "EB Garamond SC", "EB Garamond", serif;
+  font-size: 4.2mm; letter-spacing: .22em;
+}
+
+/* ---------- Lombada ---------- */
+.lombada .txt {
+  position: absolute; left: 0; width: 100%;
+  writing-mode: vertical-rl;  /* leitura de cima para baixo (NBR 12225) */
+  display: flex; align-items: center; justify-content: center;
+  color: var(--creme); white-space: nowrap;
+}
+.lombada .l-autor { top: 17mm; font-family: "EB Garamond SC", "EB Garamond", serif; font-size: 3.6mm; letter-spacing: .15em; }
+.lombada .l-titulo { top: 0; bottom: 0; font-size: 5mm; }
+.lombada .l-titulo span { margin-top: 10mm; }
+.lombada .l-inst { bottom: 15mm; font-family: "EB Garamond SC", "EB Garamond", serif; font-size: 3.2mm; letter-spacing: .15em; color: var(--ouro); }
+
+/* ---------- Verso ---------- */
+.verso .faixa { position: absolute; left: 0; top: 0; width: 100%; height: 12mm; background: var(--azul); }
+.verso .titulo-v { position: absolute; left: 16mm; top: 24mm; font-style: italic; font-size: 6mm; }
+.verso .fio { position: absolute; left: 16mm; top: 34mm; width: 18mm; height: .6mm; background: var(--ouro); }
+.verso .sinopse {
+  position: absolute; left: 16mm; top: 41mm; width: 128mm;
+  font-size: 4.15mm; line-height: 1.48; text-align: left;
+}
+.verso .sinopse p + p { margin-top: 2.6mm; text-indent: 0; }
+.verso .codigo {
+  position: absolute; left: 16mm; top: 112mm; width: 128mm;
+  background: var(--azul); color: var(--creme); border-radius: 1.2mm;
+  padding: 6mm 7mm; font-family: "DejaVu Sans Mono", monospace; font-size: 3.15mm; line-height: 1.75;
+  white-space: pre;
+}
+.verso .codigo .p { color: var(--ouro); }
+.verso .codigo .c { color: var(--cinza); }
+.verso .inst { position: absolute; left: 16mm; top: 208mm; font-family: "EB Garamond SC", "EB Garamond", serif; font-size: 4.2mm; letter-spacing: .22em; }
+.verso .isbn {
+  position: absolute; left: 100mm; top: 188mm; width: 48mm; height: 30mm;
+  background: #fff; border: .25mm dashed #b9b2a3; color: #9a9384;
+  font-family: "DejaVu Sans Mono", monospace; font-size: 2.4mm; text-align: center;
+  display: flex; align-items: center; justify-content: center; line-height: 1.5;
+}
+
+/* ---------- Guias (só na pré-visualização) ---------- */
+.guias { display: none; position: absolute; inset: 0; pointer-events: none; }
+.com-guias .guias { display: block; }
+.guias div { position: absolute; }
+.g-corte { border: .2mm solid #e0335a; left: 3mm; top: 3mm; right: 3mm; bottom: 3mm; }
+.g-lomb { top: 0; bottom: 0; width: 0; border-left: .2mm solid #e0335a; }
+.g-seg { border: .2mm dashed #2f8fdc; }
+</style>
+</head>
+<body>
+<div class="capa" id="capa">
+
+  <!-- ===== VERSO (4ª capa) ===== -->
+  <section class="verso">
+    <div class="faixa"></div>
+    <div class="titulo-v">Programação Lógica com Prolog</div>
+    <div class="fio"></div>
+    <div class="sinopse">
+      <p><i>Programação Lógica com Prolog</i> apresenta o paradigma lógico de forma prática e dialogada. Em vez de começar por longas definições, o livro convida o leitor a conversar com o interpretador Prolog: cada conceito, como fatos, regras, consultas, unificação, recursão, listas e <i>backtracking</i>, surge de uma pergunta feita ao sistema e da análise da resposta obtida.</p>
+      <p>Com exemplos comentados, exercícios graduados e atividades para fazer no computador, a obra se destina a estudantes de graduação em Computação e áreas afins e a professores que procuram um material introdutório que una fundamentos teóricos e prática de programação.</p>
+    </div>
+    <div class="codigo"><span class="p">?-</span> member(X, [fatos, regras, consultas]).
+X = fatos <span class="p">;</span>
+X = regras <span class="p">;</span>
+X = consultas.
+<span class="c">% cada ; pede ao Prolog a próxima resposta</span></div>
+    <div class="inst">UNIFAL-MG</div>
+    <div class="isbn">espaço para o<br>código de barras ISBN</div>
+  </section>
+
+  <!-- ===== LOMBADA ===== -->
+  <section class="lombada">
+    <div class="txt l-autor">L. E. da Silva</div>
+    <div class="txt l-titulo"><span>Programação Lógica com Prolog</span></div>
+    <div class="txt l-inst">UNIFAL-MG</div>
+  </section>
+
+  <!-- ===== FRENTE (1ª capa) ===== -->
+  <section class="frente">
+    <div class="painel">
+      <!-- Árvore de resolução SLD de ?- ancestral(davi, Q). -->
+      <svg viewBox="0 0 163 140" xmlns="http://www.w3.org/2000/svg">
+        <!--ARVORE-->
+      </svg>
+      <div class="autor">Luiz Eduardo da Silva</div>
+    </div>
+    <div class="fio"></div>
+    <h1>Programação Lógica<br>com Prolog</h1>
+    <div class="sub">Uma abordagem interativa</div>
+    <div class="inst">UNIFAL-MG</div>
+  </section>
+
+  <!-- ===== GUIAS ===== -->
+  <div class="guias">
+    <div class="g-corte"></div>
+    <div class="g-lomb" style="left: calc(3mm + 160mm)"></div>
+    <div class="g-lomb" style="left: calc(3mm + 160mm + 11mm)"></div>
+    <div class="g-seg" style="left: 13mm; top: 13mm; width: 140mm; height: 210mm"></div>
+    <div class="g-seg" style="left: calc(3mm + 160mm + 11mm + 10mm); top: 13mm; width: 140mm; height: 210mm"></div>
+  </div>
+</div>
+</body>
+</html>

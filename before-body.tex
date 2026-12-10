@@ -1,0 +1,25 @@
+$if(has-frontmatter)$
+\frontmatter
+$endif$
+% ------------------------------------------------------------
+% Capa: a frente da capa (160 x 230 mm) ocupa a página inteira,
+% ajustada à largura; o excesso no alto e embaixo é cortado.
+% ------------------------------------------------------------
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \node at (current page.center)
+    {\includegraphics[width=\paperwidth]{capa-livro-prolog/exportacao/frente-300dpi.png}};
+\end{tikzpicture}
+\end{titlepage}
+% verso da capa, em branco e sem cabeçalho
+\thispagestyle{empty}
+\null
+\newpage
+$if(title)$
+\maketitle
+$if(abstract)$
+\begin{abstract}
+$abstract$
+\end{abstract}
+$endif$
+$endif$
