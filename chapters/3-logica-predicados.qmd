@@ -8,26 +8,371 @@
 
 <!-- Base: slides "Programação Lógica" — Seção "Lógica de cláusulas": Cláusulas, Resumindo, Cláusulas de Horn com Predicados. -->
 
+A lógica proposicional trata cada proposição como um bloco indivisível. Isso a impede de expressar raciocínios muito simples, como o exemplo clássico:
+
+> Todo homem é mortal. Sócrates é homem. Logo, Sócrates é mortal.
+
+Em lógica proposicional, as três sentenças viram três proposições sem nenhuma relação entre si, digamos $p$, $q$ e $r$, e $p \land q \rightarrow r$ não é uma tautologia. O argumento é válido por causa do que está **dentro** das sentenças: a mesma propriedade, "ser homem", aparece na primeira e na segunda, aplicada a todos e a Sócrates. A **lógica de predicados**, também chamada de lógica de primeira ordem, permite falar dos objetos e das suas propriedades e relações, e é nela que se baseia o Prolog.
+
+Este capítulo apresenta a lógica de predicados, mostra como as suas fórmulas são convertidas em **cláusulas** e identifica as cláusulas que formam um programa Prolog: as **cláusulas de Horn**.
+
 ## Predicados e quantificadores
 
-<!-- A escrever: Do "todo homem é mortal" à notação com variáveis. -->
+### Termos e predicados
+
+Na lógica de predicados, os objetos de que se fala são representados por **termos**:
+
+- **constantes** nomeiam objetos específicos, como `socrates`, `joao` e `alfenas`;
+- **variáveis** representam objetos não especificados. Seguindo a convenção do Prolog, os seus nomes começam com letra maiúscula: $X$, $Y$, $\mathit{Pessoa}$;
+- **termos compostos** são formados por um símbolo de função aplicado a outros termos, como $\mathit{mae\_de}(joao)$, que representa a mãe de joao. Eles são estudados em detalhe no @sec-termos.
+
+Um **predicado** representa uma propriedade de um objeto ou uma relação entre objetos. Aplicado a termos, ele forma uma **fórmula atômica**, que é verdadeira ou falsa:
+
+| Fórmula atômica | Significado |
+|---|---|
+| $\mathit{homem}(socrates)$ | Sócrates é homem |
+| $\mathit{pai}(joao, jose)$ | joao é pai de jose |
+| $\mathit{fica\_em}(alfenas, \mathit{minas\_gerais})$ | Alfenas fica em Minas Gerais |
+| $\mathit{entre}(3, 1, 5)$ | 3 está entre 1 e 5 |
+
+O número de argumentos de um predicado é a sua **aridade**: `homem` tem aridade 1, `pai` tem aridade 2. A ordem dos argumentos é uma convenção de quem escreve. Em $\mathit{pai}(joao, jose)$, escolhemos que o primeiro argumento é o pai e o segundo é o filho, e essa escolha precisa ser seguida em todo o programa.
+
+As fórmulas atômicas fazem o papel que as variáveis proposicionais tinham no capítulo anterior, e são combinadas pelos mesmos conectivos: $\mathit{pai}(joao, jose) \land \lnot \mathit{mae}(joao, jose)$ é uma fórmula.
+
+### Quantificadores
+
+Uma fórmula como $\mathit{mortal}(X)$ não é verdadeira nem falsa enquanto não se sabe quem é $X$. Os **quantificadores** dizem para quais objetos a fórmula deve valer:
+
+- o **quantificador universal** $\forall X$ ("para todo $X$") afirma que a fórmula vale para todos os objetos;
+- o **quantificador existencial** $\exists X$ ("existe $X$") afirma que a fórmula vale para pelo menos um objeto.
+
+O raciocínio do início do capítulo fica assim:
+
+$$
+\begin{array}{ll}
+\forall X\, (\mathit{homem}(X) \rightarrow \mathit{mortal}(X)) & \text{todo homem é mortal} \\
+\mathit{homem}(socrates) & \text{Sócrates é homem} \\
+\hline
+\mathit{mortal}(socrates) & \text{Sócrates é mortal}
+\end{array}
+$$
+
+Agora a ligação entre as sentenças aparece nas fórmulas. Como a primeira premissa vale para todo $X$, ela vale em particular para $X = socrates$, e a conclusão segue por *modus ponens*.
+
+Alguns padrões de tradução aparecem com frequência:
+
+| Sentença | Fórmula |
+|---|---|
+| Todo aluno estuda. | $\forall X\, (\mathit{aluno}(X) \rightarrow \mathit{estuda}(X))$ |
+| Algum aluno gosta de Prolog. | $\exists X\, (\mathit{aluno}(X) \land \mathit{gosta}(X, prolog))$ |
+| Nenhum aluno gosta de provas. | $\forall X\, (\mathit{aluno}(X) \rightarrow \lnot \mathit{gosta}(X, provas))$ |
+| Nem todo aluno gosta de Prolog. | $\exists X\, (\mathit{aluno}(X) \land \lnot \mathit{gosta}(X, prolog))$ |
+
+Observe que o quantificador universal costuma vir com a implicação, e o existencial, com a conjunção. Trocar um pelo outro é um erro comum. A fórmula $\forall X\, (\mathit{aluno}(X) \land \mathit{estuda}(X))$ diz que **todos os objetos** são alunos e estudam, o que é muito mais do que "todo aluno estuda". E $\exists X\, (\mathit{aluno}(X) \rightarrow \mathit{gosta}(X, prolog))$ é verdadeira se existir um único objeto que não seja aluno, porque, para ele, a implicação tem antecedente falso.
+
+Quando há mais de um quantificador, a ordem importa:
+
+- $\forall X\, \exists Y\, \mathit{ama}(X, Y)$: todo mundo ama alguém (cada um pode amar uma pessoa diferente);
+- $\exists Y\, \forall X\, \mathit{ama}(X, Y)$: existe alguém que é amado por todo mundo.
+
+A negação troca um quantificador pelo outro, como as leis de De Morgan trocam a conjunção pela disjunção:
+
+$$
+\lnot \forall X\, P(X) \equiv \exists X\, \lnot P(X)
+\qquad\qquad
+\lnot \exists X\, P(X) \equiv \forall X\, \lnot P(X)
+$$
+
+"Não é verdade que todo aluno gosta de Prolog" equivale a "existe um aluno que não gosta de Prolog", como na última linha da tabela acima.
+
+Uma variável que está no alcance de um quantificador é chamada de **ligada**; as outras são **livres**. Uma fórmula sem variáveis livres é uma **sentença**, e só as sentenças têm um valor-verdade definido. O exemplo do @sec-logica-proposicional,
+
+$$
+\forall X\, \forall Y\, \forall P\, \big(\mathit{pai}(P, X) \land \mathit{pai}(P, Y) \land X \neq Y \rightarrow \mathit{irmao}(X, Y)\big),
+$$
+
+é uma sentença: diz que, quaisquer que sejam $X$, $Y$ e $P$, se $P$ é pai de $X$ e de $Y$, e $X$ e $Y$ são diferentes, então $X$ é irmão de $Y$.
+
+### Em Prolog
+
+O raciocínio sobre Sócrates é um programa Prolog de duas linhas:
+
+```{.prolog .executavel programa="socrates" consulta="mortal(socrates)"}
+homem(socrates).
+mortal(X) :- homem(X).
+```
+
+O fato `homem(socrates)` é a fórmula atômica $\mathit{homem}(socrates)$. A regra `mortal(X) :- homem(X)` é a fórmula $\forall X\, (\mathit{homem}(X) \rightarrow \mathit{mortal}(X))$: em Prolog, o quantificador universal não é escrito, e toda variável de uma cláusula é universal. A consulta `mortal(socrates)` pergunta se a conclusão do argumento decorre do programa.
+
+A consulta `mortal(X)` faz uma pergunta diferente: "existe algum $X$ que seja mortal?". Ela corresponde a $\exists X\, \mathit{mortal}(X)$, e o Prolog não só responde que sim, mas também diz **qual** é esse $X$. Use o botão **Editar** para acrescentar outros homens ao programa e peça todas as respostas.
+
+### Por que não basta a tabela-verdade
+
+Na lógica proposicional, a tabela-verdade decide se uma fórmula é uma tautologia: basta examinar todas as combinações de valores, e elas são finitas. Na lógica de predicados, o valor de uma sentença depende do **domínio**, o conjunto de objetos sobre os quais as variáveis variam, e do significado dado a cada predicado. Os domínios podem ser infinitos, como o dos números naturais, e não há como examinar todos os casos.
+
+Por isso, na lógica de predicados, a verificação de um raciocínio é feita por **provas**: sequências de passos, cada um justificado por uma regra de inferência. O Prolog usa uma única regra, a **resolução**, que trabalha sobre fórmulas escritas de uma forma padronizada, a forma clausal.
 
 ## Forma clausal
 
-<!-- A escrever: Passos da conversão e exemplos dos slides. -->
+No @sec-logica-proposicional, vimos que toda fórmula proposicional pode ser escrita na **forma normal conjuntiva** (FNC): uma conjunção de **cláusulas**, em que cada cláusula é uma disjunção de **literais**. Na lógica de predicados, um literal é uma fórmula atômica, como $\mathit{pai}(X, Y)$, ou a sua negação, como $\lnot \mathit{pai}(X, Y)$.
+
+A transformação para a FNC se baseia em três grupos de equivalências: a lei da dupla negação, as leis de De Morgan e a lei distributiva. Considere a fórmula proposicional $((A \lor B) \land (\lnot A \lor C)) \rightarrow D$:
+
+$$
+\begin{aligned}
+((A \lor B) \land (\lnot A \lor C)) \rightarrow D
+&\equiv \lnot((A \lor B) \land (\lnot A \lor C)) \lor D && \text{implicação} \\
+&\equiv (\lnot(A \lor B) \lor \lnot(\lnot A \lor C)) \lor D && \text{De Morgan} \\
+&\equiv ((\lnot A \land \lnot B) \lor (A \land \lnot C)) \lor D && \text{De Morgan e dupla negação} \\
+&\equiv (\lnot A \lor A \lor D) \land (\lnot A \lor \lnot C \lor D) \;\land && \text{distributividade} \\
+&\phantom{\equiv\;} (\lnot B \lor A \lor D) \land (\lnot B \lor \lnot C \lor D)
+\end{aligned}
+$$
+
+A fórmula original é equivalente a quatro cláusulas ligadas por conjunções. Como a conjunção é comutativa, é comum tratar a FNC simplesmente como um **conjunto de cláusulas**, todas verdadeiras ao mesmo tempo. A primeira cláusula, $\lnot A \lor A \lor D$, contém um literal e a sua negação. Ela é uma tautologia, e pode ser retirada do conjunto sem alterar o seu significado.
+
+### Da fórmula às cláusulas
+
+Na lógica de predicados, é preciso tratar também dos quantificadores. A conversão de uma sentença para a forma clausal segue estes passos:
+
+1. **eliminar as bicondicionais e as implicações**, com $p \leftrightarrow q \equiv (p \rightarrow q) \land (q \rightarrow p)$ e $p \rightarrow q \equiv \lnot p \lor q$;
+2. **levar as negações para junto das fórmulas atômicas**, com as leis de De Morgan, a dupla negação e as leis de negação dos quantificadores;
+3. **renomear as variáveis**, para que cada quantificador tenha uma variável diferente;
+4. **eliminar os quantificadores existenciais**, trocando cada variável existencial por uma constante nova ou por uma função nova, processo chamado de **skolemização**;
+5. **eliminar os quantificadores universais**: todas as variáveis que restam são universais, e o quantificador passa a ficar subentendido;
+6. **distribuir as disjunções sobre as conjunções**, chegando à FNC;
+7. **separar as cláusulas**, que formam um conjunto.
+
+O passo 4 merece um exemplo. A sentença $\exists X\, \mathit{mae}(X, joao)$, "joao tem mãe", afirma que esse objeto existe, sem dizer quem é. Na forma clausal, ele recebe um nome novo, que não aparece em nenhum outro lugar: $\mathit{mae}(m_1, joao)$. Quando a variável existencial está dentro do alcance de um quantificador universal, o objeto pode depender da variável universal. Em
+
+$$
+\forall Y\, \exists X\, \mathit{mae}(X, Y) \qquad \text{"todo mundo tem mãe"},
+$$
+
+cada $Y$ tem a sua própria mãe, e por isso $X$ é trocado por uma **função** de $Y$: $\mathit{mae}(m(Y), Y)$, em que $m(Y)$ representa "a mãe de $Y$". Os novos símbolos, como $m_1$ e $m$, são chamados de constantes e funções de **Skolem**.
+
+Vamos converter a sentença "todo aluno cursa alguma disciplina":
+
+$$
+\forall X\, \big(\mathit{aluno}(X) \rightarrow \exists Y\, (\mathit{disciplina}(Y) \land \mathit{cursa}(X, Y))\big)
+$$
+
+- **Passo 1.** Eliminando a implicação: $\forall X\, \big(\lnot \mathit{aluno}(X) \lor \exists Y\, (\mathit{disciplina}(Y) \land \mathit{cursa}(X, Y))\big)$.
+- **Passos 2 e 3.** As negações já estão junto das fórmulas atômicas, e as variáveis já são diferentes.
+- **Passo 4.** A disciplina $Y$ depende do aluno $X$, e é trocada por $d(X)$: $\forall X\, \big(\lnot \mathit{aluno}(X) \lor (\mathit{disciplina}(d(X)) \land \mathit{cursa}(X, d(X)))\big)$.
+- **Passo 5.** Retirando o quantificador universal: $\lnot \mathit{aluno}(X) \lor (\mathit{disciplina}(d(X)) \land \mathit{cursa}(X, d(X)))$.
+- **Passo 6.** Distribuindo: $(\lnot \mathit{aluno}(X) \lor \mathit{disciplina}(d(X))) \land (\lnot \mathit{aluno}(X) \lor \mathit{cursa}(X, d(X)))$.
+- **Passo 7.** O resultado são duas cláusulas:
+
+$$
+\lnot \mathit{aluno}(X) \lor \mathit{disciplina}(d(X))
+\qquad\qquad
+\lnot \mathit{aluno}(X) \lor \mathit{cursa}(X, d(X))
+$$
+
+Lidas em português: todo aluno $X$ cursa um objeto $d(X)$, e esse objeto é uma disciplina. A forma clausal não é equivalente à sentença original no sentido estrito, porque introduz símbolos novos. Mas ela preserva o que importa para as provas: o conjunto de cláusulas é contraditório exatamente quando a sentença original é.
+
+Tudo o que pode ser expresso na lógica de predicados pode, portanto, ser expresso na lógica de cláusulas.
+
+### A notação de Kowalski
+
+Robert Kowalski propôs uma notação abreviada para as cláusulas. Em uma cláusula, os literais positivos são separados dos negativos:
+
+$$
+A_1 \lor \cdots \lor A_m \lor \lnot B_1 \lor \cdots \lor \lnot B_n
+$$
+
+e a cláusula é escrita como
+
+$$
+A_1, \ldots, A_m \leftarrow B_1, \ldots, B_n
+$$
+
+Nessa notação, as disjunções, as conjunções e as negações desaparecem, e ficam só as vírgulas e a seta $\leftarrow$. Ela se justifica pelas equivalências do capítulo anterior:
+
+$$
+\begin{aligned}
+& A_1 \lor \cdots \lor A_m \lor \lnot B_1 \lor \cdots \lor \lnot B_n \\
+\equiv\; & (A_1 \lor \cdots \lor A_m) \lor \lnot (B_1 \land \cdots \land B_n) && \text{De Morgan} \\
+\equiv\; & (A_1 \lor \cdots \lor A_m) \leftarrow (B_1 \land \cdots \land B_n) && \text{implicação}
+\end{aligned}
+$$
+
+À esquerda da seta, a vírgula significa **ou**; à direita, significa **e**. Uma cláusula é a forma geral de um argumento:
+
+$$
+\underbrace{A_1, \ldots, A_m}_{\text{conclusões}} \;\underbrace{\leftarrow}_{\text{se}}\; \underbrace{B_1, \ldots, B_n}_{\text{condições}}
+$$
+
+e se lê "$A_1$ ou ... ou $A_m$ **se** $B_1$ e ... e $B_n$". As três cláusulas que restaram do exemplo da seção anterior, por exemplo, ficam:
+
+$$
+D \leftarrow A, C
+\qquad\qquad
+A, D \leftarrow B
+\qquad\qquad
+D \leftarrow B, C
+$$
+
+Um literal pode passar de um lado para o outro da seta, desde que seja negado. É a **regra de transposição de literais**:
+
+$$
+\begin{aligned}
+& (A \lor B) \leftarrow (C \land D) \\
+\equiv\; & A \leftarrow (\lnot B \land C \land D) \\
+\equiv\; & \text{F} \leftarrow (\lnot A \land \lnot B \land C \land D) \\
+\equiv\; & (A \lor B \lor \lnot C \lor \lnot D) \leftarrow \text{V}
+\end{aligned}
+$$
+
+Um exemplo concreto ajuda a ver que todas essas formas dizem a mesma coisa:
+
+| Cláusula | Leitura |
+|---|---|
+| $\lnot \mathit{chove} \leftarrow \mathit{faz\_sol}$ | se faz sol, não chove |
+| $\text{F} \leftarrow \mathit{chove}, \mathit{faz\_sol}$ | é falso que chova e faça sol ao mesmo tempo |
+| $\lnot \mathit{chove}, \lnot \mathit{faz\_sol} \leftarrow \text{V}$ | não chove ou não faz sol |
+| $\lnot \mathit{faz\_sol} \leftarrow \mathit{chove}$ | se chove, não faz sol |
+
+Quando um dos lados está vazio, as constantes V e F ficam subentendidas: uma conclusão vazia é falsa, e uma lista vazia de condições é verdadeira. Assim, $A \leftarrow$ significa $A \leftarrow \text{V}$, isto é, $A$ é verdadeiro; e $\leftarrow B$ significa $\text{F} \leftarrow B$, isto é, $B$ é falso. A cláusula em que os dois lados estão vazios, $\leftarrow$, significa $\text{F} \leftarrow \text{V}$: é uma cláusula que nunca é verdadeira, chamada de **cláusula vazia** ou **cláusula nula**. Ela representa uma contradição, e vai ter um papel central no @sec-resolucao.
 
 ## Cláusulas de Horn
 
-<!-- A escrever: Fatos, regras e objetivos; por que o Prolog se restringe a elas. -->
+Na notação de Kowalski, as cláusulas se classificam pelo número $m$ de conclusões e pelo número $n$ de condições:
+
+- se $m > 1$, a cláusula tem várias conclusões possíveis, ligadas por *ou*. São as **cláusulas indefinidas**: a cláusula diz que uma das conclusões vale, mas não diz qual;
+- se $m \leq 1$, a cláusula tem no máximo uma conclusão. São as **cláusulas de Horn**, assim chamadas em homenagem ao lógico Alfred Horn, que as estudou.
+
+As cláusulas de Horn se dividem em quatro tipos:
+
+| $m$ | $n$ | Forma | Nome | Em Prolog |
+|:-:|:-:|---|---|---|
+| 1 | $> 0$ | $A \leftarrow B_1, \ldots, B_n$ | regra | `a :- b1, ..., bn.` |
+| 1 | 0 | $A \leftarrow$ | fato | `a.` |
+| 0 | $> 0$ | $\leftarrow B_1, \ldots, B_n$ | consulta | `?- b1, ..., bn.` |
+| 0 | 0 | $\leftarrow$ | cláusula vazia | |
+
+As cláusulas com exatamente uma conclusão ($m = 1$), as regras e os fatos, são chamadas de **cláusulas definidas**. Um programa Prolog é um conjunto de cláusulas definidas, e uma consulta é uma cláusula sem conclusão, uma **negação pura**. É por isso que o modelo lógico do Prolog é chamado de **lógica de cláusulas definidas**.
+
+### Variáveis nas cláusulas
+
+Em uma cláusula, todas as variáveis são universais. Considere a regra que define o avô:
+
+$$
+\mathit{avo}(X, Z) \leftarrow \mathit{pai}(X, Y), \mathit{pai}(Y, Z)
+$$
+
+Ela é a fórmula $\forall X\, \forall Y\, \forall Z\, \big(\mathit{pai}(X, Y) \land \mathit{pai}(Y, Z) \rightarrow \mathit{avo}(X, Z)\big)$. Como $Y$ aparece só nas condições, essa fórmula é equivalente a
+
+$$
+\forall X\, \forall Z\, \big(\exists Y\, (\mathit{pai}(X, Y) \land \mathit{pai}(Y, Z)) \rightarrow \mathit{avo}(X, Z)\big):
+$$
+
+$X$ é avô de $Z$ se **existe** algum $Y$ que é filho de $X$ e pai de $Z$. Uma variável que aparece só no corpo de uma regra é lida como "existe".
+
+Numa consulta, as variáveis também são universais, mas a consulta é uma negação. A consulta $\leftarrow \mathit{mortal}(X)$ é a cláusula $\forall X\, \lnot \mathit{mortal}(X)$, ou seja, $\lnot \exists X\, \mathit{mortal}(X)$: "não existe ninguém mortal". Para responder, o Prolog tenta mostrar que essa afirmação contradiz o programa. Se conseguir, conclui que existe alguém mortal, e o valor de $X$ que ele encontrou no caminho é a resposta. Esse é o método da prova por refutação, apresentado no @sec-logica-proposicional e desenvolvido no @sec-resolucao.
+
+### Por que só cláusulas de Horn
+
+Restringir os programas às cláusulas de Horn tem uma grande vantagem: cada regra tem uma única conclusão, e por isso pode ser lida como um **procedimento**. A regra $A \leftarrow B_1, \ldots, B_n$ diz: *para provar $A$, prove $B_1$, depois $B_2$, ..., até $B_n$*. Essa leitura, proposta por Kowalski, é o que torna a resolução eficiente o bastante para servir de linguagem de programação. Com cláusulas indefinidas, a busca por uma prova teria muito mais alternativas a examinar a cada passo.
+
+O preço é que algumas sentenças não podem ser escritas diretamente em Prolog:
+
+- **conclusões disjuntivas**, como "toda pessoa é homem ou mulher", que é a cláusula indefinida $\mathit{homem}(X), \mathit{mulher}(X) \leftarrow \mathit{pessoa}(X)$. Uma regra Prolog não pode concluir "uma coisa ou outra" sem dizer qual;
+- **fatos negativos**, como "Sócrates não é imortal", $\lnot \mathit{imortal}(socrates)$. Em Prolog, o que não pode ser deduzido do programa é considerado falso, e basta não afirmar `imortal(socrates)`. Essa é a **hipótese do mundo fechado**, já mencionada no @sec-introducao.
+
+Por outro lado, algumas construções que não parecem cláusulas de Horn podem ser escritas facilmente. Uma disjunção **nas condições** vira duas regras: $A \leftarrow B \lor C$ equivale a $(A \leftarrow B) \land (A \leftarrow C)$. Uma conjunção **nas conclusões** também: $A \land B \leftarrow C$ equivale a $(A \leftarrow C) \land (B \leftarrow C)$. E uma negação nas condições pode ser escrita com o operador `\+`, a negação por falha do Prolog, que tem um significado um pouco diferente da negação da lógica, discutido no @sec-controle.
 
 ## Da lógica ao programa
 
-<!-- A escrever: A mesma cláusula escrita em lógica e em Prolog. -->
+Um programa lógico é um conjunto de cláusulas, e o **significado** de um programa é tudo o que pode ser deduzido desse conjunto. Para escrever as cláusulas em Prolog, usa-se a correspondência:
 
-## Exemplos interativos sugeridos {.unnumbered}
+| Lógica | Prolog |
+|---|---|
+| $A \leftarrow B_1, \ldots, B_n$ | `a :- b1, ..., bn.` |
+| $A \leftarrow$ | `a.` |
+| $\leftarrow B_1, \ldots, B_n$ | `?- b1, ..., bn.` |
+| $\land$ (nas condições) | `,` |
+| $\lor$ (nas condições) | `;` |
+| $\lnot$ (nas condições) | `\+` |
+| $\forall X$ | implícito: toda variável da cláusula |
+| constantes, predicados e funções | nomes que começam com letra minúscula |
+| variáveis | nomes que começam com letra maiúscula ou com `_` |
 
-<!-- Lado a lado: fórmula em lógica e cláusulas Prolog equivalentes, com consultas. -->
+Vamos acompanhar um exemplo completo. As sentenças abaixo descrevem uma família:
+
+1. joao é pai de jose e de ana.
+2. jose é pai de pedro.
+3. maria é mãe de jose e de ana.
+4. Toda mãe é do sexo feminino.
+5. Duas pessoas diferentes com o mesmo pai são irmãs.
+
+Em lógica de predicados, as sentenças 4 e 5 são:
+
+$$
+\begin{aligned}
+& \forall X\, \big(\exists Y\, \mathit{mae}(X, Y) \rightarrow \mathit{fem}(X)\big) \\
+& \forall X\, \forall Y\, \forall P\, \big(\mathit{pai}(P, X) \land \mathit{pai}(P, Y) \land X \neq Y \rightarrow \mathit{irmao}(X, Y)\big)
+\end{aligned}
+$$
+
+Na notação de Kowalski, o conjunto inteiro fica:
+
+$$
+\begin{array}{rcl}
+\mathit{pai}(joao, jose) & \leftarrow & \\
+\mathit{pai}(joao, ana) & \leftarrow & \\
+\mathit{pai}(jose, pedro) & \leftarrow & \\
+\mathit{mae}(maria, jose) & \leftarrow & \\
+\mathit{mae}(maria, ana) & \leftarrow & \\
+\mathit{fem}(X) & \leftarrow & \mathit{mae}(X, Y) \\
+\mathit{irmao}(X, Y) & \leftarrow & \mathit{pai}(P, X), \mathit{pai}(P, Y), X \neq Y
+\end{array}
+$$
+
+Na regra de `fem`, o quantificador existencial de $Y$ desapareceu, pelo motivo visto na seção anterior: uma variável que aparece só nas condições se lê como "existe". Em Prolog, as cláusulas são escritas quase da mesma forma:
+
+```{.prolog .executavel programa="familia3" consulta="irmao(X, Y)"}
+pai(joao, jose).
+pai(joao, ana).
+pai(jose, pedro).
+mae(maria, jose).
+mae(maria, ana).
+
+fem(X) :- mae(X, _).
+irmao(X, Y) :- pai(P, X), pai(P, Y), X \== Y.
+```
+
+Duas diferenças em relação à notação lógica:
+
+- em `fem(X) :- mae(X, _)`, o segundo argumento de `mae` foi escrito como `_`, a **variável anônima**. Ela é usada quando o valor da variável não interessa: a regra só precisa saber que $X$ é mãe de alguém, não de quem;
+- o símbolo $\neq$ foi escrito como `\==`, que testa se dois termos são diferentes. A comparação de termos é estudada no @sec-aritmetica.
+
+A consulta sugerida, $\leftarrow \mathit{irmao}(X, Y)$, pergunta quais pares de irmãos podem ser deduzidos do programa. Peça todas as respostas: `jose` e `ana` aparecem duas vezes, uma em cada ordem, porque a regra não diz nada sobre a ordem. Experimente também `fem(X)`, que responde `maria` duas vezes, uma para cada filho, e `fem(ana)`. Esta última responde `false`: ana pode muito bem ser do sexo feminino, mas isso não pode ser deduzido do programa, porque ela não é mãe de ninguém. É a hipótese do mundo fechado em ação.
+
+Como o Prolog encontra essas respostas a partir das cláusulas, aplicando a resolução e a unificação, é o assunto do próximo capítulo.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Usando os predicados $\mathit{aluno}(X)$, $\mathit{professor}(X)$, $\mathit{disciplina}(X)$, $\mathit{cursa}(X, Y)$ e $\mathit{ensina}(X, Y)$, escreva as sentenças em lógica de predicados.
+   (a) Toda disciplina é ensinada por algum professor.
+   (b) Algum aluno cursa todas as disciplinas.
+   (c) Nenhum professor cursa uma disciplina que ensina.
+   (d) Nem toda disciplina é cursada por algum aluno.
+2. Escreva a negação de cada sentença do exercício anterior, levando a negação para junto das fórmulas atômicas, e traduza o resultado para o português.
+3. Explique a diferença entre $\forall X\, \exists Y\, \mathit{ensina}(Y, X)$ e $\exists Y\, \forall X\, \mathit{ensina}(Y, X)$, em que $X$ é uma disciplina e $Y$ é um professor.
+4. Converta para a forma clausal, mostrando cada passo, e escreva o resultado na notação de Kowalski.
+   (a) $\forall X\, (\mathit{gato}(X) \lor \mathit{cachorro}(X) \rightarrow \mathit{animal}(X))$
+   (b) $\forall X\, \big(\mathit{animal}(X) \rightarrow \exists Y\, \mathit{dono}(Y, X)\big)$
+   (c) $\forall X\, \big(\mathit{par}(X) \leftrightarrow \lnot \mathit{impar}(X)\big)$
+5. Classifique as cláusulas abaixo (regra, fato, consulta, cláusula vazia ou cláusula indefinida) e escreva em Prolog as que forem cláusulas de Horn.
+   (a) $\mathit{gosta}(X, prolog) \leftarrow \mathit{aluno}(X), \mathit{estuda}(X)$
+   (b) $\mathit{aprovado}(X), \mathit{reprovado}(X) \leftarrow \mathit{matriculado}(X)$
+   (c) $\leftarrow \mathit{gosta}(ana, X)$
+   (d) $\mathit{capital}(\mathit{minas\_gerais}, \mathit{belo\_horizonte}) \leftarrow$
+6. A sentença "um número é par ou ímpar" pode ser escrita como cláusula de Horn? E a sentença "se um número é par, então ele não é ímpar"? Justifique usando a notação de Kowalski e a transposição de literais.
+7. No programa `familia3`, use o botão **Editar** para:
+   (a) escrever a regra `avo(X, Z)` e consultar os avós de pedro;
+   (b) acrescentar um fato que permita deduzir `fem(ana)` sem que ana seja mãe de alguém;
+   (c) modificar a regra `irmao/2` para que considere também os irmãos só por parte de mãe.
+8. Escreva em lógica de predicados, na notação de Kowalski e em Prolog: "Todo aluno que cursa uma disciplina e é aprovado nela recebe um certificado dessa disciplina". Crie alguns fatos e teste o programa.
