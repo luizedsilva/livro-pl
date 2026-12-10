@@ -10,7 +10,9 @@
  * - Renderizadores, como no SWISH: um programa com ":- use_rendering(chess)."
  *   mostra as respostas desenhadas. Há quatro: chess (lista de N inteiros),
  *   sudoku (lista de N listas, N = 4, 9 ou 16), table (lista de listas ou de
- *   termos) e graphviz (dot("...") ou digraph([...])/graph([...])). O Viz.js,
+ *   termos) e graphviz (digraph([...]), graph([...]) ou dot("..."), com os
+ *   mesmos termos aceitos pelo SWISH; neato(...), circo(...) etc. escolhem
+ *   outro programa de layout). O Viz.js,
  *   usado pelo graphviz, só é baixado quando algum grafo precisa ser desenhado.
  */
 (function () {
@@ -43,8 +45,12 @@ livro_load(M, File) :-
 
 livro_solve(M, Text, Bindings, Renders, Status) :-
     term_string(G, Text, [variable_names(Vs)]),
-    call_with_inference_limit(M:G, ${INFERENCE_LIMIT}, R),
-    flush_output, flush_output(user_error),
+    (   catch(call_with_inference_limit(M:G, ${INFERENCE_LIMIT}, R), E,
+              ( termina_linha, throw(E) ))
+    *-> termina_linha
+    ;   termina_linha, fail
+    ),
+    flush_output(user_error),
     (   R == inference_limit_exceeded
     ->  Status = limite, Bindings = [], Renders = []
     ;   Status = R,
@@ -58,6 +64,16 @@ livro_solve(M, Text, Bindings, Renders, Status) :-
                 Pairs),
         pairs_keys_values(Pairs, Bindings, Renders)
     ).
+
+% Termina a linha deixada em aberto por write/1, como faz o interpretador.
+% O swipl-wasm entrega a saída linha por linha: sem isso, o texto só
+% apareceria junto com a próxima saída.
+termina_linha :-
+    (   line_position(user_output, Col), Col > 0
+    ->  nl
+    ;   true
+    ),
+    flush_output.
 
 % Descrição JSON do desenho do valor, ou "" se nenhum renderizador se aplica.
 render_json(M, V, J) :-
@@ -97,17 +113,14 @@ render(table, Rows, Opts, J) :-
     ),
     format(string(J), '{"type":"table","header":~w,"rows":[~w]}', [HJ, A]).
 
-% ---- graphviz: dot(Texto), ou digraph(Lista)/graph(Lista), com ou sem nome
-render(graphviz, dot(D), _, J) :- !,
-    (string(D) ; atom(D)),
-    text_json(plain, D, DJ),
-    format(string(J), '{"type":"graphviz","dot":~w}', [DJ]).
+% ---- graphviz: como no SWISH. digraph(Declarações), graph(Declarações), com uma
+%      lista de opções opcional antes ([strict] ou [strict, Id]); dot(Texto) ou
+%      dot(Grafo); neato(...), circo(...) etc. escolhem outro programa de layout.
 render(graphviz, G, _, J) :-
-    graph_parts(G, Kind, Name, Stmts),
-    is_list(Stmts),
-    with_output_to(string(Dot), write_graph(Kind, Name, Stmts)),
+    graph_term(G, Engine, Dot),
+    text_json(plain, Engine, EJ),
     text_json(plain, Dot, DJ),
-    format(string(J), '{"type":"graphviz","dot":~w}', [DJ]).
+    format(string(J), '{"type":"graphviz","engine":~w,"dot":~w}', [EJ, DJ]).
 
 cell_json(X, null) :- var(X), !.
 cell_json(X, X).
@@ -154,45 +167,82 @@ json_escape(13, [92, 114]) :- !.
 json_escape(C, [32]) :- C < 32, !.
 json_escape(C, [C]).
 
-graph_parts(digraph(S), digraph, none, S).
-graph_parts(digraph(N, S), digraph, N, S).
-graph_parts(graph(S), graph, none, S).
-graph_parts(graph(N, S), graph, N, S).
+graph_term(T, Engine, Dot) :-
+    compound(T),
+    compound_name_arguments(T, Engine, [Data]),
+    memberchk(Engine, [dot, neato, fdp, sfdp, twopi, circo, osage, patchwork]), !,
+    (   atomic(Data)
+    ->  Dot = Data
+    ;   graph_dot(Data, Dot)
+    ).
+graph_term(T, dot, Dot) :-
+    graph_dot(T, Dot).
 
-write_graph(Kind, Name, Stmts) :-
+graph_dot(T, Dot) :-
+    graph_parts(T, Kind, Opts, Stmts),
+    is_list(Opts), is_list(Stmts),
+    with_output_to(string(Dot), write_graph(Kind, Opts, Stmts)).
+
+graph_parts(digraph(S), digraph, [], S).
+graph_parts(digraph(O, S), digraph, O, S).
+graph_parts(graph(S), graph, [], S).
+graph_parts(graph(O, S), graph, O, S).
+
+write_graph(Kind, Opts, Stmts) :-
+    ( memberchk(strict, Opts) -> write('strict ') ; true ),
     write(Kind), write(' '),
-    ( Name == none -> true ; dot_id(Name), write(' ') ),
+    ( Opts = [strict, Id] -> dot_id(Id), write(' ') ; true ),
     write('{'), nl,
     ( Kind == digraph -> Op = ' -> ' ; Op = ' -- ' ),
     forall(member(S, Stmts), dot_stmt(S, Op)),
     write('}'), nl.
 
 dot_stmt(Var, _) :- var(Var), !, fail.
-dot_stmt(subgraph(S), Op) :- !, dot_subgraph(none, S, Op).
-dot_stmt(subgraph(N, S), Op) :- !, dot_subgraph(N, S, Op).
-dot_stmt(edge(E, Attrs), Op) :- !, dot_edge(E, Op), dot_attrs(Attrs), write(';'), nl.
-dot_stmt(node(N, Attrs), _) :- !, dot_id(N), dot_attrs(Attrs), write(';'), nl.
-dot_stmt(node(N), _) :- !, dot_id(N), write(';'), nl.
-dot_stmt(K = V, _) :- !, write(K), write('='), dot_id(V), write(';'), nl.
-dot_stmt(E, Op) :- dot_edge(E, Op), write(';'), nl.
+dot_stmt(subgraph(S), Op) :- is_list(S), !, write('subgraph '), dot_block(S, Op).
+dot_stmt(subgraph(N, S), Op) :- is_list(S), !, write('subgraph '), dot_id(N), write(' '), dot_block(S, Op).
+dot_stmt(group(S), Op) :- is_list(S), !, dot_block(S, Op).
+dot_stmt(graph(A), _) :- is_list(A), !, write(graph), dot_attrs(A), dot_end.
+dot_stmt(node(A), _) :- is_list(A), !, write(node), dot_attrs(A), dot_end.
+dot_stmt(edge(A), _) :- is_list(A), !, write(edge), dot_attrs(A), dot_end.
+dot_stmt(edge(E, A), Op) :- !, dot_edge(E, Op), dot_attrs(A), dot_end.
+dot_stmt(node(N, A), _) :- !, dot_id(N), dot_attrs(A), dot_end.
+dot_stmt(K = V, _) :- !, write(K), write('='), dot_value(V), dot_end.
+dot_stmt(E, Op) :- edge_term(E), !, dot_edge(E, Op), dot_end.
+dot_stmt(Id, _) :- dot_id(Id), dot_end.
 
-dot_edge(A -> B, Op) :- !, dot_id(A), write(Op), dot_id(B).
-dot_edge(A - B, Op) :- dot_id(A), write(Op), dot_id(B).
-
-dot_subgraph(N, S, Op) :-
-    is_list(S),
-    write('subgraph '), ( N == none -> true ; dot_id(N), write(' ') ),
+dot_block(S, Op) :-
     write('{'), nl,
     forall(member(X, S), dot_stmt(X, Op)),
     write('}'), nl.
 
+dot_end :- write(';'), nl.
+
+edge_term(_ -> _).
+edge_term(_ - _).
+
+% Cadeias como a->b->c e a-b-c.
+dot_edge(A -> B, Op) :- !, dot_end_point(A, Op), write(Op), dot_end_point(B, Op).
+dot_edge(A - B, Op) :- dot_end_point(A, Op), write(Op), dot_end_point(B, Op).
+
+dot_end_point(X, Op) :- nonvar(X), edge_term(X), !, dot_edge(X, Op).
+dot_end_point(X, _) :- dot_id(X).
+
+dot_attrs([]) :- !.
 dot_attrs(Attrs) :-
     is_list(Attrs),
     write(' ['),
-    forall(nth1(I, Attrs, K = V),
-           ( ( I > 1 -> write(', ') ; true ), write(K), write('='), dot_id(V) )),
+    forall(nth1(I, Attrs, A),
+           ( ( I > 1 -> write(', ') ; true ), dot_attr(A) )),
     write(']').
 
+dot_attr(K = V) :- !, write(K), write('='), dot_value(V).
+dot_attr(T) :- compound(T), compound_name_arguments(T, K, [V]), !, write(K), write('='), dot_value(V).
+dot_attr(T) :- write(T).
+
+dot_value(V) :- number(V), !, write(V).
+dot_value(V) :- dot_id(V).
+
+dot_id(X) :- number(X), !, write(X).
 dot_id(X) :-
     format(string(S), "~w", [X]),
     string_codes(S, Cs),
@@ -332,7 +382,7 @@ dot_escape(C, [C]).
   function renderGraphviz(spec) {
     const box = el("div", { class: "pl-graph" }, el("span", { class: "pl-render-info" }, "Desenhando o grafo..."));
     viz()
-      .then(v => box.replaceChildren(v.renderSVGElement(spec.dot)))
+      .then(v => box.replaceChildren(v.renderSVGElement(spec.dot, { engine: spec.engine || "dot" })))
       .catch(err => box.replaceChildren(el("span", { class: "pl-render-info" },
         "Não foi possível desenhar o grafo: " + (err.message || err))));
     return box;
