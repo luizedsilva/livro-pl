@@ -8,26 +8,339 @@
 
 <!-- Base: slides "Programação Lógica" — Subseção "Objetos Prolog". -->
 
+Em Prolog, tudo é **termo**: os dados de um programa, as consultas e até as próprias cláusulas. Não há declarações de tipo, como em outras linguagens. O Prolog reconhece o tipo de cada objeto pela sua **forma**: um nome que começa com letra maiúscula é uma variável, um nome que começa com letra minúscula é um átomo, e assim por diante.
+
+Este capítulo apresenta os tipos de termos, mostra como os termos compostos, as **estruturas**, representam objetos com vários componentes e estuda a operação que o Prolog usa para trabalhar com eles: a **unificação**, cuja teoria foi apresentada no @sec-resolucao.
+
 ## Tipos de termos
 
-<!-- A escrever: Átomos, números, strings, variáveis e variável anônima. -->
+Os objetos do Prolog se classificam assim:
+
+```
+                     objetos
+                    /       \
+           objetos simples   estruturas
+              /       \
+       constantes    variáveis
+         /     \
+     átomos   números
+```
+
+### Átomos
+
+Os **átomos** são nomes de objetos e de relações. Podem ser escritos de três formas:
+
+1. sequências de letras, dígitos e o caractere `_`, começando com letra minúscula: `ana`, `nil`, `x25`, `x_25`, `belo_horizonte`;
+2. sequências de caracteres especiais, como `<--->`, `===>`, `+` e `\==`;
+3. qualquer sequência de caracteres entre aspas simples: `'Tom'`, `'América do Sul'`, `'2026'`.
+
+As aspas permitem escrever átomos com letras maiúsculas, espaços ou acentos. Elas não fazem parte do nome: `'tom'` e `tom` são o mesmo átomo, mas `'Tom'` é outro átomo, diferente de `tom`. E sem as aspas, `Tom` não é um átomo, e sim uma variável.
+
+### Números
+
+O Prolog tem números **inteiros**, como `0`, `-17` e `2026`, e números **reais**, escritos com ponto decimal, como `3.14`, `-0.5` e `1.0e10`. No SWI-Prolog, os inteiros não têm limite de tamanho: a consulta `X is 2 ** 100` calcula o número exato, com 31 dígitos. A aritmética é estudada no @sec-aritmetica.
+
+### Variáveis
+
+As **variáveis** são sequências de letras, dígitos e `_` que começam com letra maiúscula ou com `_`: `X`, `Resultado`, `Lista1`, `_x25`.
+
+Quando uma variável aparece uma única vez em uma cláusula, não é preciso inventar um nome para ela: basta usar a **variável anônima**, escrita com um único `_`. Por exemplo, a regra
+
+```prolog
+tem_filho(X) :- pai(X, Y).
+```
+
+pode ser escrita como
+
+```prolog
+tem_filho(X) :- pai(X, _).
+```
+
+A variável `Y` só servia para preencher o segundo argumento: a regra não precisa saber quem é o filho, só que ele existe. O SWI-Prolog até avisa, ao carregar o programa, quando uma variável com nome aparece uma única vez em uma cláusula (*singleton variables*), porque isso costuma ser um erro de digitação. Cada ocorrência de `_` é uma variável diferente: em `pai(_, _)`, os dois argumentos não precisam ser iguais.
+
+O **escopo** de uma variável é a cláusula em que ela aparece: toda variável Prolog é local à sua cláusula. O `X` de uma regra não tem nenhuma relação com o `X` de outra regra, nem com o `X` de uma consulta. Como vimos no @sec-resolucao, o Prolog renomeia as variáveis de uma cláusula cada vez que a usa.
+
+### Strings
+
+No SWI-Prolog, um texto entre aspas duplas, como `"Olá, mundo"`, é uma **string**, um tipo próprio para guardar textos. Em outros sistemas Prolog, e no padrão ISO, o mesmo texto representa uma lista de códigos de caracteres. Neste livro, os textos que só precisam ser escritos na tela aparecem como strings ou como átomos entre aspas simples, que funcionam da mesma forma com `write/1`.
+
+### Reconhecendo os tipos
+
+O Prolog tem predicados para testar o tipo de um termo: `var/1`, `nonvar/1`, `atom/1`, `number/1`, `integer/1`, `float/1`, `atomic/1` (átomo, número ou string), `string/1` e `compound/1` (estrutura). O predicado `tipo/2` abaixo usa alguns deles para classificar um termo:
+
+```{.prolog .executavel programa="tipos" consulta="tipo('América do Sul', T)"}
+tipo(T, variavel)    :- var(T).
+tipo(T, atomo)       :- atom(T).
+tipo(T, numero)      :- number(T).
+tipo(T, string)      :- string(T).
+tipo(T, lista_vazia) :- T == [].
+tipo(T, estrutura)   :- compound(T).
+```
+
+Antes de executar, tente prever a resposta de cada consulta: `tipo(tom, T)`, `tipo('Tom', T)`, `tipo(Tom, T)`, `tipo(2026, T)`, `tipo('2026', T)`, `tipo(-3.5, T)`, `tipo("tom", T)`, `tipo(data(10, dezembro, 2026), T)`, `tipo(_, T)`.
+
+A lista vazia, `[]`, aparece como um caso separado porque, no SWI-Prolog, ela é uma constante especial, que não é um átomo: `atom([])` é falso. Em outros sistemas Prolog, `[]` é um átomo comum.
 
 ## Estruturas
 
-<!-- A escrever: Functor, aridade e argumentos; representação em árvore (figuras dos slides). -->
+As **estruturas**, também chamadas de termos compostos ou objetos estruturados, são objetos que têm vários componentes. Uma data, por exemplo, tem três componentes: dia, mês e ano. Para juntar os componentes em um único objeto, escolhe-se um nome, chamado de **functor**. Para uma data, o functor natural é `data`:
+
+```prolog
+data(10, dezembro, 2026)
+```
+
+O functor é escrito antes dos parênteses, e os componentes, chamados de **argumentos**, ficam entre eles, separados por vírgulas. O número de argumentos é a **aridade** da estrutura. Os argumentos podem ser quaisquer termos, inclusive variáveis, como em `data(D, abril, 2026)`, que representa um dia qualquer de abril de 2026, e outras estruturas, como em
+
+```prolog
+pessoa(nome(ana, silva), data(15, marco, 2001))
+```
+
+A sintaxe de uma estrutura é a mesma de uma fórmula atômica, como `pai(joao, jose)`. A diferença está no papel: um fato ou uma consulta afirma ou pergunta algo, enquanto uma estrutura usada como argumento só representa um objeto. No fato `nasceu(ana, data(15, marco, 2001))`, `nasceu` é um predicado, e `data(15, marco, 2001)` é um objeto, que não é verdadeiro nem falso.
+
+Um functor é identificado pelo nome **e** pela aridade, escritos como `nome/aridade`. Assim, `data/3` e `data/2` são functores diferentes, e `data(10, dezembro, 2026)` e `data(dezembro, 2026)` nunca são considerados iguais, embora tenham o mesmo nome.
+
+### Estruturas são árvores
+
+Todo termo Prolog pode ser visto como uma **árvore**: o functor é a raiz, e os argumentos são as subárvores, da esquerda para a direita. Os átomos, os números e as variáveis são as folhas. O predicado `desenha/2` abaixo transforma um termo qualquer na árvore correspondente, que a versão online do livro desenha com o renderizador `graphviz`:
+
+```{.prolog .executavel programa="termos" consulta="desenha(pessoa(nome(ana, silva), data(15, marco, 2001)), G)"}
+:- use_rendering(graphviz).
+
+% desenha(T, G): G é o desenho da árvore do termo T
+desenha(T, digraph([ordering=out, node([shape=plaintext]) | Ds])) :-
+    itens(T, 1, _, Ds).
+
+% itens(T, N0, N, Ds): Ds declara os nós e as arestas da árvore
+% de T, numerando os nós a partir de N0; N é o próximo número livre
+itens(T, N0, N, [node(N0, [label=R])]) :-       % folha
+    \+ compound(T),
+    format(atom(R), "~w", [T]),
+    N is N0 + 1.
+itens(T, N0, N, [node(N0, [label=F]) | Ds]) :-  % estrutura
+    compound(T),
+    T =.. [F | Args],
+    N1 is N0 + 1,
+    filhos(Args, N0, N1, N, Ds).
+
+filhos([], _, N, N, []).
+filhos([A | As], Pai, N0, N, [Pai -> N0 | Ds]) :-
+    itens(A, N0, N1, DA),
+    filhos(As, Pai, N1, N, DB),
+    append(DA, DB, Ds).
+```
+
+Por enquanto, não se preocupe com os detalhes de `desenha/2`: o importante é usá-lo para ver a forma dos termos. O predicado `=..`, usado nele, é apresentado mais adiante neste capítulo, e `format/2`, no @sec-procedural. Cada nó do desenho recebe um número, porque o mesmo rótulo pode aparecer em vários lugares da árvore, como o `ponto` dos exemplos da @sec-objetos. As variáveis aparecem com os nomes internos que o Prolog lhes dá, como `_123`.
+
+Experimente desenhar outros termos, como `desenha(data(D, abril, 2026), G)` e `desenha(f(g(a), h(b, c), d), G)`.
+
+### Operadores
+
+Algumas estruturas podem ser escritas com **operadores**, como na matemática. A expressão `1 + 2 * 3` é, para o Prolog, a estrutura `+(1, *(2, 3))`: o functor `+`, de aridade 2, aplicado a `1` e a `*(2, 3)`. As duas formas são o mesmo termo, e o predicado `write_canonical/1` mostra a forma sem operadores:
+
+```prolog
+?- write_canonical(1 + 2 * 3).
++(1,*(2,3))
+```
+
+Desenhe `1 + 2 * 3` e `(1 + 2) * 3` com `desenha/2` e compare as árvores. Como `1 + 2 * 3` é só uma estrutura, ele não é calculado: a consulta `X = 1 + 2 * 3` responde `X = 1+2*3`, e não `X = 7`. Para calcular, usa-se o predicado `is/2`, apresentado no @sec-aritmetica.
+
+Cada operador tem uma **precedência**, um número entre 1 e 1200, e um **tipo**, que diz se ele é prefixo, infixo ou posfixo e como se associa. O operador de menor precedência liga os operandos com mais força: `*` tem precedência 400 e `+` tem 500, e por isso `1 + 2 * 3` é `1 + (2 * 3)`. Os tipos são escritos com a letra `f` no lugar do operador e as letras `x` e `y` no lugar dos operandos:
+
+| Tipo | Forma | Exemplo |
+|---|---|---|
+| `xfx` | infixo, não associativo | `=`, `is`, `:-` |
+| `xfy` | infixo, associativo à direita | `,` e `;`: `a, b, c` é `a, (b, c)` |
+| `yfx` | infixo, associativo à esquerda | `+`, `-`, `*`, `/`: `10 - 4 - 3` é `(10 - 4) - 3` |
+| `fy` | prefixo | `-` (menos unário), `\+` |
+
+A associatividade pode ser verificada com uma unificação:
+
+```prolog
+?- X = 10 - 4 - 3, X = A - B.
+X = 10-4-3,
+A = 10-4,
+B = 3.
+```
+
+O programa pode definir os seus próprios operadores com a diretiva `op/3`, que recebe a precedência, o tipo e o nome. No @sec-logica-proposicional, por exemplo, o programa `logica` define
+
+```prolog
+:- op(200, fy,  nao).
+:- op(400, xfy, e).
+:- op(500, xfy, ou).
+```
+
+para escrever fórmulas como `nao P e Q ou R`. Os operadores mudam só a forma de **escrever** os termos: `nao P e Q ou R` é a estrutura `ou(e(nao(P), Q), R)`. Até as cláusulas de um programa são termos: `a :- b, c` é a estrutura `:-(a, ','(b, c))`.
+
+### Examinando estruturas
+
+Três predicados permitem examinar e construir estruturas sem conhecer o seu functor de antemão:
+
+- `functor(T, Nome, Aridade)`: `T` é uma estrutura com o functor `Nome/Aridade`;
+- `arg(N, T, A)`: `A` é o `N`-ésimo argumento da estrutura `T`;
+- `T =.. L` (lê-se "univ"): `L` é a lista formada pelo nome do functor de `T`, seguido dos seus argumentos.
+
+```prolog
+?- functor(data(10, dezembro, 2026), Nome, Aridade).
+Nome = data,
+Aridade = 3.
+
+?- arg(2, data(10, dezembro, 2026), A).
+A = dezembro.
+
+?- data(10, dezembro, 2026) =.. L.
+L = [data, 10, dezembro, 2026].
+
+?- T =.. [ponto, 1, 2].
+T = ponto(1, 2).
+```
+
+Os dois últimos exemplos mostram que `=..` funciona nos dois sentidos: desmonta uma estrutura em uma lista ou monta uma estrutura a partir de uma lista. É esse predicado que `desenha/2` usa para separar o functor dos argumentos. Essas consultas podem ser feitas em qualquer bloco executável, como o do programa `termos`.
 
 ## Unificação em Prolog
 
-<!-- A escrever: Os operadores `=`, `\=`, `==` e `\==`; exemplos de sucesso e falha. -->
+A **unificação** é a operação mais importante do Prolog. Ela é usada sempre que uma consulta é comparada com a cabeça de uma cláusula e também pode ser chamada diretamente, com o operador `=`. Dois termos **unificam** quando são idênticos ou quando as suas variáveis podem receber valores que os tornem idênticos. As regras são as do algoritmo do @sec-resolucao:
 
-## Representando objetos
+1. duas constantes unificam se forem a mesma constante;
+2. uma variável sem valor unifica com qualquer termo, e passa a ter esse termo como valor;
+3. duas estruturas unificam se tiverem o mesmo functor, com o mesmo nome e a mesma aridade, e se os seus argumentos correspondentes unificarem, da esquerda para a direita.
 
-<!-- A escrever: Pontos, segmentos e figuras geométricas como estruturas. -->
+Veja alguns exemplos:
 
-## Exemplos interativos sugeridos {.unnumbered}
+| Unificação | Resultado |
+|---|---|
+| `data(D, M, 2026) = data(10, dezembro, A)` | `D = 10`, `M = dezembro`, `A = 2026` |
+| `ponto(X, Y) = ponto(1, 2)` | `X = 1`, `Y = 2` |
+| `seg(P1, P2) = seg(ponto(1, 1), ponto(2, 3))` | `P1 = ponto(1, 1)`, `P2 = ponto(2, 3)` |
+| `f(X, X) = f(a, Y)` | `X = a`, `Y = a` |
+| `f(X, X) = f(a, b)` | falha: `X` não pode ser `a` e `b` |
+| `data(D, M) = data(10, dezembro, 2026)` | falha: as aridades são diferentes |
+| `tom = 'Tom'` | falha: são átomos diferentes |
+| `1 + 2 = 3` | falha: `+(1, 2)` é uma estrutura, e `3` é um número |
+| `1 + 2 = X + Y` | `X = 1`, `Y = 2` |
 
-<!-- Blocos com consultas `=`/`==` para o leitor prever o resultado antes de executar. -->
+Antes de executar cada linha da tabela, tente prever o resultado. Depois, confira no bloco abaixo:
+
+```{.prolog .executavel consulta="data(D, M, 2026) = data(10, dezembro, A)"}
+% Este bloco não tem programa. Faça as consultas no campo abaixo.
+```
+
+Na quarta linha, a variável `X` aparece duas vezes. Ao unificar o primeiro argumento, `X` recebe o valor `a`. Ao unificar o segundo, `X` já vale `a`, e o que se compara é `a` com `Y`, que recebe o valor `a`.
+
+### Variáveis não mudam de valor
+
+Em Prolog, uma variável não é uma posição de memória cujo conteúdo pode ser alterado, como nas linguagens imperativas. Ela representa um objeto desconhecido, e a unificação descobre qual é esse objeto. Uma vez que a variável recebeu um valor, ela **não muda mais**, a não ser que o Prolog volte atrás (*backtracking*) e desfaça a unificação. Por isso, a consulta
+
+```prolog
+?- X = 1, X = 2.
+false.
+```
+
+falha: depois de `X = 1`, a segunda unificação compara `1` com `2`. Do ponto de vista lógico, isso faz todo o sentido: não existe um `X` que seja igual a 1 e a 2 ao mesmo tempo. Em Prolog, não existe nada parecido com a atribuição `x = x + 1` das linguagens imperativas. Quando é preciso um novo valor, usa-se uma nova variável, como em `X1 is X + 1`.
+
+### Os operadores de comparação de termos
+
+Quatro operadores são usados para comparar termos, e é importante não confundi-los:
+
+| Operador | Significado |
+|---|---|
+| `T1 = T2` | `T1` e `T2` **unificam**; as variáveis podem receber valores |
+| `T1 \= T2` | `T1` e `T2` **não unificam** |
+| `T1 == T2` | `T1` e `T2` são **idênticos**, sem dar valor a nenhuma variável |
+| `T1 \== T2` | `T1` e `T2` **não são idênticos** |
+
+A diferença entre `=` e `==` aparece quando há variáveis sem valor:
+
+| Consulta | Resposta | Por quê |
+|---|---|---|
+| `X = a` | `X = a` | `X` recebe o valor `a` |
+| `X == a` | `false` | `X` ainda não tem valor e não é idêntico a `a` |
+| `X == X` | `true` | uma variável é idêntica a ela mesma |
+| `X == Y` | `false` | duas variáveis diferentes sem valor não são idênticas |
+| `X = Y, X == Y` | `true` | depois da unificação, `X` e `Y` são a mesma variável |
+| `a \= b` | `true` | dois átomos diferentes não unificam |
+| `X \= a` | `false` | `X` **pode** unificar com `a`, então "não unificam" é falso |
+| `X \== a` | `true` | `X`, sem valor, não é idêntico a `a` |
+
+A linha de `X \= a` costuma surpreender. O operador `\=` não pergunta se `X` é diferente de `a`: pergunta se é **impossível** unificar os dois termos. Como `X` ainda não tem valor, a unificação é possível, e `\=` falha. É por isso que a regra `irmao/2` do @sec-logica-predicados usa `\==` para exigir que `X` e `Y` sejam pessoas diferentes: quando a comparação é feita, as duas variáveis já têm valor, e `\==` compara os valores sem alterá-los.
+
+### Casamento de padrões
+
+A unificação serve, ao mesmo tempo, para **construir** e para **desmontar** estruturas. Na consulta `S = seg(ponto(1, 1), ponto(2, 3))`, ela constrói uma estrutura e a guarda em `S`. Na consulta `S = seg(P1, P2)`, feita depois, ela separa os dois pontos do segmento. Escrever um termo com variáveis para extrair as partes de outro é chamado de **casamento de padrões** (*pattern matching*), e é a forma mais comum de acessar os componentes de uma estrutura em Prolog.
+
+O casamento de padrões acontece também na cabeça das cláusulas. Um fato como
+
+```prolog
+aniversario(ana, data(15, marco, 2001)).
+```
+
+pode ser consultado com um padrão que deixa livres as partes que não interessam: `aniversario(Quem, data(_, marco, _))` encontra as pessoas que fazem aniversário em março.
+
+## Representando objetos {#sec-objetos}
+
+As estruturas permitem representar objetos do problema de forma natural. Vamos definir algumas figuras geométricas simples no plano cartesiano:
+
+- um **ponto** é definido por duas coordenadas: `ponto(X, Y)`;
+- um **segmento** é definido por dois pontos: `seg(P1, P2)`;
+- um **triângulo** é definido por três pontos: `triang(P1, P2, P3)`.
+
+Com esses functores, o segmento que liga os pontos (1, 1) e (2, 3) e um triângulo ficam:
+
+```prolog
+P1 = ponto(1, 1)
+P2 = ponto(2, 3)
+S = seg(P1, P2) = seg(ponto(1, 1), ponto(2, 3))
+T = triang(ponto(4, 2), ponto(6, 4), ponto(7, 1))
+```
+
+Como toda estrutura, cada um desses objetos é uma árvore. Use `desenha/2`, no bloco do programa `termos`, para ver as árvores de `seg(ponto(1, 1), ponto(2, 3))` e de `triang(ponto(4, 2), ponto(6, 4), ponto(7, 1))`. Ou, aproveitando que os blocos do mesmo programa se acumulam:
+
+```{.prolog .executavel programa="termos" consulta="figura(segmento, S), desenha(S, G)"}
+figura(ponto, ponto(1, 1)).
+figura(segmento, seg(ponto(1, 1), ponto(2, 3))).
+figura(triangulo, triang(ponto(4, 2), ponto(6, 4), ponto(7, 1))).
+```
+
+### Relações entre objetos
+
+Com essa representação, muitas relações podem ser definidas só com a unificação, sem nenhum cálculo. Um segmento é **vertical** quando os dois pontos têm a mesma coordenada x, e **horizontal** quando têm a mesma coordenada y:
+
+```{.prolog .executavel programa="termos" consulta="vertical(seg(ponto(1, 1), ponto(1, 5)))"}
+vertical(seg(ponto(X, _), ponto(X, _))).
+horizontal(seg(ponto(_, Y), ponto(_, Y))).
+```
+
+Cada relação é um único fato. O fato `vertical` diz que é vertical todo segmento cujos dois pontos têm o mesmo `X`, quaisquer que sejam as outras coordenadas. Repare como as variáveis repetidas expressam a igualdade das coordenadas, e as variáveis anônimas, as coordenadas que não importam.
+
+Esses fatos respondem a perguntas variadas:
+
+| Consulta | Pergunta | Resposta |
+|---|---|---|
+| `vertical(seg(ponto(1, 1), ponto(1, 5)))` | esse segmento é vertical? | `true` |
+| `vertical(seg(ponto(1, 1), ponto(2, Y)))` | existe `Y` que torna esse segmento vertical? | `false` |
+| `horizontal(seg(ponto(1, 1), ponto(2, Y)))` | qual `Y` torna o segmento horizontal? | `Y = 1` |
+| `vertical(seg(ponto(2, 3), P))` | que pontos formam um segmento vertical com (2, 3)? | `P = ponto(2, _)` |
+| `vertical(S), horizontal(S)` | existe segmento vertical e horizontal? | um segmento de um ponto só |
+
+A resposta `P = ponto(2, _)` significa "qualquer ponto com x igual a 2": a coordenada y fica sem valor. E a resposta à última consulta é `S = seg(ponto(X, Y), ponto(X, Y))`, um segmento cujos dois pontos coincidem, que é, de fato, ao mesmo tempo vertical e horizontal. O Prolog chegou a essas respostas apenas unificando estruturas.
+
+A mesma ideia vale para objetos de qualquer tipo. Uma pessoa pode ser representada por `pessoa(Nome, Nascimento)`, um livro por `livro(Titulo, autor(Nome, Sobrenome), Ano)`, uma jogada de xadrez por `jogada(peca, de(Coluna, Linha), para(Coluna, Linha))`. Escolher bem as estruturas é uma das decisões mais importantes ao escrever um programa Prolog: com uma boa representação, muitas perguntas são respondidas pela unificação, e o programa fica curto e claro.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Classifique cada termo como átomo, número, variável, string ou estrutura e confira com o predicado `tipo/2`: `'Maria'`, `Maria`, `maria`, `_maria`, `"maria"`, `-12`, `'12'`, `pai(X, maria)`, `+` e `1 + 2`.
+2. Quais das unificações abaixo têm sucesso? Para as que têm, dê os valores das variáveis. Responda antes e depois confira com `=`.
+   (a) `ponto(A, B) = ponto(1, 2)`
+   (b) `ponto(A, B) = ponto(X, Y, Z)`
+   (c) `mais(2, 2) = 4`
+   (d) `+(2, D) = +(E, 2)`
+   (e) `triang(ponto(-1, 0), P2, P3) = triang(P1, ponto(1, 0), ponto(0, Y))`
+   (f) `f(X, a, X) = f(b, Y, Y)`
+3. Explique a diferença entre as respostas das consultas `X = Y`, `X == Y`, `X \= Y` e `X \== Y`, em que `X` e `Y` são variáveis sem valor.
+4. Desenhe à mão as árvores dos termos `a * (b + c)`, `a * b + c` e `- (a - b - c)`, e confira com `desenha/2`.
+5. Usando a representação de pontos, segmentos e triângulos deste capítulo:
+   (a) escreva o predicado `vertice(P, T)`, verdadeiro quando o ponto `P` é um dos vértices do triângulo `T`;
+   (b) escreva o predicado `retangulo(R)` para um retângulo representado por quatro pontos, `retang(P1, P2, P3, P4)`, com os lados paralelos aos eixos, usando só a unificação;
+   (c) que perguntas podem ser feitas a `retangulo/1`? Teste algumas.
+6. Proponha estruturas para representar: um horário (hora e minuto), uma aula (disciplina, sala, dia da semana e horário de início e de fim) e uma turma (disciplina, professor e lista de alunos). Escreva alguns fatos de aulas e uma consulta, usando casamento de padrões, que encontre as aulas de uma sala em um dia.
+7. Defina operadores para que fatos como `joao gosta_de prolog` e `ana gosta_de logica` sejam aceitos pelo Prolog. Que precedência e tipo você escolheu? Use `write_canonical/1` para ver a forma sem operadores.
