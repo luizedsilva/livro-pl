@@ -7,26 +7,429 @@
 
 <!-- Base: slides "Programação Lógica" — Subseção "Busca Competitiva": Grundy, Xadrez, Árvore E-OU, Min-Max, Jogo da Velha, Poda Alfa/Beta. -->
 
+Nos problemas dos capítulos anteriores, um único agente escolhia todas as ações. Em um jogo, há um **adversário**, que também escolhe as suas ações, e com o objetivo oposto. Não basta encontrar um caminho até um estado em que se vence: o adversário não vai colaborar. É preciso encontrar uma **estratégia**, que diga o que fazer em resposta a cada lance do adversário. Esse tipo de busca é chamado de **busca competitiva**.
+
+Este capítulo trata dos jogos mais simples de analisar, com as seguintes características:
+
+- há dois jogadores, que jogam alternadamente, com objetivos opostos: se um ganha, o outro perde, e pode haver empate;
+- os dois jogadores conhecem toda a situação do jogo e tudo o que o adversário pode fazer;
+- não há sorte envolvida.
+
+O xadrez, as damas e o jogo da velha são jogos desse tipo. Os jogos de cartas, em que não se conhecem as cartas do adversário, e os jogos de dados, em que há sorte, estão excluídos.
+
+Os objetos do jogo são chamados de **peças**; a situação do jogo, de **posição**; e a modificação da posição por um jogador, de **lance**. Todos os blocos do capítulo formam o programa `jogos`.
+
 ## Jogos como busca
 
-<!-- A escrever: Árvore completa (Grundy) e incompleta (xadrez); árvores E-OU. -->
+Um jogo também é um espaço de estados: as posições são os estados, e os lances são as ações. A partir da posição inicial, os lances possíveis formam uma árvore, a **árvore do jogo**, em que os níveis se alternam entre os lances de um jogador e os do outro. As folhas são as posições finais, em que o jogo termina com vitória de um dos jogadores ou empate.
+
+### O jogo de Grundy
+
+O jogo de Grundy começa com uma pilha de moedas. Em cada lance, o jogador escolhe uma das pilhas e a divide em duas pilhas de tamanhos **diferentes**. Uma pilha de 6 moedas pode ser dividida em 5 e 1 ou em 4 e 2, mas não em 3 e 3. Pilhas de 1 ou 2 moedas não podem mais ser divididas. Perde o jogador que, na sua vez, não puder fazer nenhum lance.
+
+A posição pode ser representada pela lista dos tamanhos das pilhas, em ordem crescente. Manter a lista ordenada faz com que posições que diferem só na ordem das pilhas, como `[1, 6]` e `[6, 1]`, tenham uma única representação:
+
+```{.prolog .executavel programa="jogos" consulta="divide([7], P)"}
+:- discontiguous vez/2, lance/2, avalia/2, arvore/2.
+
+% divide(Pilhas, Novas): um lance do jogo de Grundy divide uma das
+% Pilhas em duas pilhas de tamanhos diferentes
+divide(Pilhas, Novas) :-
+    select(N, Pilhas, Resto),
+    Max is (N - 1) // 2,
+    between(1, Max, A),
+    B is N - A,
+    msort([A, B | Resto], Novas).
+```
+
+Para uma pilha de `N` moedas, a pilha menor da divisão pode ter de 1 até `(N - 1) // 2` moedas, o que garante que as duas pilhas sejam diferentes. O `select/3`, do @sec-listas, escolhe a pilha a ser dividida, e o `msort/2`, do @sec-ordenacao, ordena o resultado sem eliminar os tamanhos repetidos. A diretiva `discontiguous` será explicada mais adiante.
+
+A partir de uma pilha de 7 moedas, há três lances possíveis: `[1, 6]`, `[2, 5]` e `[3, 4]`. A árvore completa do jogo é pequena, e o jogo pode ser analisado até o fim.
+
+### Posições vencedoras e árvores E-OU
+
+Uma posição é **vencedora** se o jogador que tem a vez pode garantir a vitória, qualquer que seja o jogo do adversário. Isso acontece quando existe **algum** lance que leva a uma posição perdedora para o adversário. E uma posição é **perdedora** quando **todos** os lances levam a posições vencedoras para o adversário, incluindo o caso em que não há lance nenhum.
+
+Essa definição dá à árvore do jogo uma estrutura de **árvore E-OU**: nas posições em que é a nossa vez, basta que **um** dos lances funcione (um nó OU); nas posições em que é a vez do adversário, **todas** as respostas dele precisam ser consideradas (um nó E). Em Prolog, a definição cabe em uma única cláusula:
+
+```{.prolog .executavel programa="jogos" consulta="ganha([7])"}
+% ganha(P): o jogador que tem a vez na posição P pode garantir a vitória
+ganha(P) :-
+    divide(P, P1),
+    \+ ganha(P1).
+```
+
+O jogador ganha se existe um lance para uma posição `P1` em que o adversário **não** ganha. A negação por falha, do @sec-controle, faz exatamente o papel do nó E: `\+ ganha(P1)` só tem sucesso se **todas** as tentativas de provar `ganha(P1)` falharem, isto é, se nenhum lance do adversário a partir de `P1` for bom para ele. E, quando não há lance nenhum, `divide/2` falha, e `ganha/1` também: quem não pode jogar perde.
+
+A consulta `ganha([7])` falha: com uma pilha de 7 moedas, o primeiro jogador perde, se o segundo jogar bem. Os lances vencedores de uma posição são os que levam a posições perdedoras para o adversário. Experimente:
+
+- `divide([7], P), \+ ganha(P)`: não há lance vencedor a partir de `[7]`;
+- `divide([8], P), \+ ganha(P)`: com 8 moedas, o primeiro jogador ganha se dividir a pilha em 1 e 7, deixando o adversário na posição perdedora de 7 moedas;
+- `findall(N, (between(1, 13, N), \+ ganha([N])), L)`: as pilhas iniciais de até 13 moedas em que o primeiro jogador perde são as de 1, 2, 4, 7 e 10.
+
+Como o programa examina a árvore inteira a cada consulta, e a árvore cresce rapidamente com o número de moedas, pilhas maiores que essas demoram muito.
+
+O desenho abaixo mostra todas as posições que podem ser alcançadas a partir de uma pilha inicial. As posições perdedoras para quem tem a vez aparecem em cinza. A estratégia vencedora, quando existe, é sempre levar o adversário a uma posição cinza:
+
+```{.prolog .executavel programa="jogos" consulta="grundy([7], G)"}
+:- use_rendering(graphviz).
+
+% grundy(P0, G): G é o desenho das posições alcançáveis a partir de P0
+grundy(P0, digraph([node([shape=box]) | Ds])) :-
+    alcancaveis([P0], Ps),
+    findall(node(P, Atr), ( member(P, Ps), cor(P, Atr) ), Nos),
+    findall(P -> P1, ( member(P, Ps), divide(P, P1) ), Arestas),
+    append(Nos, Arestas, Ds).
+
+cor(P, [style=filled, fillcolor=lightgray]) :- \+ ganha(P), !.
+cor(_, []).
+
+alcancaveis(Ps0, Ps) :-
+    findall(P1, ( member(P, Ps0), divide(P, P1) ), L),
+    sort(L, Novas),
+    ord_union(Ps0, Novas, Ps1),
+    (   Ps1 == Ps0
+    ->  Ps = Ps0
+    ;   alcancaveis(Ps1, Ps)
+    ).
+```
+
+O predicado `alcancaveis/2` é o mesmo do @sec-busca, sem o argumento do problema. No desenho de `grundy([7], G)`, as três posições a que o primeiro jogador pode chegar são brancas, isto é, vencedoras para o segundo jogador. Compare com `grundy([8], G)`.
+
+### Árvores incompletas
+
+No jogo de Grundy, e no jogo da velha, a árvore do jogo é pequena o suficiente para ser examinada inteira. No xadrez, isso é impossível. Uma posição de xadrez tem, em média, cerca de 35 lances possíveis, e uma partida dura cerca de 80 lances, somando os dois jogadores. A árvore completa teria cerca de $35^{80} \approx 10^{123}$ posições, um número muito maior que o de átomos do universo.
+
+Por isso, os programas que jogam xadrez examinam uma árvore **incompleta**: eles exploram a árvore só até uma certa profundidade e, nas posições em que param, **estimam** quem está em vantagem com uma **função de avaliação**, como as heurísticas do @sec-heuristica. É o que faz o algoritmo minimax.
 
 ## Minimax
 
-<!-- A escrever: Rotina e árvore min-max. -->
+No minimax, os dois jogadores são chamados de **MAX** e **MIN**. Uma função de avaliação estática dá a cada posição um número, que é tanto maior quanto melhor a posição for para MAX: as posições favoráveis a MAX têm valores positivos, e as favoráveis a MIN, valores negativos. MAX procura os lances que levam a valores altos, e MIN, os que levam a valores baixos.
+
+O processo é o seguinte:
+
+- expandir a árvore do jogo até uma certa profundidade;
+- aplicar a função de avaliação às folhas;
+- levar os valores para cima, até os filhos da raiz: o valor de um nó em que é a vez de MAX é o **maior** valor entre os seus filhos, e o valor de um nó em que é a vez de MIN é o **menor**;
+- escolher o lance que leva ao filho de melhor valor.
+
+Na árvore abaixo, a raiz é um nó MAX, desenhado como um círculo, e os nós MIN são desenhados como quadrados. Os números das folhas são os valores da função de avaliação, e os dos outros nós foram calculados pelo minimax:
+
+```
+                                 (1)
+              +-------------------+-------------------+
+             [-1]                [0]                 [1]
+         +----+----+          +---+---+          +----+----+
+        (-1)     (-1)        (0)     (1)        (1)       (2)
+        +--+     +--+       +--+      |          |       +--+--+
+       -1  -2   -1  -1     -3   0     1          1      -1  2  1
+```
+
+O nó MIN do meio vale 0, o menor entre 0 e 1; a raiz vale 1, o maior entre -1, 0 e 1. MAX deve escolher o lance da direita: com ele, garante uma posição de valor pelo menos 1, qualquer que seja a resposta de MIN. Repare que o lance do meio leva a um nó com uma folha de valor 1, mas MIN responderia com o outro lance, de valor 0.
+
+### O minimax em Prolog
+
+Para que o mesmo programa jogue jogos diferentes, cada jogo é descrito por três predicados:
+
+- `lance(Pos, Pos1)`: há um lance que leva da posição `Pos` à posição `Pos1`. Quando o jogo termina, não há lances;
+- `vez(Pos, J)`: na posição `Pos`, é a vez do jogador `J`, que é `max` ou `min`;
+- `avalia(Pos, V)`: `V` é o valor da posição `Pos` pela função de avaliação.
+
+O primeiro "jogo" é uma árvore dada explicitamente, como a do exemplo. Uma árvore é uma lista de subárvores, e uma folha é um número. A posição `arv(J, T)` diz que se está no nó `T` e que é a vez do jogador `J`:
+
+```{.prolog .executavel programa="jogos" consulta="arvore(1, T), minimax(arv(max, T), 10, Melhor, V)"}
+% o "jogo" de uma árvore explícita
+vez(arv(J, _), J).
+lance(arv(J, L), arv(J1, T)) :-
+    is_list(L),
+    member(T, L),
+    outro(J, J1).
+avalia(arv(_, V), V) :-
+    number(V).
+
+outro(max, min).
+outro(min, max).
+
+arvore(1, [[[-1, -2], [-1, -1]], [[-3, 0], [1]], [[1], [-1, 2, 1]]]).
+
+% minimax(Pos, Prof, Melhor, Val): Val é o valor minimax da posição Pos,
+% examinando a árvore até a profundidade Prof; Melhor é o melhor lance
+minimax(Pos, Prof, Melhor, Val) :-
+    Prof > 0,
+    findall(P, lance(Pos, P), Ps),
+    Ps \== [], !,
+    Prof1 is Prof - 1,
+    vez(Pos, J),
+    findall(V-P, ( member(P, Ps), minimax(P, Prof1, _, V) ), [VP | VPs]),
+    foldl(compara(J), VPs, VP, Val-Melhor).
+minimax(Pos, _, _, Val) :-
+    folha(Pos, Val).
+
+% compara(J, V-P, V0-P0, M): M é o melhor par, para o jogador J
+compara(max, V-P, V0-P0, M) :- ( V > V0 -> M = V-P ; M = V0-P0 ).
+compara(min, V-P, V0-P0, M) :- ( V < V0 -> M = V-P ; M = V0-P0 ).
+
+% folha(Pos, V): avalia a posição Pos e conta as posições avaliadas
+folha(Pos, V) :-
+    flag(folhas, N, N + 1),
+    avalia(Pos, V).
+```
+
+A primeira cláusula de `minimax/4` trata dos nós internos. Se a profundidade ainda não se esgotou e há lances, ela calcula o valor de cada filho, com uma profundidade a menos, e escolhe o melhor par `Valor-Posição` com `foldl/4`, como no @sec-heuristica. Para MAX, o melhor par é o de maior valor; para MIN, o de menor. Em caso de empate, fica o primeiro. A segunda cláusula trata das folhas: quando a profundidade chega a 0 ou não há lances, a posição é avaliada pela função de avaliação.
+
+O predicado `folha/2` chama `avalia/2`, mas também conta quantas posições foram avaliadas, usando `flag/3`, do SWI-Prolog. O `flag(folhas, N, N + 1)` obtém o valor atual do contador `folhas` e o substitui pelo valor seguinte. A contagem será usada na seção sobre a poda alfa-beta.
+
+A consulta sugerida dá o valor 1 e o melhor lance: o da subárvore da direita. Como a árvore tem só três níveis, a profundidade 10 é suficiente para chegar a todas as folhas.
+
+O predicado `desenha/2` desenha uma árvore com o valor minimax de cada nó, com círculos para os nós MAX e quadrados para os nós MIN, como no @sec-termos:
+
+```{.prolog .executavel programa="jogos" consulta="arvore(1, T), desenha(T, G)"}
+% desenha(T, G): G é o desenho da árvore T, com os valores minimax
+desenha(T, digraph([ordering=out | Ds])) :-
+    itens(T, max, 1, _, Ds).
+
+itens(T, J, N0, N, [node(N0, [label=V, shape=S]) | Ds]) :-
+    minimax(arv(J, T), 100, _, V),
+    forma(J, S),
+    N1 is N0 + 1,
+    (   is_list(T)
+    ->  outro(J, J1),
+        filhos(T, J1, N0, N1, N, Ds)
+    ;   N = N1, Ds = []
+    ).
+
+filhos([], _, _, N, N, []).
+filhos([T | Ts], J, Pai, N0, N, [Pai -> N0 | Ds]) :-
+    itens(T, J, N0, N1, D1),
+    filhos(Ts, J, Pai, N1, N, D2),
+    append(D1, D2, Ds).
+
+forma(max, circle).
+forma(min, box).
+```
+
+Experimente desenhar outras árvores, como `desenha([[3, 12, 8], [2, 4, 6], [14, 5, 2]], G)`.
 
 ## Jogo da velha
 
-<!-- A escrever: Representação do tabuleiro e avaliação. -->
+O jogo da velha é jogado em um tabuleiro de 3 × 3 casas. Os jogadores marcam casas vazias alternadamente, um com `x` e o outro com `o`, e vence quem completar primeiro uma linha, uma coluna ou uma diagonal com a sua marca. Se o tabuleiro ficar cheio sem que ninguém tenha vencido, há empate. Aqui, `x` começa e é o jogador MAX.
+
+O tabuleiro é uma lista de nove elementos, linha por linha, com `x`, `o` ou `v`, para as casas vazias. As casas são numeradas de 1 a 9, e as oito linhas que dão a vitória são listas de três números de casas. A posição é `velha(J, T)`, em que `J` é o jogador que tem a vez e `T`, o tabuleiro:
+
+```{.prolog .executavel programa="jogos" consulta="inicio(P), lance(P, P1)"}
+vez(velha(x, _), max).
+vez(velha(o, _), min).
+
+adversario(x, o).
+adversario(o, x).
+
+% as linhas, colunas e diagonais do tabuleiro
+linha([1, 2, 3]).  linha([4, 5, 6]).  linha([7, 8, 9]).
+linha([1, 4, 7]).  linha([2, 5, 8]).  linha([3, 6, 9]).
+linha([1, 5, 9]).  linha([3, 5, 7]).
+
+% ganhou(T, J): o jogador J completou uma linha no tabuleiro T
+ganhou(T, J) :-
+    linha([A, B, C]),
+    nth1(A, T, J), J \== v,
+    nth1(B, T, J),
+    nth1(C, T, J).
+
+% fim(T): o jogo terminou
+fim(T) :- ganhou(T, _), !.
+fim(T) :- \+ memberchk(v, T).
+
+lance(velha(J, T), velha(J1, T1)) :-
+    \+ fim(T),
+    nth1(I, T, v, Resto),        % uma casa I vazia
+    nth1(I, T1, J, Resto),       % T1 é T com a marca J na casa I
+    adversario(J, J1).
+
+inicio(velha(x, [v, v, v, v, v, v, v, v, v])).
+```
+
+O lance usa o predicado `nth1/4`, do SWI-Prolog, nos dois sentidos. A chamada `nth1(I, T, v, Resto)` escolhe uma posição `I` de `T` que contém `v` e devolve em `Resto` a lista sem esse elemento. A chamada `nth1(I, T1, J, Resto)` faz o contrário: monta `T1` inserindo `J` na posição `I` de `Resto`. O resultado é o tabuleiro com a casa `I` marcada, sem precisar percorrer a lista explicitamente. A consulta sugerida mostra os nove lances possíveis no início do jogo.
+
+### A função de avaliação
+
+Uma função de avaliação simples para o jogo da velha conta as linhas **abertas** para cada jogador, isto é, as linhas em que o adversário ainda não marcou nenhuma casa, e que portanto o jogador ainda pode completar. O valor de uma posição é o número de linhas abertas para `x` menos o número de linhas abertas para `o`. Uma posição em que `x` já venceu vale 100 e uma em que `o` venceu vale -100. A esses valores é somado, ou subtraído, o número de casas vazias, para que uma vitória mais rápida valha mais que uma vitória mais demorada:
+
+```{.prolog .executavel programa="jogos" consulta="avalia(velha(o, [v, v, v, v, x, v, v, v, v]), V)"}
+avalia(velha(_, T), V) :-
+    (   ganhou(T, x) -> vazias(T, N), V is 100 + N
+    ;   ganhou(T, o) -> vazias(T, N), V is -100 - N
+    ;   abertas(T, x, NX),
+        abertas(T, o, NO),
+        V is NX - NO
+    ).
+
+vazias(T, N) :-
+    aggregate_all(count, member(v, T), N).
+
+% abertas(T, J, N): N linhas ainda podem ser completadas por J
+abertas(T, J, N) :-
+    adversario(J, K),
+    aggregate_all(count,
+                  ( linha(L), \+ ( member(I, L), nth1(I, T, K) ) ),
+                  N).
+```
+
+Com um `x` no centro, as oito linhas estão abertas para `x`, mas só as quatro que não passam pelo centro estão abertas para `o`, e a posição vale $8 - 4 = 4$. Com um `x` em um canto, valeria $8 - 5 = 3$, e em uma borda, $8 - 6 = 2$. Para mostrar o tabuleiro, o predicado `mostra/1` escreve as marcas e, nas casas vazias, os seus números:
+
+```{.prolog .executavel programa="jogos" consulta="inicio(P), minimax(P, 2, M, V), mostra(M)"}
+% mostra(Pos): escreve o tabuleiro da posição Pos
+mostra(velha(_, T)) :-
+    forall(nth1(K, [[1, 2, 3], [4, 5, 6], [7, 8, 9]], L),
+           ( ( K > 1 -> writeln("---+---+---") ; true ),
+             maplist(casa(T), L, Cs),
+             format(" ~w | ~w | ~w~n", Cs) )),
+    nl.
+
+casa(T, I, C) :-
+    nth1(I, T, X),
+    ( X == v -> C = I ; C = X ).
+```
+
+Com profundidade 2, o minimax examina cada lance de `x` e cada resposta de `o`, e escolhe marcar o centro. O valor 1 significa que, depois da melhor resposta de `o`, `x` terá uma linha aberta a mais que `o`. Experimente com as profundidades 3 e 4. Com profundidade 9, o minimax examinaria a árvore inteira, mas ela tem mais de 500 mil posições finais, e a consulta ultrapassa o limite de inferências dos blocos deste livro. A poda alfa-beta, a seguir, torna essa busca possível.
 
 ## Poda alfa-beta
 
-<!-- A escrever: Poda alfa e poda beta. -->
+O minimax examina todas as posições até a profundidade dada, mas muitas delas não podem influenciar o resultado. Considere a árvore:
 
-## Exemplos interativos sugeridos {.unnumbered}
+```
+                         a (MAX) = 5
+           +------------------+------------------+
+      b (MIN) = 5       c (MIN) <= 3       d (MIN) <= 4
+       +-----+            +-----+            +-----+
+       6     5            3    [7]           4    [8]
+```
 
-<!-- Jogo de Grundy completo e escolha de jogada no jogo da velha. -->
+Depois de examinar `b`, MAX sabe que pode garantir o valor 5. Ao examinar `c`, a primeira folha vale 3, e portanto `c`, que é um nó MIN, vale **no máximo** 3. Não importa quanto vale a outra folha de `c`: MAX nunca escolherá `c`, porque já tem 5 garantido com `b`. A folha entre colchetes não precisa ser examinada, e o mesmo acontece em `d`. Esse corte é a **poda alfa**.
+
+A situação simétrica, em um nó MAX abaixo de um nó MIN, é a **poda beta**:
+
+```
+                 a (MIN) = 5
+           +-----------+-----------+
+      b (MAX) = 5            c (MAX) >= 7
+       +-----+                 +-----+
+       3     5                 7    [2]
+```
+
+MIN já pode garantir 5 com `b`. Em `c`, a primeira folha vale 7, e `c`, que é um nó MAX, vale **pelo menos** 7. MIN nunca escolherá `c`, e a última folha é podada.
+
+O algoritmo **alfa-beta** faz essas podas mantendo dois limites durante a busca:
+
+- **alfa**: o valor que MAX já tem garantido em algum ponto do caminho até o nó atual. Começa com $-\infty$;
+- **beta**: o valor que MIN já tem garantido. Começa com $+\infty$.
+
+Em um nó MAX, cada filho examinado pode aumentar alfa; em um nó MIN, pode diminuir beta. Quando alfa fica maior ou igual a beta, os filhos restantes do nó são podados: o jogador do nó acima nunca permitiria que o jogo chegasse até ali. O valor calculado para a raiz é o mesmo do minimax, e o lance escolhido também, mas com muito menos trabalho.
+
+```{.prolog .executavel programa="jogos" consulta="arvore(2, T), conta(alfabeta(arv(max, T), 10, -inf, inf, M, V), N)"}
+% alfabeta(Pos, Prof, Alfa, Beta, Melhor, Val): como minimax/4,
+% com os limites Alfa e Beta
+alfabeta(Pos, Prof, Alfa, Beta, Melhor, Val) :-
+    Prof > 0,
+    findall(P, lance(Pos, P), Ps),
+    Ps \== [], !,
+    Prof1 is Prof - 1,
+    vez(Pos, J),
+    pior(J, V0),
+    percorre(J, Ps, Prof1, Alfa, Beta, nenhum, V0, Melhor, Val).
+alfabeta(Pos, _, _, _, _, Val) :-
+    folha(Pos, Val).
+
+pior(max, -inf).
+pior(min, inf).
+
+% percorre(J, Ps, Prof, Alfa, Beta, M0, V0, M, V): examina os filhos Ps
+% de um nó do jogador J; M0-V0 é o melhor lance encontrado até agora
+percorre(_, [], _, _, _, M, V, M, V).
+percorre(J, [P | Ps], Prof, Alfa, Beta, M0, V0, M, V) :-
+    alfabeta(P, Prof, Alfa, Beta, _, VP),
+    compara(J, VP-P, V0-M0, V1-M1),
+    limites(J, V1, Alfa, Beta, Alfa1, Beta1),
+    (   Alfa1 >= Beta1
+    ->  M = M1, V = V1                   % poda: os outros filhos são ignorados
+    ;   percorre(J, Ps, Prof, Alfa1, Beta1, M1, V1, M, V)
+    ).
+
+% limites(J, V, Alfa, Beta, Alfa1, Beta1): atualiza os limites
+limites(max, V, Alfa, Beta, Alfa1, Beta) :- Alfa1 is max(Alfa, V).
+limites(min, V, Alfa, Beta, Alfa, Beta1) :- Beta1 is min(Beta, V).
+
+% conta(G, N): executa G e conta as posições avaliadas
+conta(G, N) :-
+    flag(folhas, _, 0),
+    call(G),
+    flag(folhas, N, N).
+
+arvore(2, [[6, 5], [3, 7], [4, 8]]).
+arvore(3, [[3, 5], [7, 2]]).
+```
+
+O predicado `percorre/9` examina os filhos de um nó, um de cada vez, guardando o melhor lance e o seu valor, que começa com o pior valor possível para o jogador: $-\infty$ para MAX e $+\infty$ para MIN. O SWI-Prolog representa esses valores com os números especiais `inf` e `-inf`. Depois de cada filho, `limites/6` atualiza alfa ou beta, e, se alfa ficar maior ou igual a beta, `percorre/9` termina sem examinar os outros filhos. O predicado `conta/2` zera o contador de `folha/2`, executa o objetivo e devolve o número de posições avaliadas.
+
+A consulta sugerida é a da primeira árvore desta seção: o valor é 5, e só 4 das 6 folhas foram avaliadas. Para a árvore da poda beta, a raiz é um nó MIN: `arvore(3, T), conta(alfabeta(arv(min, T), 10, -inf, inf, M, V), N)` avalia 3 das 4 folhas. Na árvore do minimax, `arvore(1, T)`, são 9 das 11.
+
+No jogo da velha, a diferença é bem maior. A tabela mostra o número de posições avaliadas pelos dois algoritmos, para o tabuleiro vazio e para o tabuleiro depois que `x` marcou o canto 1:
+
+| Posição | Profundidade | `minimax/4` | `alfabeta/6` |
+|---------|:------------:|:-----------:|:------------:|
+| tabuleiro vazio | 2 | 72 | 26 |
+| tabuleiro vazio | 4 | 3.024 | 323 |
+| `x` no canto 1 | 9 (até o fim) | 27.732 | 1.113 |
+
+Por exemplo, `conta(alfabeta(velha(o, [x, v, v, v, v, v, v, v, v]), 9, -inf, inf, M, V), N)` mostra a melhor resposta de `o` ao canto, o centro, e o valor 0, de empate. A mesma consulta com `minimax(velha(o, [x, v, v, v, v, v, v, v, v]), 9, M, V)` faz o mesmo trabalho com quase 9 milhões de inferências, perto do limite dos blocos. Com `alfabeta/6`, o valor do tabuleiro vazio também pode ser calculado: é 0, e o jogo termina empatado se os dois jogarem bem. A eficiência da poda depende da ordem em que os lances são examinados: quanto antes os melhores lances forem examinados, mais cedo os limites ficam apertados, e mais posições são podadas.
+
+### Jogando contra o computador
+
+Com a poda alfa-beta, o computador pode examinar a árvore inteira do jogo da velha a cada lance, e jogar perfeitamente. O predicado `jogar/1` recebe a lista das casas em que você quer jogar, com `x`, e o computador responde a cada lance com `o`:
+
+```{.prolog .executavel programa="jogos" consulta="jogar([5, 9, 4, 3])"}
+% jogar(Casas): você joga com x nas Casas; o computador joga com o
+jogar(Casas) :-
+    inicio(P),
+    mostra(P),
+    jogar(Casas, P).
+
+jogar(_, velha(_, T)) :-
+    fim(T), !,
+    resultado(T).
+jogar(Casas, velha(o, T)) :- !,
+    alfabeta(velha(o, T), 9, -inf, inf, P1, _),
+    writeln("Computador:"),
+    mostra(P1),
+    jogar(Casas, P1).
+jogar([C | Cs], velha(x, T)) :-
+    nth1(C, T, v), !,
+    nth1(C, T, v, Resto),
+    nth1(C, T1, x, Resto),
+    format("Você (casa ~w):~n", [C]),
+    mostra(velha(o, T1)),
+    jogar(Cs, velha(o, T1)).
+jogar([C | _], _) :- !,
+    format("A casa ~w não está livre.~n", [C]).
+jogar([], _) :-
+    writeln("Faltam lances.").
+
+resultado(T) :-
+    (   ganhou(T, x) -> writeln("Você venceu!")
+    ;   ganhou(T, o) -> writeln("O computador venceu!")
+    ;   writeln("Empate.")
+    ).
+```
+
+Como os lances do computador dependem dos seus, a lista precisa ser escrita aos poucos: comece com uma casa só, veja a resposta do computador, acrescente a próxima casa à lista e execute de novo. Na consulta sugerida, depois do centro e do canto 9, o computador ocupa o canto 3 e ameaça completar a primeira linha; o lance na casa 4 não bloqueia a ameaça, e o computador vence. Tente vencer o computador: é impossível. O melhor que se consegue é o empate, como em `jogar([5, 9, 2, 4, 7])`.
 
 ## Exercícios
 
-<!-- Exercícios do capítulo (aproveitar as listas da pasta Exercícios). -->
+1. Aplique à mão o minimax e a poda alfa-beta à árvore `[[3, 12, 8], [2, 4, 6], [14, 5, 2]]`, com a raiz MAX. Quais folhas são podadas? Confira com `conta/2`.
+2. Escreva `lance_vencedor(P, P1)` para o jogo de Grundy, que dá os lances que levam a posições perdedoras para o adversário. Depois, escreva um predicado que jogue uma partida completa de Grundy entre dois jogadores que usam `lance_vencedor/2` quando possível, e um lance qualquer quando não há lance vencedor.
+3. O SWI-Prolog pode guardar as respostas já calculadas de um predicado, para não recalculá-las, com a diretiva `:- table ganha/1.`, escrita antes da definição de `ganha/1`. Acrescente a diretiva e encontre as pilhas iniciais de até 30 moedas em que o primeiro jogador perde. Compare o número de inferências com e sem a diretiva.
+4. No jogo dos palitos, há 21 palitos sobre a mesa, e cada jogador, na sua vez, retira 1, 2 ou 3 palitos. Perde quem retirar o último palito. Escreva `ganha/1` para esse jogo e descubra quantos palitos o primeiro jogador deve retirar para garantir a vitória. Qual é a regra geral?
+5. Descreva o jogo de Grundy com os predicados `lance/2`, `vez/2` e `avalia/2`, usando uma posição `grundy(J, Pilhas)` e uma função de avaliação que vale 1 se MAX venceu, -1 se MIN venceu e 0 nos outros casos. Verifique que `minimax/4` concorda com `ganha/1`.
+6. Modifique `jogar/1` para que o computador comece o jogo, jogando com `x`.
+7. Acrescente a `jogar/1` um argumento com a profundidade da busca do computador. Encontre uma sequência de lances que vença o computador quando ele examina só 1 ou 2 níveis da árvore.
+8. A ordem dos lances influencia a poda. Modifique o `lance/2` do jogo da velha para que as casas sejam tentadas na ordem 5, 1, 3, 7, 9, 2, 4, 6, 8, primeiro o centro, depois os cantos e por último as bordas. Compare o número de posições avaliadas por `alfabeta/6` com a tabela do capítulo.
+9. Como o valor de uma posição para MIN é o oposto do valor para MAX, o minimax pode ser escrito com um único caso, chamado de **negamax**: o valor de um nó é o máximo, entre os filhos, do valor do filho com o sinal trocado. Escreva `negamax/4` e verifique que ele dá os mesmos valores que `minimax/4`, depois de ajustar o sinal da função de avaliação.
