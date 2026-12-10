@@ -23,6 +23,9 @@ syntax-highlighting: github
 book:
   title: "Programação Lógica com Prolog"
   subtitle: "Uma abordagem interativa"
+  site-url: https://luizedsilva.github.io/livro-pl/
+  repo-url: https://github.com/luizedsilva/livro-pl
+  repo-actions: [source, issue]
   author: "Luiz Eduardo da Silva"
   date: today
   chapters:
