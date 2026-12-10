@@ -2,7 +2,51 @@
 
 ## Instalação
 
-<!-- A escrever: SWI-Prolog no Linux, Windows e macOS. -->
+O SWI-Prolog é livre e tem versões para Linux, Windows e macOS. A página oficial de download é <https://www.swi-prolog.org/Download.html>. Lá há duas séries: a **estável** (*stable*), recomendada para este livro, e a de **desenvolvimento** (*devel*), que traz recursos novos antes, mas pode ter mais mudanças. Qualquer versão estável recente executa todos os exemplos do livro.
+
+### Linux
+
+Na maioria das distribuições, o SWI-Prolog está no gerenciador de pacotes:
+
+```bash
+sudo apt install swi-prolog      # Debian, Ubuntu e derivadas
+sudo dnf install pl              # Fedora
+sudo pacman -S swi-prolog        # Arch Linux e derivadas
+```
+
+Os repositórios de algumas distribuições trazem versões antigas. No Ubuntu e derivadas, é possível obter a versão estável mais recente pelo repositório (PPA) mantido pelos desenvolvedores do SWI-Prolog:
+
+```bash
+sudo add-apt-repository ppa:swi-prolog/stable
+sudo apt update
+sudo apt install swi-prolog
+```
+
+### Windows
+
+Na página de download, baixe o instalador de 64 bits da versão estável e execute-o. Durante a instalação, aceite a opção de adicionar o SWI-Prolog ao `PATH` do sistema, para poder chamar o comando `swipl` no terminal.
+
+Depois de instalado, o SWI-Prolog aparece no menu Iniciar. O instalador também associa os arquivos com extensão `.pl` ao SWI-Prolog: um clique duplo em um desses arquivos abre o interpretador com o programa já carregado.
+
+### macOS
+
+A forma mais simples é usar o [Homebrew](https://brew.sh):
+
+```bash
+brew install swi-prolog
+```
+
+Outra opção é baixar o pacote `.dmg` na página oficial e arrastar o aplicativo SWI-Prolog para a pasta Aplicativos.
+
+### Verificando a instalação
+
+Abra um terminal e digite:
+
+```bash
+swipl --version
+```
+
+O comando deve mostrar a versão instalada. Para entrar no interpretador, digite apenas `swipl`. Aparece uma mensagem de boas-vindas e o prompt `?-`, que indica que o Prolog está pronto para receber consultas. Para sair, digite `halt.` (com o ponto final). O uso do interpretador é descrito na próxima seção.
 
 ## O interpretador
 
