@@ -6,14 +6,17 @@ Este livro apresenta a **programação lógica** e a linguagem **Prolog** de for
 
 Os materiais reunidos aqui foram desenvolvidos e utilizados pelo autor ao longo de vários anos na disciplina de **Programação Lógica**, a partir das apresentações usadas em aula, que foram reorganizadas e ampliadas para o formato de livro.
 
-## Como usar os exemplos interativos {.unnumbered}
+## Como usar os exemplos {.unnumbered}
 
-A maior parte dos programas do livro pode ser executada diretamente nesta página, sem instalar nada. Os exemplos usam o **SWI-Prolog** compilado para WebAssembly, que roda no próprio navegador. É o mesmo Prolog usado no [SWISH](https://swish.swi-prolog.org) e no interpretador instalado no computador.
+Os programas do livro foram escritos e testados no **SWI-Prolog**, uma implementação de Prolog livre e muito usada. Sempre que faz sentido, o programa vem acompanhado de uma consulta sugerida para você testar, como neste exemplo:
 
 ```{.prolog .executavel consulta="saudacao(X)"}
 saudacao(ola).
 saudacao(mundo).
 ```
+
+::: {.content-visible when-format="html:js"}
+Nesta versão online, a maior parte dos programas pode ser executada diretamente na página, sem instalar nada. Os exemplos usam o SWI-Prolog compilado para WebAssembly, que roda no próprio navegador. É o mesmo Prolog usado no [SWISH](https://swish.swi-prolog.org) e no interpretador instalado no computador.
 
 Em cada bloco executável:
 
@@ -23,6 +26,13 @@ Em cada bloco executável:
 - use **SWISH ↗** para abrir o programa no SWISH, em outra aba.
 
 Na primeira execução, o navegador baixa o SWI-Prolog (cerca de 6 MB), que depois fica guardado em cache. Programas que entram em laço infinito são interrompidos automaticamente.
+:::
+
+::: {.content-hidden when-format="html:js"}
+Para executar um exemplo, copie o programa para um arquivo com extensão `.pl`, carregue-o no SWI-Prolog e digite a consulta indicada após o prompt `?-`. Também é possível colar o programa no [SWISH](https://swish.swi-prolog.org), a versão do SWI-Prolog que roda no navegador. A instalação e o uso do interpretador são descritos no @sec-ambiente.
+
+Este livro também está disponível online, em <https://luizedsilva.github.io/livro-pl/>. Lá, os exemplos podem ser executados e modificados diretamente na página, sem instalar nada.
+:::
 
 O livro foi produzido com o [Quarto](https://quarto.org/docs/books). A elaboração e a revisão do material contaram também com o auxílio de ferramentas de Inteligência Artificial; todo o conteúdo foi revisado e validado pelo autor.
 

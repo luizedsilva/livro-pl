@@ -15,7 +15,7 @@
 --   consulta  consulta sugerida, mostrada já preenchida (sem "?-" e sem ".")
 --
 -- HTML: o bloco ganha editor, campo de consulta e área de resultados.
--- PDF/EPUB/DOCX: o bloco é impresso normalmente, seguido da consulta sugerida.
+-- PDF/EPUB/DOCX (formatos sem JavaScript): o bloco é impresso normalmente, seguido da consulta sugerida.
 -- =========================================================
 
 local ENGINE_DEFAULT = "https://cdn.jsdelivr.net/npm/swipl-wasm@8.3.1/dist/swipl/swipl-bundle.js"
@@ -58,7 +58,7 @@ local function code_block(el)
   local consulta = el.attributes["consulta"] or ""
   local clean = pandoc.CodeBlock(el.text, pandoc.Attr("", remove_class(el.classes, "executavel"), {}))
 
-  if quarto.doc.is_format("html") then
+  if quarto.doc.is_format("html:js") then
     add_dependency()
     local attrs = {}
     if programa ~= "" then attrs["programa"] = programa end
