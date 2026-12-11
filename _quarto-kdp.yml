@@ -6,6 +6,9 @@
 project:
   output-dir: _kdp/impresso
 
+book:
+  output-file: programacao-logica-com-prolog   # nome sem acentos para o KDP
+
 format:
   pdf:
     # Tamanho padrão do KDP: 6,69" x 9,61" (17 x 24,41 cm), sem sangria.

@@ -50,6 +50,23 @@
 }
 
 % ------------------------------------------------------------
+% Páginas deixadas em branco antes de uma página ímpar (verso da
+% folha de rosto, fim de capítulo): sem cabeçalho nem número
+% ------------------------------------------------------------
+
+\makeatletter
+\renewcommand{\cleardoublepage}{%
+  \clearpage
+  \if@twoside
+    \ifodd\c@page\else
+      \hbox{}\thispagestyle{empty}\newpage
+      \if@twocolumn\hbox{}\newpage\fi
+    \fi
+  \fi
+}
+\makeatother
+
+% ------------------------------------------------------------
 % Estilo das páginas de abertura de capítulo
 % ------------------------------------------------------------
 

@@ -335,14 +335,14 @@ Fórmulas equivalentes podem substituir umas às outras, como expressões iguais
 | Nome | Equivalência |
 |---|---|
 | dupla negação | $\lnot\lnot p \equiv p$ |
-| comutatividade | $p \land q \equiv q \land p$ <br> $p \lor q \equiv q \lor p$ |
-| associatividade | $(p \land q) \land r \equiv p \land (q \land r)$ <br> $(p \lor q) \lor r \equiv p \lor (q \lor r)$ |
-| idempotência | $p \land p \equiv p$ <br> $p \lor p \equiv p$ |
-| distributividade | $p \land (q \lor r) \equiv (p \land q) \lor (p \land r)$ <br> $p \lor (q \land r) \equiv (p \lor q) \land (p \lor r)$ |
-| De Morgan | $\lnot(p \land q) \equiv \lnot p \lor \lnot q$ <br> $\lnot(p \lor q) \equiv \lnot p \land \lnot q$ |
-| absorção | $p \land (p \lor q) \equiv p$ <br> $p \lor (p \land q) \equiv p$ |
-| identidade | $p \land \text{V} \equiv p$ <br> $p \lor \text{F} \equiv p$ |
-| dominação | $p \land \text{F} \equiv \text{F}$ <br> $p \lor \text{V} \equiv \text{V}$ |
+| comutatividade | $p \land q \equiv q \land p$ <br /> $p \lor q \equiv q \lor p$ |
+| associatividade | $(p \land q) \land r \equiv p \land (q \land r)$ <br /> $(p \lor q) \lor r \equiv p \lor (q \lor r)$ |
+| idempotência | $p \land p \equiv p$ <br /> $p \lor p \equiv p$ |
+| distributividade | $p \land (q \lor r) \equiv (p \land q) \lor (p \land r)$ <br /> $p \lor (q \land r) \equiv (p \lor q) \land (p \lor r)$ |
+| De Morgan | $\lnot(p \land q) \equiv \lnot p \lor \lnot q$ <br /> $\lnot(p \lor q) \equiv \lnot p \land \lnot q$ |
+| absorção | $p \land (p \lor q) \equiv p$ <br /> $p \lor (p \land q) \equiv p$ |
+| identidade | $p \land \text{V} \equiv p$ <br /> $p \lor \text{F} \equiv p$ |
+| dominação | $p \land \text{F} \equiv \text{F}$ <br /> $p \lor \text{V} \equiv \text{V}$ |
 | implicação | $p \rightarrow q \equiv \lnot p \lor q$ |
 | contrapositiva | $p \rightarrow q \equiv \lnot q \rightarrow \lnot p$ |
 | bicondicional | $p \leftrightarrow q \equiv (p \rightarrow q) \land (q \rightarrow p)$ |
