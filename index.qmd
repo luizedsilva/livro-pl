@@ -39,5 +39,5 @@ O livro foi produzido com o [Quarto](https://quarto.org/docs/books). A elaboraç
 ::: {.license}
 ![](/cc-by-nc-sa.png)
 
-Este trabalho está licenciado sob a Licença Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0). É permitido copiar, distribuir e adaptar o material, desde que seja atribuído o devido crédito ao autor, que o uso não tenha fins comerciais e que as obras derivadas sejam distribuídas sob a mesma licença. A venda deste livro, impresso ou digital, não é permitida.
+Este trabalho está licenciado sob a Licença Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0). É permitido copiar, distribuir e adaptar o material, desde que seja atribuído o devido crédito ao autor, que o uso não tenha fins comerciais e que as obras derivadas sejam distribuídas sob a mesma licença. A venda deste livro por terceiros, impressa ou digital, não é permitida sem autorização do autor.
 :::
