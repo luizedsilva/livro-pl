@@ -3,12 +3,21 @@ project:
 
 lang: pt-BR
 
+# Na folha de rosto e no site aparece só o ano da publicação.
+date-format: "YYYY"
+
+# O Quarto escreve "Appendix A" no título dos apêndices (HTML e DOCX)
+# mesmo com lang: pt-BR.
+crossref:
+  appendix-title: "Apêndice"
+
 licence: "CC BY-NC-SA 4.0"
 
 number-depth: 2
 
 filters:
   - prolog.lua
+  - dedicatoria.lua
 
 # Motor Prolog usado pelos blocos executáveis (SWI-Prolog em WebAssembly).
 # Para publicar sem depender do CDN, copie o swipl-bundle.js para prolog/swipl/
@@ -31,7 +40,8 @@ book:
   cover-image: capa-livro-prolog/exportacao/ebook-capa-1600x2300.jpg
   cover-image-alt: "Capa do livro Programação Lógica com Prolog: uma abordagem interativa, de Luiz Eduardo da Silva"
   chapters:
-    - index.qmd
+    - index.qmd               # prefácio (página inicial do site)
+    - chapters/dedicatoria.qmd
     - part: "Fundamentos de Lógica"
       chapters:
         - chapters/1-introducao.qmd
@@ -72,7 +82,6 @@ format:
     theme:
       - cosmo
     css: styles.css
-    date-format: "DD/MM/YYYY"
 
   pdf:
     documentclass: book

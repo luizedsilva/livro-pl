@@ -5,9 +5,15 @@
 
 project:
   output-dir: _kdp/impresso
+  # preenche o sumário do DOCX (o KDP acusa "Índice ausente" se ele estiver vazio)
+  post-render: kdp-docx-sumario.py
 
 book:
   output-file: programacao-logica-com-prolog   # nome sem acentos para o KDP
+
+# No EPUB, fórmulas em destaque viram imagens (ver kdp-math.lua).
+filters:
+  - kdp-math.lua
 
 format:
   pdf:
@@ -16,5 +22,7 @@ format:
     sem-capa: true
   epub:
     cover-image: capa-livro-prolog/exportacao/ebook-capa-1600x2300.jpg
-    html-math-method: mathml
-    css: styles.css
+    html-math-method: plain   # o conversor do Kindle recusa MathML
+    css:
+      - styles.css
+      - kdp-epub.css

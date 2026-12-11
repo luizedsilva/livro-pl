@@ -1,0 +1,7 @@
+/* EPUB do KDP: fórmulas em destaque geradas como imagem (kdp-math.lua) */
+img.formula {
+  display: block;
+  margin: 0.8em auto;
+  max-width: 100%;
+  height: auto;
+}

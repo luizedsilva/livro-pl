@@ -1,0 +1,17 @@
+<!-- Página de dedicatória. No site ela vem depois do Prefácio; no EPUB e no
+     DOCX o filtro dedicatoria.lua a coloca antes dele. No PDF ela vem de
+     before-body.tex (página própria antes do sumário) e este arquivo fica
+     vazio: ao alterar um texto, altere o outro. -->
+::: {.content-hidden when-format="pdf"}
+# Dedicatória {.unnumbered .dedicatoria-titulo}
+
+::: {.dedicatoria custom-style="Dedicatória"}
+*Aos meus alunos das diversas disciplinas de Computação, com quem aprendi tanto quanto ensinei. Em especial, aos que viram este material nascer em sala de aula e acompanharam, turma após turma, cada nova versão das apresentações, dos exemplos e dos exercícios. Suas perguntas, dúvidas e sugestões estão presentes em cada página deste livro.*
+
+*À minha esposa, Regiane, e às minhas filhas, Bibiana e Catarina, que, direta ou indiretamente, me dão o apoio necessário para desenvolver este e tantos outros trabalhos de ensino, pesquisa e extensão.*
+
+```{=openxml}
+<w:p><w:r><w:br w:type="page" /></w:r></w:p>
+```
+:::
+:::

@@ -179,3 +179,15 @@ table th {
   font-style: italic;
   margin-top: 0.3em;
 }
+
+/* Dedicatória (chapters/dedicatoria.qmd; no PDF ela vem de before-body.tex).
+   O título "Dedicatória" só nomeia a página no menu: fica oculto. */
+h1.dedicatoria-titulo {
+  display: none;
+}
+
+.dedicatoria {
+  font-style: italic;
+  text-align: right;
+  margin: 2em 0 3em 25%;
+}

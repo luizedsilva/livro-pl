@@ -15,16 +15,19 @@ quarto render --to pdf  # gera o PDF (17 × 24 cm)
 ```bash
 quarto render --profile kdp --to pdf                          # miolo 6,69" × 9,61", sem capa → _kdp/impresso/
 quarto render --profile kdp --to epub --output-dir _kdp/ebook # e-book Kindle → _kdp/ebook/
+quarto render --profile kdp --to docx --output-dir _kdp/docx # alternativa em Word → _kdp/docx/
 cd capa-livro-prolog && python3 gerar.py kdp                  # capa completa com lombada para o nº de páginas do miolo
 ```
 
 A capa sai em `capa-livro-prolog/exportacao/kdp-capa-completa.pdf`. A lombada é calculada para papel branco com miolo em preto e branco. Gere a capa de novo sempre que o número de páginas mudar.
 
+O conversor do Kindle recusa MathML: no EPUB do KDP as fórmulas inline saem como texto e as fórmulas em destaque viram imagens PNG (`kdp-math.lua`, que precisa do `pdflatex`).
+
 ## Estrutura
 
 | Parte | Capítulo | Base nos slides |
 |---|---|---|
-| — | Prefácio (`index.qmd`) | — |
+| — | Prefácio (`index.qmd`) e Dedicatória (`chapters/dedicatoria.qmd`) | — |
 | I. Fundamentos de Lógica | 1. Introdução à Programação Lógica | Programação Lógica (início) |
 | | 2. Lógica Proposicional | Lógica, Lógica Proposicional |
 | | 3. Lógica de Predicados e Cláusulas | Lógica de cláusulas, Horn |
