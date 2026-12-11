@@ -63,8 +63,8 @@ Limitação: leitura do teclado (`read/1`) não é interativa nos blocos; os exe
 
 - Figuras dos slides: `Material/Programação Lógica/Figuras` (formato `.eps`; converter para PNG ou SVG ao usar).
 - Programas: pasta `Progs`. Exercícios: pasta `Exercícios`.
-- `styles.css`, `abnt.csl`, `include-in-header.tex` e `cc-by-sa.png` vêm do livro de Teoria de Linguagens.
+- `styles.css`, `abnt.csl` e `include-in-header.tex` vêm do livro de Teoria de Linguagens. O selo `cc-by-nc-sa.png` é o oficial da Creative Commons.
 
 ## Licença
 
-Este livro está licenciado sob a [Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0)](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br). Veja o arquivo [LICENSE](LICENSE).
+Este livro está licenciado sob a [Creative Commons Atribuição-NãoComercial-CompartilhaIgual 4.0 Internacional (CC BY-NC-SA 4.0)](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.pt-br). O uso comercial, incluindo a venda do livro, não é permitido. Veja o arquivo [LICENSE](LICENSE).
