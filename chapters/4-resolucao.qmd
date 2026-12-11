@@ -212,7 +212,7 @@ Quando a pergunta tem variáveis, as substituições feitas ao longo da prova di
 | $\leftarrow \mathit{homem}(P)$ | $\mathit{homem}(socrates) \leftarrow$ | $\{P/socrates\}$ |
 | $\leftarrow$ | | |
 
-A prova chegou à cláusula vazia com $P = socrates$, que é a resposta do Prolog. Em resumo, a resolução implementada no Prolog generaliza a refutação da lógica de cláusulas permitindo predicados com parâmetros: as cláusulas do programa são manipuladas por um processo de **unificação**, associado à regra de **eliminação**, que gera de forma sistemática e controlada novas instâncias das cláusulas.
+A prova chegou à cláusula vazia com $P = socrates$, que é a resposta do Prolog. Em resumo, a resolução implementada no Prolog generaliza a refutação da lógica de cláusulas permitindo predicados com parâmetros: a cada passo, a **unificação** escolhe valores para as variáveis que tornam dois átomos iguais, e a regra de **eliminação** troca esse átomo pelas condições da cláusula usada. Repetindo esses dois passos em uma ordem fixa, o Prolog produz, uma a uma, as instâncias das cláusulas de que a prova precisa.
 
 ## Resolução SLD: como o Prolog responde
 

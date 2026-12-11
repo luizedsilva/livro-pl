@@ -120,7 +120,7 @@ O **SWI-Prolog**, usado neste livro, começou a ser desenvolvido em 1987 por Jan
 
 ## Onde a programação lógica é usada
 
-O Prolog é especialmente indicado para problemas que envolvem **objetos**, principalmente objetos estruturados, e as **relações** entre eles. É uma linguagem para computação **simbólica**, e não numérica. Algumas áreas em que a programação lógica é usada:
+O Prolog é especialmente indicado para problemas que envolvem **objetos**, principalmente objetos estruturados, e as **relações** entre eles. É uma linguagem para computação **simbólica**, e não numérica [@bratko2012]. Algumas áreas em que a programação lógica é usada:
 
 - **Inteligência Artificial simbólica.** Muitos problemas de IA podem ser formulados como uma busca: encontrar uma sequência de ações que leve de uma situação inicial a um objetivo, ou a melhor jogada em um jogo. Com o retrocesso automático, o Prolog já faz uma busca, e os algoritmos de busca ficam curtos e próximos da sua descrição matemática. A busca em espaço de estados, a busca heurística e os jogos são assuntos do @sec-busca, do @sec-heuristica e do @sec-jogos.
 - **Sistemas especialistas.** Um sistema especialista reúne o conhecimento de especialistas humanos em uma área, como diagnóstico ou configuração de equipamentos, na forma de regras do tipo *se condições, então conclusão*. Essas regras são escritas quase diretamente como regras Prolog (@sec-especialistas).

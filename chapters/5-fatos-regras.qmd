@@ -8,7 +8,7 @@
 
 <!-- Base: slides "Programação Lógica" — subseção "Prolog" (relações familiares, avô, antecessor). -->
 
-Prolog é uma linguagem para computação simbólica, não numérica. Ela é indicada para resolver problemas que envolvem **objetos** e **relações** entre esses objetos. Um programa Prolog não descreve *como* calcular uma resposta: ele descreve o que é verdadeiro sobre o problema, e o próprio Prolog procura as respostas.
+Como destaca @bratko2012, o Prolog foi feito para manipular símbolos, e não para fazer contas: ele é mais útil quando o problema pode ser descrito por **objetos** e pelas **relações** que existem entre eles. Um programa Prolog não descreve *como* calcular uma resposta: ele descreve o que é verdadeiro sobre o problema, e o próprio Prolog procura as respostas.
 
 ## Fatos
 

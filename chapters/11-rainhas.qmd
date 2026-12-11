@@ -80,7 +80,7 @@ Em um tabuleiro 4×4, as diferenças vão de $-3$ a $3$ e as somas vão de $2$ a
 
 ### O programa
 
-O programa guarda três listas com o que ainda está livre: as colunas, as diagonais identificadas pela diferença e as diagonais identificadas pela soma. Cada rainha colocada retira da lista a sua coluna, a sua diferença e a sua soma.
+O programa guarda três listas com o que ainda está livre: as colunas, as diagonais identificadas pela diferença e as diagonais identificadas pela soma. Cada rainha colocada retira da lista a sua coluna, a sua diferença e a sua soma. Essa forma de representar o problema, com as diagonais numeradas pela diferença e pela soma, é a mesma da terceira solução apresentada por @bratko2012.
 
 ```{.prolog .executavel programa="rainhas" consulta="solucao4(S)"}
 :- use_rendering(chess).

@@ -236,7 +236,9 @@ Há uma diferença sutil entre o algoritmo e o programa. No algoritmo, um estado
 
 Um problema clássico para a busca em profundidade é o do fazendeiro:
 
-> Um fazendeiro encontra-se na margem esquerda de um rio, levando consigo um lobo, uma cabra e um repolho. O fazendeiro precisa atingir a outra margem do rio com toda a sua carga intacta, mas dispõe somente de um pequeno bote, com capacidade para levar apenas ele mesmo e mais uma de suas cargas. O fazendeiro pode cruzar o rio quantas vezes forem necessárias, mas, na ausência do fazendeiro, o lobo come a cabra, e a cabra come o repolho. Encontre uma sequência de travessias que resolva o problema.
+> Um fazendeiro está na margem esquerda de um rio com um lobo, uma cabra e um repolho, e quer levar os três para a margem direita. O barco só tem lugar para ele e mais uma das três cargas, mas ele pode atravessar quantas vezes quiser. O problema é o que acontece quando ele não está por perto: deixados sozinhos, o lobo come a cabra e a cabra come o repolho. Como fazer as travessias sem perder nenhuma carga?
+
+Este problema e o dos jarros, mais adiante, são clássicos da Inteligência Artificial e aparecem, por exemplo, nas notas de aula de @pereira_busca.
 
 O estado pode ser representado pela lista `[F, L, C, R]`, com a margem em que estão o fazendeiro, o lobo, a cabra e o repolho, nessa ordem. Cada margem é `e`, a esquerda, ou `d`, a direita. O estado inicial é `[e, e, e, e]`, e a meta é `[d, d, d, d]`.
 
@@ -355,7 +357,7 @@ Para o aspirador, a busca em largura encontra a solução de três ações, `[as
 
 Um problema em que a busca em largura se sai bem é o dos jarros:
 
-> Há dois jarros, com capacidade de 3 e de 4 litros. Nenhum dos jarros tem marcas de medida, de forma que só se pode saber exatamente o conteúdo de um jarro quando ele está cheio. Podemos encher ou esvaziar um jarro, ou despejar a água de um jarro no outro. Encontre uma sequência de passos que deixe o jarro de 4 litros com exatamente 2 litros de água.
+> Temos um jarro de 3 litros, um jarro de 4 litros e uma torneira. Os jarros não têm marcas, então só sabemos quanta água há em um deles quando está cheio ou vazio. As operações permitidas são encher um jarro, esvaziá-lo ou passar água de um para o outro até que o primeiro se esvazie ou o segundo se encha. Como obter exatamente 2 litros no jarro de 4 litros?
 
 O estado é o par `[X, Y]`, em que `X`, entre 0 e 3, é o conteúdo do primeiro jarro, e `Y`, entre 0 e 4, o do segundo. Os dois jarros começam vazios, e a meta é qualquer estado em que o segundo jarro tenha 2 litros.
 

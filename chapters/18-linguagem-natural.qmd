@@ -142,7 +142,7 @@ Experimente `phrase(abc(N), [a, a, b, c, c])`, que falha, e `phrase(abc(N), [a, 
 
 ### Uma gramática do português
 
-A gramática abaixo descreve frases simples em português: uma frase nominal, o sujeito, seguida de uma frase verbal, com um verbo e, opcionalmente, o seu complemento:
+A gramática abaixo descreve frases simples em português: uma frase nominal, o sujeito, seguida de uma frase verbal, com um verbo e, opcionalmente, o seu complemento. O exemplo e o seu vocabulário são adaptados de @favero2006:
 
 ```{.prolog .executavel programa="pln" consulta="phrase(sentenca, [o, gato, persegue, o, rato])"}
 sentenca --> frase_nominal, frase_verbal.

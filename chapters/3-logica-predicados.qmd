@@ -285,7 +285,7 @@ Por outro lado, algumas construções que não parecem cláusulas de Horn podem 
 
 ## Da lógica ao programa
 
-Um programa lógico é um conjunto de cláusulas, e o **significado** de um programa é tudo o que pode ser deduzido desse conjunto. Para escrever as cláusulas em Prolog, usa-se a correspondência:
+Um programa lógico é um conjunto de cláusulas, e o **significado** de um programa é o conjunto das consequências lógicas dessas cláusulas, isto é, de todos os fatos que elas permitem provar. Para escrever as cláusulas em Prolog, usa-se a correspondência:
 
 | Lógica | Prolog |
 |---|---|
