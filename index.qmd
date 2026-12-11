@@ -34,7 +34,7 @@ Para executar um exemplo, copie o programa para um arquivo com extensão `.pl`, 
 Este livro também está disponível online, em <https://luizedsilva.github.io/livro-pl/>. Lá, os exemplos podem ser executados e modificados diretamente na página, sem instalar nada.
 :::
 
-O livro foi produzido com o [Quarto](https://quarto.org/docs/books). A elaboração e a revisão do material contaram também com o auxílio de ferramentas de Inteligência Artificial; todo o conteúdo foi revisado e validado pelo autor.
+O livro foi produzido com o [Quarto](https://quarto.org/docs/books). Ferramentas de inteligência artificial foram usadas como apoio na organização, na redação e na revisão do material, a partir das apresentações de aula do autor, que conferiu e validou todo o conteúdo.
 
 ::: {.license}
 ![](/cc-by-nc-sa.png)
