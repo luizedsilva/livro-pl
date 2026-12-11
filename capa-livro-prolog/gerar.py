@@ -1,9 +1,13 @@
 #!/usr/bin/env python3
 """Gera a capa: capa.html (fontes embutidas), PDF de impressão e PNGs.
 
-Uso:  python3 gerar.py
+Uso:  python3 gerar.py                 # capa para gráfica (160 x 230 mm)
+      python3 gerar.py kdp [páginas]   # capa para o Amazon KDP (6,69" x 9,61")
+
+Na versão KDP o número de páginas é lido de ../_kdp/impresso/*.pdf
+(gerado com: quarto render --profile kdp --to pdf) se não for informado.
 """
-import base64, pathlib, subprocess, html
+import base64, pathlib, subprocess, html, sys, tempfile, re
 
 AQUI = pathlib.Path(__file__).resolve().parent
 OUT = AQUI / "exportacao"
@@ -72,6 +76,43 @@ modelo = (AQUI / "capa-modelo.html").read_text()
 pagina = (modelo.replace("/*FONTES*/", "\n".join(css))
                 .replace("<!--ARVORE-->", "\n        ".join(svg))
                 .replace("@page { size: calc(2 * 160mm + 11mm + 6mm) 236mm;", "@page { size: 337mm 236mm;"))
+
+# ---------------- Capa para o Amazon KDP ----------------
+if len(sys.argv) > 1 and sys.argv[1] == "kdp":
+    if len(sys.argv) > 2:
+        paginas = int(sys.argv[2])
+    else:
+        miolo = sorted((AQUI.parent / "_kdp" / "impresso").glob("*.pdf"))
+        if not miolo:
+            sys.exit("Gere antes o miolo: quarto render --profile kdp --to pdf")
+        info = subprocess.run(["pdfinfo", str(miolo[0])], capture_output=True, text=True).stdout
+        paginas = int(re.search(r"Pages:\s+(\d+)", info).group(1))
+    POL = 25.4
+    larg_mm, alt_mm = 6.69 * POL, 9.61 * POL     # tamanho do livro no KDP
+    sangria_mm = 0.125 * POL
+    lombada_mm = paginas * 0.002252 * POL        # papel branco, miolo preto e branco
+    # O desenho foi feito para 160 mm de largura: amplia tudo na mesma escala.
+    k = larg_mm / 160
+    total_w = 2 * larg_mm + lombada_mm + 2 * sangria_mm
+    total_h = alt_mm + 2 * sangria_mm
+    extra = f"""
+:root {{ --altura: {alt_mm / k:.3f}mm; --lombada: {lombada_mm / k:.3f}mm; --sangria: {sangria_mm / k:.3f}mm; }}
+@page {{ size: {total_w:.3f}mm {total_h:.3f}mm; margin: 0; }}
+.capa {{ transform: scale({k:.6f}); transform-origin: 0 0; }}
+/* o KDP imprime o código de barras do ISBN no canto inferior direito do verso */
+.verso .isbn {{ display: none; }}
+"""
+    pagina_kdp = re.sub(r"@page \{ size: [^;]*;", "@page {", pagina).replace("</style>", extra + "</style>")
+    with tempfile.TemporaryDirectory() as tmp:
+        arq = pathlib.Path(tmp) / "capa-kdp.html"
+        arq.write_text(pagina_kdp)
+        pdf = OUT / "kdp-capa-completa.pdf"
+        subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                        f"--print-to-pdf={pdf}", arq.as_uri()], check=True, capture_output=True)
+    print(f"{paginas} páginas, lombada {lombada_mm:.2f} mm; "
+          f"capa {total_w / POL:.3f} x {total_h / POL:.3f} pol -> {pdf.name}")
+    sys.exit()
+
 (AQUI / "capa.html").write_text(pagina)
 
 # ---------------- PDF de impressão (capa completa, com sangria) ----------------

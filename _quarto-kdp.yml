@@ -1,0 +1,17 @@
+# Perfil para publicação no Amazon KDP.
+#   quarto render --profile kdp --to pdf    # miolo do livro impresso
+#   quarto render --profile kdp --to epub --output-dir _kdp/ebook   # e-book Kindle
+# (cada formato em sua pasta: o Quarto limpa a pasta de saída a cada renderização)
+
+project:
+  output-dir: _kdp/impresso
+
+format:
+  pdf:
+    # Tamanho padrão do KDP: 6,69" x 9,61" (17 x 24,41 cm), sem sangria.
+    geometry: "paperwidth=6.69in,paperheight=9.61in,margin=2cm"
+    sem-capa: true
+  epub:
+    cover-image: capa-livro-prolog/exportacao/ebook-capa-1600x2300.jpg
+    html-math-method: mathml
+    css: styles.css

@@ -10,6 +10,16 @@ quarto render --to html # gera o site em _book/
 quarto render --to pdf  # gera o PDF (17 × 24 cm)
 ```
 
+### Amazon KDP
+
+```bash
+quarto render --profile kdp --to pdf                          # miolo 6,69" × 9,61", sem capa → _kdp/impresso/
+quarto render --profile kdp --to epub --output-dir _kdp/ebook # e-book Kindle → _kdp/ebook/
+cd capa-livro-prolog && python3 gerar.py kdp                  # capa completa com lombada para o nº de páginas do miolo
+```
+
+A capa sai em `capa-livro-prolog/exportacao/kdp-capa-completa.pdf`. A lombada é calculada para papel branco com miolo em preto e branco. Gere a capa de novo sempre que o número de páginas mudar.
+
 ## Estrutura
 
 | Parte | Capítulo | Base nos slides |

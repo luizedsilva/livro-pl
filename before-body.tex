@@ -1,6 +1,9 @@
 $if(has-frontmatter)$
 \frontmatter
 $endif$
+$if(sem-capa)$
+% Versão KDP: a capa vai em arquivo separado, o miolo começa na folha de rosto.
+$else$
 % ------------------------------------------------------------
 % Capa: a frente da capa (160 x 230 mm) ocupa a página inteira,
 % ajustada à largura; o excesso no alto e embaixo é cortado.
@@ -15,6 +18,7 @@ $endif$
 \thispagestyle{empty}
 \null
 \newpage
+$endif$
 $if(title)$
 \maketitle
 $if(abstract)$
