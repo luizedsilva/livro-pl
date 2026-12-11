@@ -36,10 +36,6 @@ Este livro também está disponível online, em <https://luizedsilva.github.io/l
 
 O livro foi produzido com o [Quarto](https://quarto.org/docs/books). Ferramentas de inteligência artificial foram usadas como apoio na organização, na redação e na revisão do material, a partir das apresentações de aula do autor, que conferiu e validou todo o conteúdo.
 
-## Sobre o autor {.unnumbered}
-
-Luiz Eduardo da Silva é professor da Universidade Federal de Alfenas (UNIFAL-MG), onde leciona há vários anos a disciplina de **Programação Lógica**.
-
 ::: {.license}
 ![](/cc-by-nc-sa.png)
 

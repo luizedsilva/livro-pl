@@ -62,6 +62,7 @@ book:
   appendices:
     - chapters/a-ambiente.qmd
     - chapters/b-referencia-rapida.qmd
+    - chapters/sobre-o-autor.qmd
 
 bibliography: chapters/referencias.bib
 csl: abnt.csl

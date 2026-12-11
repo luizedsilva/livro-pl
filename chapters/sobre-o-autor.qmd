@@ -1,0 +1,3 @@
+# Sobre o autor {.unnumbered}
+
+Luiz Eduardo da Silva é professor da Universidade Federal de Alfenas (UNIFAL-MG), onde leciona há vários anos a disciplina de **Programação Lógica**, que deu origem a este livro.
