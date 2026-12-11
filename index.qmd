@@ -4,7 +4,7 @@
 
 Este livro apresenta a **programação lógica** e a linguagem **Prolog** de forma introdutória e progressiva. Os capítulos partem dos fundamentos de lógica proposicional e de predicados, passam pela linguagem Prolog e por estruturas de dados e algoritmos, e terminam com aplicações clássicas de Inteligência Artificial: busca em espaço de estados, jogos, sistemas especialistas e processamento de linguagem natural.
 
-Os materiais reunidos aqui foram desenvolvidos e utilizados pelo autor ao longo de vários anos na disciplina de **Programação Lógica**, a partir das apresentações usadas em aula, que foram reorganizadas e ampliadas para o formato de livro.
+Os materiais reunidos aqui foram desenvolvidos e utilizados pelo autor ao longo de vários anos na disciplina de **Programação Lógica**, na Universidade Federal de Alfenas (UNIFAL-MG). As apresentações usadas em aula foram reorganizadas e ampliadas para compor este livro.
 
 ## Como usar os exemplos {.unnumbered}
 
