@@ -67,7 +67,7 @@ Na **ordem padrão**, as variáveis vêm antes dos números, que vêm antes dos 
 ### Átomos e cadeias de caracteres
 
 | Predicado | Significado | Exemplo |
-|-----------|-------------|---------|
+|----------|----------|----------------|
 | `atom_chars(A, L)` | `L` é a lista dos caracteres do átomo `A` | `atom_chars(ola, L)` → `L = [o, l, a]` |
 | `atom_codes(A, L)` | `L` é a lista dos códigos dos caracteres de `A` | `atom_codes(ola, L)` → `L = [111, 108, 97]` |
 | `atom_length(A, N)` | `A` tem `N` caracteres | `atom_length(prolog, N)` → `N = 6` |

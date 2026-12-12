@@ -3,9 +3,14 @@
 
 Uso:  python3 gerar.py                 # capa para gráfica (160 x 230 mm)
       python3 gerar.py kdp [páginas]   # capa para o Amazon KDP (6,69" x 9,61")
+      python3 gerar.py kdp largura=14.213
+                                       # capa com a largura total (pol) que o
+                                       # KDP informa no pré-visualizador
 
 Na versão KDP o número de páginas é lido de ../_kdp/impresso/*.pdf
 (gerado com: quarto render --profile kdp --to pdf) se não for informado.
+A lombada é calculada para papel branco com miolo preto e branco; se o KDP
+pedir outra largura (outro papel, por exemplo), informe largura=...
 """
 import base64, pathlib, subprocess, html, sys, tempfile, re
 
@@ -79,8 +84,14 @@ pagina = (modelo.replace("/*FONTES*/", "\n".join(css))
 
 # ---------------- Capa para o Amazon KDP ----------------
 if len(sys.argv) > 1 and sys.argv[1] == "kdp":
-    if len(sys.argv) > 2:
-        paginas = int(sys.argv[2])
+    largura_kdp = None
+    args = sys.argv[2:]
+    for a in list(args):
+        if a.startswith("largura="):
+            largura_kdp = float(a.split("=", 1)[1])
+            args.remove(a)
+    if args:
+        paginas = int(args[0])
     else:
         miolo = sorted((AQUI.parent / "_kdp" / "impresso").glob("*.pdf"))
         if not miolo:
@@ -91,6 +102,8 @@ if len(sys.argv) > 1 and sys.argv[1] == "kdp":
     larg_mm, alt_mm = 6.69 * POL, 9.61 * POL     # tamanho do livro no KDP
     sangria_mm = 0.125 * POL
     lombada_mm = paginas * 0.002252 * POL        # papel branco, miolo preto e branco
+    if largura_kdp:                              # largura total dada pelo KDP
+        lombada_mm = (largura_kdp - 2 * 6.69 - 2 * 0.125) * POL
     # O desenho foi feito para 160 mm de largura: amplia tudo na mesma escala.
     k = larg_mm / 160
     total_w = 2 * larg_mm + lombada_mm + 2 * sangria_mm
@@ -109,6 +122,16 @@ if len(sys.argv) > 1 and sys.argv[1] == "kdp":
         pdf = OUT / "kdp-capa-completa.pdf"
         subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                         f"--print-to-pdf={pdf}", arq.as_uri()], check=True, capture_output=True)
+    # O Chrome arredonda o tamanho da página a 1/96"; o KDP confere a medida
+    # exata, então a página é reescalada para o tamanho calculado.
+    from pypdf import PdfReader, PdfWriter
+    leitor = PdfReader(pdf)
+    escritor = PdfWriter()
+    for pg in leitor.pages:
+        pg.scale_to(total_w / POL * 72, total_h / POL * 72)
+        escritor.add_page(pg)
+    with open(pdf, "wb") as f:
+        escritor.write(f)
     print(f"{paginas} páginas, lombada {lombada_mm:.2f} mm; "
           f"capa {total_w / POL:.3f} x {total_h / POL:.3f} pol -> {pdf.name}")
     sys.exit()

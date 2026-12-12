@@ -19,7 +19,7 @@ quarto render --profile kdp --to docx --output-dir _kdp/docx # alternativa em Wo
 cd capa-livro-prolog && python3 gerar.py kdp                  # capa completa com lombada para o nº de páginas do miolo
 ```
 
-A capa sai em `capa-livro-prolog/exportacao/kdp-capa-completa.pdf`. A lombada é calculada para papel branco com miolo em preto e branco. Gere a capa de novo sempre que o número de páginas mudar.
+A capa sai em `capa-livro-prolog/exportacao/kdp-capa-completa.pdf`. Se o pré-visualizador do KDP pedir outra largura de capa, gere-a com essa medida: `python3 gerar.py kdp largura=14.213`. A lombada é calculada para papel branco com miolo em preto e branco. Gere a capa de novo sempre que o número de páginas mudar.
 
 O conversor do Kindle recusa MathML: no EPUB do KDP as fórmulas inline saem como texto e as fórmulas em destaque viram imagens PNG (`kdp-math.lua`, que precisa do `pdflatex`).
 

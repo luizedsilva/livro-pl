@@ -120,12 +120,12 @@ A transformação para a FNC se baseia em três grupos de equivalências: a lei 
 
 $$
 \begin{aligned}
-((A \lor B) \land (\lnot A \lor C)) \rightarrow D
-&\equiv \lnot((A \lor B) \land (\lnot A \lor C)) \lor D && \text{implicação} \\
-&\equiv (\lnot(A \lor B) \lor \lnot(\lnot A \lor C)) \lor D && \text{De Morgan} \\
-&\equiv ((\lnot A \land \lnot B) \lor (A \land \lnot C)) \lor D && \text{De Morgan e dupla negação} \\
-&\equiv (\lnot A \lor A \lor D) \land (\lnot A \lor \lnot C \lor D) \;\land && \text{distributividade} \\
-&\phantom{\equiv\;} (\lnot B \lor A \lor D) \land (\lnot B \lor \lnot C \lor D)
+& ((A \lor B) \land (\lnot A \lor C)) \rightarrow D \\
+\equiv\;& \lnot((A \lor B) \land (\lnot A \lor C)) \lor D && \text{implicação} \\
+\equiv\;& (\lnot(A \lor B) \lor \lnot(\lnot A \lor C)) \lor D && \text{De Morgan} \\
+\equiv\;& ((\lnot A \land \lnot B) \lor (A \land \lnot C)) \lor D && \text{De Morgan e dupla negação} \\
+\equiv\;& (\lnot A \lor A \lor D) \land (\lnot A \lor \lnot C \lor D) \;\land && \text{distributividade} \\
+& (\lnot B \lor A \lor D) \land (\lnot B \lor \lnot C \lor D)
 \end{aligned}
 $$
 

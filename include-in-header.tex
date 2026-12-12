@@ -4,6 +4,16 @@
 % ============================================================
 
 \usepackage{fancyhdr}
+
+% Código: linhas longas quebram em vez de passar da margem (o KDP
+% recusa texto fora das margens). Vale para os blocos com realce
+% (Highlighting) e, redefinido abaixo, para os sem realce (verbatim).
+\usepackage{fvextra}
+\fvset{breaklines=true}
+\AtBeginDocument{%
+  \let\verbatim\relax\let\endverbatim\relax
+  \DefineVerbatimEnvironment{verbatim}{Verbatim}{}%
+}
 \usepackage{amsmath}
 \usepackage{tikz}   % usado para posicionar a capa
 \allowdisplaybreaks
