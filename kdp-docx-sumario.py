@@ -104,6 +104,20 @@ def ajusta_dedicatoria(xml, estilos):
     return xml, estilos
 
 
+def centraliza_formulas(xml):
+    # imagens das fórmulas em destaque (kdp-math.lua, título "formula")
+    def centra(m):
+        p = m.group(0)
+        if 'title="formula"' not in p or "<w:jc " in p.split("</w:pPr>")[0]:
+            return p
+        if p.startswith("<w:p><w:pPr>"):
+            # o jc vem depois de pStyle, numPr etc. (ordem exigida pelo Word)
+            fim = "<w:rPr>" if "<w:rPr>" in p.split("</w:pPr>")[0] else "</w:pPr>"
+            return p.replace(fim, '<w:jc w:val="center" />' + fim, 1)
+        return p.replace("<w:p>", '<w:p><w:pPr><w:jc w:val="center" /></w:pPr>', 1)
+    return re.sub(r"<w:p>.*?</w:p>", centra, xml, flags=re.S)
+
+
 def processa(caminho):
     with zipfile.ZipFile(caminho) as z:
         xml = z.read("word/document.xml").decode("utf-8")
@@ -113,6 +127,7 @@ def processa(caminho):
         print(f"{caminho}: campo de sumário vazio não encontrado; nada a fazer")
         return
     xml, estilos = ajusta_dedicatoria(xml, estilos)
+    xml = centraliza_formulas(xml)
     if 'w:styleId="TOC1"' not in estilos:
         estilos = estilos.replace("</w:styles>", ESTILO_TOC1 + "</w:styles>")
 
