@@ -35,6 +35,11 @@ book:
   site-url: https://luizedsilva.github.io/livro-pl/
   repo-url: https://github.com/luizedsilva/livro-pl
   repo-actions: [source, issue]
+  sidebar:
+    tools:
+      - icon: easel
+        href: https://luizedsilva.github.io/livro-pl/slides/
+        text: "Slides das aulas"
   author: "Luiz Eduardo da Silva"
   date: today
   cover-image: capa-livro-prolog/exportacao/ebook-capa-1600x2300.jpg

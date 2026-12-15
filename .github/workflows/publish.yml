@@ -28,6 +28,12 @@ jobs:
       - name: Render HTML
         run: quarto render --to html
 
+      # Slides das aulas (projeto à parte em slides/), publicados em /slides/
+      - name: Render slides
+        run: |
+          quarto render slides
+          cp -r slides/_site _book/slides
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
