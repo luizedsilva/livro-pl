@@ -1,0 +1,506 @@
+---
+title: "Recursão e Listas"
+subtitle: "Capítulo 7 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Escrever predicados **recursivos**
+- Manipular listas com **cabeça** e **cauda**
+- Usar um mesmo predicado de diferentes **modos** (entrada e saída)
+
+::: {.destaque .fragment}
+Quase todos os programas dos próximos capítulos usam as técnicas desta aula.
+:::
+
+::: nota-livro
+Livro: capítulo 7 · Os blocos de código podem ser executados: digite a consulta e clique em **Executar**.
+:::
+
+# Recursão {.secao background-color="#1d2b3d"}
+
+## Sem `for` nem `while`
+
+O Prolog não tem comandos de repetição: toda repetição é feita por **recursão**.
+
+```{.prolog .executavel programa="antecessor" consulta="antecessor(X, ana)"}
+pai(joao, jose).
+pai(jose, pedro).
+pai(pedro, ana).
+
+antecessor(X, Y) :- pai(X, Y).                      % caso base
+antecessor(X, Y) :- pai(X, Z), antecessor(Z, Y).    % caso recursivo
+```
+
+## As duas partes de uma definição recursiva
+
+- **Caso base**: resolve o problema diretamente, sem recursão
+- **Caso recursivo**: reduz o problema a um problema **menor** do mesmo tipo
+
+::: fragment
+Prova de `antecessor(joao, ana)`:
+
+```
+antecessor(joao, ana)
+   pai(joao, jose),  antecessor(jose, ana)
+                        pai(jose, pedro),  antecessor(pedro, ana)
+                                              pai(pedro, ana)
+```
+:::
+
+::: fragment
+Leitura declarativa: uma definição **por indução**. Os pais são antecessores, e os pais dos antecessores também são.
+:::
+
+## Três regras práticas
+
+1. Comece pelo **caso base** e coloque-o antes do caso recursivo
+2. Cada chamada recursiva deve tratar de um problema **menor**, que se aproxime do caso base
+3. Na regra recursiva, coloque **antes** da chamada recursiva as condições que reduzem o problema
+
+::: {.alerta .fragment}
+**Recursão à esquerda**: a regra abaixo é logicamente equivalente, mas a busca não termina.
+
+```prolog
+antecessor(X, Y) :- antecessor(Z, Y), pai(X, Z).
+```
+:::
+
+# Listas {.secao background-color="#1d2b3d"}
+
+## A notação de listas
+
+Uma **lista** é uma sequência de itens, entre colchetes:
+
+```prolog
+[ana, pedro, paulo, joao]
+```
+
+- A **lista vazia** é `[]`
+- Uma lista não vazia tem duas partes:
+  - a **cabeça**: o primeiro item
+  - a **cauda**: a lista dos demais itens
+
+## Cabeça e cauda
+
+| Lista | Cabeça | Cauda |
+|---|---|---|
+| `[a, b, c]` | `a` | `[b, c]` |
+| `[coisa]` | `coisa` | `[]` |
+| `[]` | não tem | não tem |
+| `[[1, 3], [2, 3, 4], []]` | `[1, 3]` | `[[2, 3, 4], []]` |
+| `[ana, 25, data(10, maio, 2001)]` | `ana` | `[25, data(10, maio, 2001)]` |
+
+::: fragment
+- A cauda é **sempre uma lista**, possivelmente vazia
+- A cabeça pode ser **qualquer termo**, até outra lista
+- Os itens não precisam ser do mesmo tipo
+:::
+
+## A barra vertical
+
+`|` separa os primeiros elementos do **resto da lista**:
+
+- `[rosa, cravo | X]`: começa com rosa e cravo; o resto é a lista `X`
+- `[5, 9, 7 | X]`: 5, 9, 7 e, depois, o resto `X`
+
+::: {.destaque .fragment}
+O padrão mais importante: `[X | Y]`, `[Cabeca | Cauda]`
+
+Representa **qualquer lista com pelo menos um elemento**.
+:::
+
+::: fragment
+```prolog
+placar([0, 1, 2, 3, 4, 5]).
+
+?- placar([X | Y]).
+X = 0,
+Y = [1, 2, 3, 4, 5].
+```
+:::
+
+## Unificação de listas
+
+::: {.columns}
+::: {.column width="56%"}
+| Unificação | Resultado |
+|---|---|
+| `[X, Y, Z] = [joao, maria, jose]` | `X = joao, …` |
+| <code>[7] = [X &#124; Y]</code> | `X = 7, Y = []` |
+| <code>[1, 2, 3, 4] = [X, Y &#124; Z]</code> | `Z = [3, 4]` |
+| `[1, 2] = [3, X]` | falha |
+| <code>[a] = [X, Y &#124; Z]</code> | falha |
+:::
+
+::: {.column width="44%"}
+Confira cada linha:
+
+```{.prolog .executavel consulta="[1, 2, 3, 4] = [X, Y | Z]"}
+% Sem programa: use só o campo de consulta.
+```
+:::
+:::
+
+## Como uma lista é representada
+
+Uma lista é uma estrutura de dois argumentos, cabeça e cauda, com o functor `'[|]'`:
+
+::: {.columns}
+::: {.column width="55%"}
+```prolog
+[a, b, c]
+=  '[|]'(a, '[|]'(b, '[|]'(c, [])))
+```
+
+`[a, b, c]`, `[a | [b, c]]` e `[a, b | [c]]` são **o mesmo termo**.
+:::
+
+::: {.column width="45%"}
+```
+   '[|]'
+   /   \
+  a    '[|]'
+       /   \
+      b    '[|]'
+           /   \
+          c     []
+```
+:::
+:::
+
+::: {.destaque .fragment}
+Uma lista é **vazia** ou é **cabeça + cauda**, e a cauda também é uma lista.
+Por isso, um predicado sobre listas tem um caso base (`[]`) e um caso recursivo (`[X | Cauda]`).
+:::
+
+# Pertinência e concatenação {.secao background-color="#1d2b3d"}
+
+## Pertinência: `pertence/2`
+
+X pertence a uma lista se X é a **cabeça** *ou* se X pertence à **cauda**.
+
+```{.prolog .executavel programa="listas" consulta="pertence(b, [a, b, c])"}
+pertence(X, [X | _]).
+pertence(X, [_ | Cauda]) :- pertence(X, Cauda).
+```
+
+::: incremental
+- `pertence(b, [a, b, c])` **verifica**
+- `pertence(X, [a, b, c])` **gera** os elementos, um por resposta
+- `pertence(a, L)` gera listas que contêm `a`… sem fim
+- Não há cláusula para `[]`: nada pertence à lista vazia
+:::
+
+::: nota-livro
+No SWI-Prolog: `member/2`.
+:::
+
+## Concatenação: `conc/3`
+
+`conc(L1, L2, L3)`: `L3` é `L1` seguida de `L2`.
+
+::: {.columns}
+::: {.column width="50%"}
+```{.prolog .executavel programa="listas" consulta="conc([a, b], [c, d], L)"}
+conc([], L, L).
+conc([X | L1], L2, [X | L3]) :-
+    conc(L1, L2, L3).
+```
+
+1. `[]` com `L` dá `L`
+2. `[X | L1]` com `L2` dá `X` seguido da concatenação de `L1` com `L2`
+:::
+
+::: {.column width="50%" .pequeno}
+```
+  primeira lista     segunda lista
+  +---+-------+      +---------+
+  | X |  L1   |      |   L2    |
+  +---+-------+      +---------+
+    |      \            /
+    |    conc(L1, L2, L3)
+    v            |
+  +---+----------v-----------+
+  | X |          L3          |
+  +---+----------------------+
+```
+:::
+:::
+
+## `conc` ao contrário
+
+`conc/3` é uma **relação**, não uma função: qualquer argumento pode ser a incógnita.
+
+```prolog
+?- conc(L1, L2, [1, 2, 3]).
+L1 = [],        L2 = [1, 2, 3] ;
+L1 = [1],       L2 = [2, 3] ;
+L1 = [1, 2],    L2 = [3] ;
+L1 = [1, 2, 3], L2 = [] ;
+false.
+```
+
+::: fragment
+Com a terceira lista conhecida, `conc` **divide** a lista de todas as formas possíveis.
+:::
+
+## Predicados de uma linha
+
+```{.prolog .executavel programa="listas" consulta="ultimo(U, [a, b, c, d])"}
+ultimo(U, L)   :- conc(_, [U], L).     % último elemento
+prefixo(P, L)  :- conc(P, _, L).       % parte do início
+sufixo(S, L)   :- conc(_, S, L).       % parte do fim
+sublista(S, L) :- prefixo(P, L), sufixo(S, P).
+```
+
+::: {.pequeno .fragment}
+Experimente:
+
+- `conc(Antes, [c | Depois], [a, b, c, d, e])`
+- `sublista([b, c], [a, b, c, d])`
+- `sublista(S, [a, b, c])`: a lista vazia aparece várias vezes. Por quê?
+:::
+
+::: nota-livro
+No SWI-Prolog: `append/3` e `last/2`.
+:::
+
+# Remoção e inserção {.secao background-color="#1d2b3d"}
+
+## Remoção: `apaga/3`
+
+`apaga(X, L, L1)`: `L1` é `L` sem **uma** ocorrência de `X`.
+
+```{.prolog .executavel programa="listas" consulta="apaga(b, [a, b, c, b], L)"}
+apaga(X, [X | Cauda], Cauda).
+apaga(X, [Y | Cauda], [Y | Cauda1]) :- apaga(X, Cauda, Cauda1).
+```
+
+::: incremental
+- Se `X` é a cabeça, o resultado é a cauda; senão, apaga-se `X` na cauda
+- Duas ocorrências de `b`: duas respostas, `[a, c, b]` e `[a, b, c]`
+- `apaga(X, [a, b, c], L)` **escolhe** cada elemento para retirar (usado nas N rainhas)
+:::
+
+::: nota-livro
+No SWI-Prolog: `select/3`.
+:::
+
+## Inserção
+
+Inserir é a operação **inversa** de apagar:
+
+> `L1` é `L` com `X` inserido ⟺ `L` é `L1` sem `X`
+
+```{.prolog .executavel programa="listas" consulta="insere(x, [a, b, c], L)"}
+insere(X, L, L1) :- apaga(X, L1, L).
+```
+
+::: {.destaque .fragment}
+Quatro respostas, uma para cada posição possível de `x`.
+Uma única relação lógica faz duas operações que, em outra linguagem, exigiriam dois programas.
+:::
+
+# Outros predicados sobre listas {.secao background-color="#1d2b3d"}
+
+## Comprimento
+
+A lista vazia tem comprimento 0; uma lista com cabeça e cauda tem **um a mais** que a cauda.
+
+```{.prolog .executavel programa="listas" consulta="comprimento([a, b, c], N)"}
+comprimento([], 0).
+comprimento([_ | Cauda], N) :-
+    comprimento(Cauda, N1),
+    N is N1 + 1.
+```
+
+::: incremental
+- `N is N1 + 1` calcula a expressão (capítulo 8): `N1` já precisa ter valor
+- Por isso a chamada recursiva vem **antes** do cálculo
+- `comprimento(L, 2)` dá uma resposta e, depois, **não termina**
+:::
+
+::: nota-livro
+No SWI-Prolog: `length/2`.
+:::
+
+## Inversão ingênua
+
+A reversa de `[X | Cauda]` é a reversa da cauda **seguida** de `X`:
+
+```{.prolog .executavel programa="listas" consulta="reversa([1, 2, 3, 4], R)"}
+reversa([], []).
+reversa([X | Cauda], R) :-
+    reversa(Cauda, RC),
+    conc(RC, [X], R).
+```
+
+::: {.alerta .fragment}
+Correta, mas **ineficiente**: para pôr `X` no fim, `conc` percorre `RC` inteira.
+Para $n$ elementos: $0 + 1 + \cdots + (n-1) \approx n^2/2$ passos.
+:::
+
+## Acumuladores
+
+Como inverter uma pilha de pratos: tirar um a um do topo e empilhar numa **nova pilha**.
+
+::: {.columns}
+::: {.column width="62%"}
+```{.prolog .executavel programa="listas" consulta="inverte([1, 2, 3, 4], R)"}
+inverte(L, R) :- inverte(L, [], R).
+
+% R é a reversa de L seguida de Acc
+inverte([], Acc, Acc).
+inverte([X | Cauda], Acc, R) :-
+    inverte(Cauda, [X | Acc], R).
+```
+:::
+
+::: {.column width="38%"}
+| Lista | Acumulador |
+|---|---|
+| `[1, 2, 3]` | `[]` |
+| `[2, 3]` | `[1]` |
+| `[3]` | `[2, 1]` |
+| `[]` | `[3, 2, 1]` |
+
+::: pequeno
+`inverte/2` e `inverte/3` são predicados **diferentes**: o nome vale junto com a aridade.
+:::
+:::
+:::
+
+## Quanto custa cada versão?
+
+```{.prolog .executavel programa="listas" consulta="numlist(1, 100, _L), inferencias(reversa(_L, _), N1), inferencias(inverte(_L, _), N2)"}
+inferencias(Objetivo, N) :-
+    statistics(inferences, I0),
+    call(Objetivo),
+    statistics(inferences, I1),
+    N is I1 - I0.
+```
+
+::: fragment
+| Elementos | `reversa` | `inverte` |
+|---|---|---|
+| 100 | ≈ 5.000 | ≈ 100 |
+| 1.000 | ≈ 500.000 | ≈ 1.000 |
+:::
+
+::: nota-livro
+Variáveis que começam com `_` (como `_L`) não são mostradas na resposta.
+:::
+
+# Listas e ordem {.secao background-color="#1d2b3d"}
+
+## Lista ordenada
+
+Cada elemento é menor ou igual ao seguinte:
+
+```{.prolog .executavel programa="listas" consulta="ordenada([1, 2, 2, 5])"}
+ordenada([]).
+ordenada([_]).
+ordenada([X, Y | Cauda]) :-
+    X =< Y,
+    ordenada([Y | Cauda]).
+```
+
+::: fragment
+- Dois casos base: a lista vazia e a lista de um elemento
+- O caso recursivo olha **dois** elementos de cada vez: `[X, Y | Cauda]`
+:::
+
+## Permutação
+
+- A permutação de `[]` é `[]`
+- Para permutar uma lista não vazia: **escolha** um elemento para ser o primeiro e permute o que sobrou
+
+```{.prolog .executavel programa="listas" consulta="permuta([1, 2, 3], P)"}
+permuta([], []).
+permuta(L, [X | P]) :-
+    apaga(X, L, L1),
+    permuta(L1, P).
+```
+
+::: fragment
+Peça **Todas**: as 6 permutações de `[1, 2, 3]`. Escolher um elemento é exatamente `apaga/3` com `X` desconhecido.
+:::
+
+::: nota-livro
+No SWI-Prolog: `permutation/2`.
+:::
+
+## Gerar e testar
+
+A lista ordenada é a permutação que está em ordem:
+
+```{.prolog .executavel programa="listas" consulta="ordena([3, 1, 4, 2, 5], S)"}
+ordena(L, S) :- permuta(L, S), ordenada(S).
+```
+
+::: {.alerta .fragment}
+É a **definição** de ordenação, mas no pior caso examina as $n!$ permutações:
+8 elementos em ordem decrescente ≈ 470.000 inferências; com 10, o limite dos blocos é ultrapassado.
+
+Experimente `inferencias(ordena([8, 7, 6, 5, 4, 3, 2, 1], S), N)`.
+:::
+
+::: nota-livro
+Algoritmos eficientes de ordenação: capítulo 13.
+:::
+
+# Um predicado, vários usos {.secao background-color="#1d2b3d"}
+
+## Modos de uso
+
+`+` dado (entrada) · `-` variável (saída) · `?` qualquer um
+
+::: pequeno
+| Modo | Exemplo | Efeito |
+|---|---|---|
+| `conc(+, +, -)` | `conc([a], [b, c], L)` | concatena |
+| `conc(-, -, +)` | `conc(A, B, [a, b, c])` | divide de todas as formas |
+| `conc(-, +, +)` | `conc(A, [c], [a, b, c])` | encontra o início que falta |
+| `conc(+, +, +)` | `conc([a], [b], [a, b])` | verifica |
+| `pertence(-, +)` | `pertence(X, [a, b, c])` | gera os elementos |
+| `apaga(+, +, -)` | `apaga(b, [a, b, c], L)` | remove |
+| `apaga(-, +, -)` | `apaga(X, [a, b, c], L)` | escolhe um elemento |
+| `apaga(+, -, +)` | `apaga(x, L, [a, b])` | insere |
+:::
+
+::: {.alerta .fragment}
+Nem todo modo funciona: `comprimento(-, +)` não termina, e predicados com `is/2` exigem argumentos dados. Documente os modos num comentário.
+:::
+
+## Resumo
+
+::: incremental
+- Recursão = **caso base** + **caso recursivo** que reduz o problema
+- Lista = `[]` ou `[Cabeca | Cauda]`; o padrão `[X | Y]` está em quase todo predicado
+- `pertence`, `conc`, `apaga`: **relações** que funcionam em vários sentidos
+- Com `conc` se definem `ultimo`, `prefixo`, `sufixo`, `sublista` em uma linha
+- **Acumuladores** evitam trabalho repetido: `inverte` é linear, `reversa` é quadrática
+- **Gerar e testar** é declarativo, mas pode ser muito lento
+:::
+
+## Exercícios
+
+::: pequeno
+1. `nesimo(N, L, X)`: `X` é o `N`-ésimo elemento de `L`. Funciona no modo `nesimo(-, +, +)`?
+2. Usando só `conc/3`: `primeiro_ultimo(L)`, `adjacentes(X, Y, L)` e `trocaPU(L, L1)`
+3. `palindromo(L)`, como `[a, r, a, r, a]`
+4. `retira_todos(X, L, L1)`, com uma única resposta (dica: `\=`)
+5. `quantas(X, L, N)`: número de ocorrências de `X` em `L`
+6. `duplica(L, L1)`: `duplica([a, b], L)` dá `[a, a, b, b]`. Use nos dois sentidos
+7. `plana(L, L1)`: `plana([a, [b, [c, d]], [], e], L)` dá `[a, b, c, d, e]`
+8. `uniao/3`, `intersecao/3` e `diferenca/3` com listas como conjuntos
+9. `comprimento/2` com acumulador; compare as inferências
+10. Por que `comprimento(L, 2)` não termina na segunda resposta? Esboce a árvore SLD
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 7 do livro.
+:::

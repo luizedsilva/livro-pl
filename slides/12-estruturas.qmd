@@ -1,0 +1,548 @@
+---
+title: "Pilhas, Filas, Árvores e Grafos"
+subtitle: "Capítulo 12 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Implementar estruturas de dados clássicas com **termos** e **listas**
+- Percorrer **árvores** e **grafos** recursivamente
+
+::: nota-livro
+Livro: capítulo 12
+:::
+
+## Estruturas sem tipos especiais
+
+- Prolog não tem tipos para pilhas, filas, árvores ou grafos
+- Tudo é construído com **listas**, **termos compostos** e **fatos**
+
+::: {.destaque .fragment}
+Uma operação é uma **relação** entre a estrutura antes e depois.
+Empilhar relaciona um elemento, uma pilha e a pilha com o elemento no topo.
+:::
+
+::: {.nota-livro .fragment}
+Árvores e grafos são desenhados com `:- use_rendering(graphviz).`, como o `chess` do capítulo 11. No SWI-Prolog instalado, apague essa linha.
+:::
+
+# Pilha {.secao background-color="#1d2b3d"}
+
+## Pilha: o último a entrar é o primeiro a sair
+
+*LIFO*: *last in, first out*. O **topo** da pilha é a **cabeça** da lista.
+
+```{.prolog .executavel programa="pilha" consulta="empLista([a,b,c], [], P), desempilha(X, P, P1)"}
+empilha(X, P, [X|P]).
+desempilha(X, [X|P], P).
+topo(X, [X|_]).
+pilha_vazia([]).
+
+empLista([], P, P).
+empLista([X|Xs], P0, P) :-
+    empilha(X, P0, P1),
+    empLista(Xs, P1, P).
+```
+
+::: pequeno
+`empLista(L, P0, P)` empilha, em ordem, os elementos de `L` sobre `P0`.
+:::
+
+## Observações sobre a pilha
+
+::: incremental
+- Resposta: `P = [c,b,a]`, `X = c`, `P1 = [b,a]`: sai `c`, o último que entrou
+- Empilhar e desempilhar só olham a cabeça: tempo **constante**
+- Desempilhar da pilha vazia **falha**: `[]` não unifica com `[X|P]`
+- `empilha(X, P, P1)` vale exatamente quando `desempilha(X, P1, P)` vale
+:::
+
+::: {.destaque .fragment}
+Uma única definição serve para os dois sentidos de uma operação.
+:::
+
+# Fila {.secao background-color="#1d2b3d"}
+
+## Fila: o primeiro a entrar é o primeiro a sair
+
+*FIFO*: *first in, first out*. A frente da fila é a cabeça; inserir põe no **fim**.
+
+```{.prolog .executavel programa="fila" consulta="insLista([a,b,c], [], F), retira(X, F, F1)"}
+insere(X, F, F1) :- append(F, [X], F1).
+retira(X, [X|F], F).
+fila_vazia([]).
+
+insLista([], F, F).
+insLista([X|Xs], F0, F) :-
+    insere(X, F0, F1),
+    insLista(Xs, F1, F).
+```
+
+::: pequeno
+Resposta: `F = [a,b,c]`, `X = a`, `F1 = [b,c]`: sai `a`, o primeiro que entrou.
+:::
+
+## O custo escondido
+
+::: {.alerta}
+Para colocar um elemento no fim, `append/3` percorre a **fila inteira**.
+Inserir em uma fila com mil elementos: mil passos.
+:::
+
+::: fragment
+O problema: não há acesso direto ao **fim** da lista.
+:::
+
+## Listas de diferença
+
+Representar a fila por um par `F-Fim`, em que `Fim` é uma **variável** no lugar do final de `F`.
+
+| Par | Fila |
+|---|---|
+| `F-F` | vazia |
+| <code>[a &#124; Fim]-Fim</code> | `a` |
+| <code>[a,b,c &#124; Fim]-Fim</code> | `a`, `b`, `c` |
+
+::: {.destaque .fragment}
+Inserir é só ligar a variável `Fim` a `[X|NovoFim]`, sem percorrer nada.
+:::
+
+## Fila com lista de diferença
+
+::: pequeno
+```{.prolog .executavel programa="fila-dif" consulta="exemplo(X, F)"}
+fila_vazia(F-F).
+
+insere(X, F-[X|Fim], F-Fim).
+
+retira(X, F0-Fim, F-Fim) :-
+    F0 \== Fim,          % a fila não está vazia
+    F0 = [X|F].
+
+exemplo(X, F) :-
+    fila_vazia(F0),
+    insere(a, F0, F1),
+    insere(b, F1, F2),
+    insere(c, F2, F3),
+    retira(X, F3, F).
+```
+:::
+
+## Lendo `insere` e `retira`
+
+::: incremental
+- `insere`: na entrada `F-[X|Fim]`, o antigo fim foi ligado a `[X|Fim]`
+  - `X` passa a ser o último, `Fim` é o novo fim
+  - tudo por **unificação**, em um único passo
+- `retira`: o teste `F0 \== Fim` impede retirar da fila vazia
+  - sem ele, `F0 = [X|F]` **inventaria** um elemento
+:::
+
+::: fragment
+```
+X = a,
+F = [b,c|_A]-_A.
+```
+Sobram `b` e `c`, seguidos do fim ainda em aberto, `_A`.
+:::
+
+# Árvore binária {.secao background-color="#1d2b3d"}
+
+## Árvore binária
+
+Uma árvore binária é **vazia** ou é um nó (a raiz) com duas subárvores, **esquerda** e **direita**, que também são árvores binárias.
+
+::: {.columns}
+::: {.column width="50%"}
+```
+        a
+      /   \
+     b     c
+    /     / \
+   d     e   f
+          \
+           g
+```
+:::
+
+::: {.column width="50%"}
+No exemplo:
+
+- `b` tem só o filho esquerdo
+- `e` tem só o filho direito
+:::
+:::
+
+## Representação com fatos
+
+::: pequeno
+```{.prolog .executavel programa="arvore" consulta="preordem(a)"}
+:- use_rendering(graphviz).
+
+% no(Raiz, Esq, Dir); [] indica que o filho não existe
+no(a, b, c).
+no(b, d, []).
+no(c, e, f).
+no(d, [], []).
+no(e, [], g).
+no(f, [], []).
+no(g, [], []).
+
+preordem(X) :-
+    no(X, E, D),
+    write(X), write(' '),
+    preordem(E),
+    preordem(D).
+preordem([]).
+```
+:::
+
+## Percurso em pré-ordem
+
+**Pré-ordem**: a raiz, depois a subárvore esquerda inteira, depois a direita.
+
+```
+a b d c e g f
+```
+
+::: incremental
+- A primeira cláusula só se aplica a um nó que **existe**: começa buscando `no(X, E, D)`
+- Quando `X` é `[]`, essa busca falha
+- A segunda cláusula encerra o percurso daquela subárvore sem escrever nada
+:::
+
+## Representação com termos
+
+Os fatos descrevem **uma** árvore fixa. Para construir e modificar árvores, use um **termo**: `arv(Raiz, Esq, Dir)`, com `[]` para a árvore vazia.
+
+```{.prolog .executavel programa="arvore" consulta="arvore(a, T)"}
+arvore([], []).
+arvore(X, arv(X, E, D)) :-
+    no(X, XE, XD),
+    arvore(XE, E),
+    arvore(XD, D).
+```
+
+::: pequeno
+`Esq` e `Dir` agora são **subárvores**, e não nomes de nós.
+:::
+
+## A árvore como um termo
+
+```
+T = arv(a, arv(b, arv(d,[],[]), []),
+           arv(c, arv(e, [], arv(g,[],[])),
+                  arv(f,[],[]))).
+```
+
+::: fragment
+Difícil de ler à medida que a árvore cresce. Melhor **desenhar**:
+
+- `desenha/2` transforma a árvore em um termo `digraph(...)`
+- uma lista de declarações do Graphviz:
+  - `a` declara o nó `a`
+  - `a -> b` declara uma aresta de `a` para `b`
+  - `node([shape=circle])` pede nós redondos
+:::
+
+## Desenhando árvores
+
+::: pequeno
+```{.prolog .executavel programa="arvore" consulta="arvore(a, T), desenha(T, G)"}
+desenha(A, digraph(Declaracoes)) :-
+    itens(A, Itens),
+    Declaracoes = [ordering=out, node([shape=circle]) | Itens].
+
+itens([], []).
+itens(arv(X, E, D), [X|Itens]) :-
+    ligacoes(X, E, D, Ligacoes),
+    itens(E, IE),
+    itens(D, ID),
+    append([Ligacoes, IE, ID], Itens).
+
+ligacoes(X, E, D, L) :-
+    (   E == [], D == []
+    ->  L = []                      % folha: não há ligações
+    ;   ligacao(X, esq, E, LE),
+        invisivel(X, meio, LM),
+        ligacao(X, dir, D, LD),
+        append([LE, LM, LD], L)
+    ).
+
+ligacao(X, _, arv(F, _, _), [X -> F]).
+ligacao(X, Lado, [], L) :- invisivel(X, Lado, L).
+
+invisivel(X, Lado, [node(V, [style=invis, label=""]),
+                    edge(X -> V, [style=invis])]) :-
+    V = vazio(X, Lado).
+```
+:::
+
+## Como o desenho é montado
+
+::: incremental
+- `itens/2` percorre a árvore em **pré-ordem** e monta a lista de declarações: o nó, as ligações com os filhos, depois as subárvores
+- O Graphviz não sabe o que é filho **esquerdo** ou **direito**
+- `ordering=out`: os filhos aparecem na ordem das arestas
+- Quando falta um filho, ele seria desenhado logo abaixo do pai
+- Solução: **nós invisíveis** (`style=invis`), que ocupam espaço
+  - um no meio, entre os filhos, e outro no lugar do filho que falta
+:::
+
+## Árvore binária de busca
+
+Cada nó guarda um valor, e para **todo** nó:
+
+- os valores da subárvore **esquerda** são **menores** que o da raiz
+- os da subárvore **direita** são **maiores**
+
+::: fragment
+Para inserir `X`:
+
+- compare `X` com a raiz e desça para a esquerda ou para a direita
+- até encontrar uma subárvore vazia, onde fica o novo nó
+- se `X` já estiver na árvore, nada muda
+:::
+
+## Inserção, busca e percurso
+
+::: pequeno
+```{.prolog .executavel programa="arvore" consulta="insLista([5,3,8,1,4,9,7], [], A), desenha(A, G)"}
+insere(X, [], arv(X, [], [])).
+insere(X, arv(X, E, D), arv(X, E, D)).
+insere(X, arv(R, E, D), arv(R, E1, D)) :-
+    X < R,
+    insere(X, E, E1).
+insere(X, arv(R, E, D), arv(R, E, D1)) :-
+    X > R,
+    insere(X, D, D1).
+
+insLista([], A, A).
+insLista([X|Xs], A0, A) :-
+    insere(X, A0, A1),
+    insLista(Xs, A1, A).
+
+busca(X, arv(X, _, _)).
+busca(X, arv(R, E, _)) :- X < R, busca(X, E).
+busca(X, arv(R, _, D)) :- X > R, busca(X, D).
+
+emordem([]).
+emordem(arv(X, E, D)) :-
+    emordem(E),
+    write(X), write(' '),
+    emordem(D).
+```
+:::
+
+## Uma árvore nova a cada inserção
+
+::: {.columns}
+::: {.column width="40%"}
+Inserindo 5, 3, 8, 1, 4, 9, 7:
+
+```
+        5
+      /   \
+     3     8
+    / \   / \
+   1   4 7   9
+```
+:::
+
+::: {.column width="60%"}
+::: {.destaque}
+`insere/3` **não modifica** a árvore: um termo nunca muda depois de construído.
+:::
+
+::: fragment
+- Ele relaciona a árvore antiga com uma árvore **nova**
+- A nova compartilha as subárvores que não foram alteradas
+- O mesmo vale para as pilhas e filas
+:::
+:::
+:::
+
+## Busca e percurso em ordem
+
+::: incremental
+- A **busca** segue o caminho da inserção: `busca(4, A)` tem sucesso, `busca(6, A)` falha
+- **Em ordem**: subárvore esquerda, raiz, subárvore direita
+- Em uma árvore de busca, visita os valores em **ordem crescente**
+:::
+
+::: fragment
+```prolog
+?- insLista([5,3,8,1,4,9,7], [], A), emordem(A), nl.
+1 3 4 5 7 8 9
+```
+:::
+
+::: {.alerta .fragment}
+A forma depende da **ordem de inserção**: com `[1,3,4,5,7,8,9]`, a árvore vira uma longa sequência, e buscar é como percorrer uma lista.
+:::
+
+# Grafos {.secao background-color="#1d2b3d"}
+
+## Grafos
+
+Um **grafo** tem **vértices** (nós) e **arestas** (arcos), que ligam pares de vértices.
+
+::: {.columns}
+::: {.column width="50%"}
+```
+    c
+   / \
+  d   b --- a
+   \ /
+    e
+    |
+    f
+```
+:::
+
+::: {.column width="50%"}
+- Árvores são um caso particular de grafo
+- Representação mais simples: **um fato por aresta**
+- Exemplo: 6 vértices e 6 arestas
+:::
+:::
+
+## O grafo em Prolog
+
+::: pequeno
+```{.prolog .executavel programa="grafo" consulta="desenho(G)"}
+:- use_rendering(graphviz).
+
+arco_(d, c).
+arco_(d, e).
+arco_(c, b).
+arco_(f, e).
+arco_(e, b).
+arco_(b, a).
+
+arco(X, Y) :- arco_(X, Y).
+arco(X, Y) :- arco_(Y, X).
+
+nodo(X) :- arco(X, _).
+nodos(L) :- setof(X, nodo(X), L).
+
+desenho(graph([node([shape=circle]) | Arestas])) :-
+    findall(X - Y, arco_(X, Y), Arestas).
+```
+:::
+
+## Lendo o programa
+
+::: incremental
+- Arestas **sem direção**: `arco_/2` guarda cada aresta uma só vez, `arco/2` consulta nos dois sentidos
+- Em um **grafo dirigido**, bastariam os fatos
+- `nodos/1` usa `setof/3` (capítulo 9): todos os vértices, sem repetições, em ordem
+  - `nodos(L)` dá `L = [a,b,c,d,e,f]`
+- `desenho/1` entrega as arestas `X - Y` ao renderizador
+  - `graph`: arestas sem seta; `digraph`: com seta
+:::
+
+## Caminhos
+
+Dois vértices estão **ligados** quando há um caminho de arestas entre eles. Como `antecessor` (capítulo 5):
+
+```{.prolog .executavel programa="grafo" consulta="ligado(f, a)"}
+ligado(X, Y) :- arco(X, Y).
+ligado(X, Z) :- arco(X, Y), ligado(Y, Z).
+```
+
+::: {.alerta .fragment}
+`ligado(f, a)` responde `true`… e de novo, sem fim.
+`ligado(f, x)` **nunca termina** (no livro online, para no limite de inferências).
+:::
+
+## Ciclos
+
+::: incremental
+- O grafo tem **ciclos**: de `b` a `c`, `d`, `e` e de volta a `b`
+- Com arestas nos dois sentidos: de `f` a `e` e de `e` de volta a `f`
+- `ligado/2` não lembra por onde já passou e pode dar voltas para sempre
+- Em `antecessor` isso não acontecia: uma árvore genealógica não tem ciclos
+:::
+
+::: {.destaque .fragment}
+Solução: guardar os vértices **já visitados** e nunca passar duas vezes pelo mesmo.
+:::
+
+## Caminho sem repetir vértices
+
+```{.prolog .executavel programa="grafo" consulta="caminho(f, a, C)"}
+caminho(X, Y, C) :- caminho(X, Y, [X], C).
+
+caminho(X, Y, Visitados, [Y|Visitados]) :-
+    arco(X, Y),
+    \+ member(Y, Visitados).
+caminho(X, Z, Visitados, C) :-
+    arco(X, Y),
+    \+ member(Y, Visitados),
+    caminho(Y, Z, [Y|Visitados], C).
+```
+
+::: pequeno
+Um argumento a mais: a lista dos visitados, que começa com o vértice de partida.
+:::
+
+## O caminho encontrado
+
+```
+C = [a,b,e,f] ;
+C = [a,b,c,d,e,f] ;
+false.
+```
+
+::: incremental
+- Só segue para um vizinho que **não** está na lista, e o acrescenta
+- No destino, a lista de visitados **é o caminho**
+- Aparece de trás para frente: cada vértice novo entra na frente
+- A busca **sempre termina**: há um número finito de caminhos sem repetição
+:::
+
+## Destacando um caminho
+
+```{.prolog .executavel programa="grafo" consulta="caminho(f, a, C), destaca(C, G)"}
+destaca(C, graph([node([shape=circle]) | Arestas])) :-
+    findall(edge(X - Y, Atributos),
+            ( arco_(X, Y), atributos(X, Y, C, Atributos) ),
+            Arestas).
+
+atributos(X, Y, C, [color=red, penwidth=3]) :-
+    ( nextto(X, Y, C) ; nextto(Y, X, C) ), !.
+atributos(_, _, _, []).
+```
+
+::: pequeno
+Aresta no caminho: vértices **lado a lado** na lista (`nextto/3`). Peça a próxima resposta.
+:::
+
+## Resumo
+
+::: incremental
+- Estruturas de dados são **listas**, **termos** e **fatos**; operações são **relações**
+- **Pilha**: topo na cabeça da lista, operações em tempo constante
+- **Fila**: com `append/3` inserir é linear; com **lista de diferença**, um passo
+- **Árvore**: fatos `no/3` ou termos `arv(R, E, D)`; percursos pré-ordem e em ordem
+- **Árvore de busca**: inserção cria uma árvore nova; a forma depende da ordem
+- **Grafo**: fatos por aresta; caminhos precisam da lista de **visitados** por causa dos ciclos
+:::
+
+## Exercícios
+
+::: pequeno
+1. `emordem/2`, `preordem/2` e `posordem/2` que devolvem a lista de nós na ordem do percurso
+2. Modifique `emordem/1` para escrever só as **folhas**
+3. `altura/2`; compare as árvores de `[5,3,8,1,4,9,7]` e `[1,3,4,5,7,8,9]`
+4. Árvore de busca com fatos dinâmicos `no(Info, Esq, Dir)` e um menu de opções (capítulo 10)
+5. `balanceado/1`: use uma pilha para verificar parênteses e colchetes
+6. `vizinhos(X, L)` e `menor_caminho(X, Y, C)`
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 12 do livro.
+:::

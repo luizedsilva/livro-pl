@@ -1,0 +1,526 @@
+---
+title: "Programação Procedural e Base Dinâmica"
+subtitle: "Capítulo 10 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Expressar **sequência**, **seleção** e **repetição** em Prolog
+- **Ler** e **escrever** dados
+- Alterar a **base de conhecimento** durante a execução
+
+::: {.alerta .fragment}
+Recursos úteis, mas a usar com moderação: eles se afastam da leitura lógica do programa.
+:::
+
+::: nota-livro
+Livro: capítulo 10
+:::
+
+# Lendo dados nos blocos executáveis {.secao background-color="#1d2b3d"}
+
+## `read/1` sem teclado
+
+- `read(X)` lê um termo digitado pelo usuário e o unifica com `X`
+- Os blocos executáveis **não têm teclado** ligado ao Prolog
+- Por isso, o programa `procedural` começa com dois auxiliares:
+  - `com_entrada(Texto, Objetivo)`: executa `Objetivo` lendo os dados de `Texto`
+  - `le(X)`: lê com `read/1` e mostra o termo lido, como se tivesse sido digitado
+
+::: {.destaque .fragment}
+No interpretador, os programas rodam direto, com o teclado.
+Nos blocos e no SWISH, use `com_entrada/2`.
+:::
+
+## Os auxiliares `com_entrada/2` e `le/1`
+
+::: pequeno
+```{.prolog .executavel programa="procedural" consulta="com_entrada(&quot;ana. 3.&quot;, (le(X), le(Y)))"}
+% com_entrada(Texto, Objetivo): executa o Objetivo lendo os dados
+% do Texto, em vez do teclado
+com_entrada(Texto, Objetivo) :-
+    open_string(Texto, Entrada),
+    current_input(Teclado),
+    set_input(Entrada),
+    call_cleanup(Objetivo, (set_input(Teclado), close(Entrada))).
+
+% le(X): lê um termo; se ele não vier do teclado, mostra o que foi
+% lido, como se tivesse sido digitado
+le(X) :-
+    read(X),
+    (   current_input(S), stream_property(S, tty(true))
+    ->  true
+    ;   print(X), nl
+    ).
+```
+:::
+
+::: nota-livro
+Não é preciso entender os detalhes: basta saber usar `com_entrada/2`.
+:::
+
+# Sequência, seleção e repetição {.secao background-color="#1d2b3d"}
+
+## Sequência
+
+As condições de uma regra são executadas da esquerda para a direita:
+
+::: pequeno
+```{.prolog .executavel programa="procedural" consulta="com_entrada(&quot;5.&quot;, prog)"}
+prog :-
+    ledado(D),
+    calcula(D, R),
+    escreve(R).
+
+ledado(X) :-
+    write('Digite um valor: '),
+    le(X).
+
+calcula(D, R) :- R is D * D.
+
+escreve(X) :-
+    write('O quadrado é '),
+    write(X), nl.
+```
+:::
+
+## Sequência: observações
+
+```
+Digite um valor: 5
+O quadrado é 25
+```
+
+::: incremental
+- No interpretador: a consulta é `prog.`, e o usuário digita `5.`
+- O **ponto final** é obrigatório: `read/1` lê um **termo** Prolog
+- Um predicado para cada tarefa: ler, calcular, escrever
+  — a organização em procedimentos das linguagens imperativas
+:::
+
+## Seleção {.scrollable}
+
+- Uma regra já é uma seleção: a conclusão vale **se** as condições valem
+- Dentro de uma regra: `( Condicao -> Entao ; Senao )` (capítulo 9)
+
+```{.prolog .executavel programa="procedural" consulta="menor(3, 20, X)"}
+menor(X, Y, M) :-
+    ( X < Y -> M = X ; M = Y ).
+
+sinal(X, S) :-
+    (   X > 0 -> S = positivo
+    ;   X < 0 -> S = negativo
+    ;   S = zero
+    ).
+```
+
+::: {.pequeno .fragment}
+`sinal/2`: como `if`, `else if`, `else`.
+:::
+
+## Repetição por recursão
+
+O Prolog não tem comandos de repetição: a forma natural é a recursão.
+
+```{.prolog .executavel programa="procedural" consulta="conta(1, 5)"}
+conta(I, N) :- I > N.
+conta(I, N) :-
+    I =< N,
+    write(I), nl,
+    I1 is I + 1,
+    conta(I1, N).
+```
+
+::: fragment
+Equivale a `for (i = 1; i <= n; i++)`: a primeira cláusula é a condição de parada.
+:::
+
+## Lendo até o fim
+
+`soma_lidos(S)` lê números até ler `fim` e devolve a soma:
+
+```{.prolog .executavel programa="procedural" consulta="com_entrada(&quot;4. 6. 10. fim.&quot;, soma_lidos(S))"}
+soma_lidos(S) :-
+    le(X),
+    (   X == fim
+    ->  S = 0
+    ;   soma_lidos(S1),
+        S is S1 + X
+    ).
+```
+
+## Repetição por falha
+
+Um objetivo com várias soluções seguido de `fail`: **laço dirigido por falha**.
+
+```{.prolog .executavel programa="procedural" consulta="escreve_pais"}
+pai(joao, jose).
+pai(jose, pedro).
+pai(jose, paulo).
+
+escreve_pais :-
+    pai(X, Y),
+    write(X), write(' é pai de '), write(Y), nl,
+    fail.
+escreve_pais.
+```
+
+::: {.pequeno .fragment}
+A segunda cláusula faz o laço terminar com sucesso; sem ela, a resposta final seria `false`.
+:::
+
+## `forall/2` como `for`
+
+Mais claro que o laço com `fail` (capítulo 9):
+
+```{.prolog .executavel programa="procedural" consulta="tabuada(7)"}
+tabuada(N) :-
+    forall(between(1, 10, I),
+           ( P is N * I,
+             format("~d x ~t~d~6| = ~t~d~12|~n", [N, I, P]) )).
+```
+
+::: {.pequeno .fragment}
+- `forall(pai(X, Y), (write(X), write(' é pai de '), write(Y), nl))`
+- `format/2`, que alinha os números em colunas, vem a seguir
+:::
+
+## O predicado `repeat`
+
+`repeat` é sempre verdadeiro e tem **infinitas soluções**. Com `fail`, cria um laço que só termina com um **corte**:
+
+```prolog
+repetir :-
+    repeat,
+        % aqui vai o que se deseja repetir
+        write('Continuar? [sim/nao] '),
+        read(Resposta),
+        ( Resposta == nao -> ! ; fail ).
+```
+
+::: fragment
+- Resposta diferente de `nao`: `fail` volta ao `repeat`
+- Resposta `nao`: o corte elimina o ponto de escolha do `repeat`
+:::
+
+## Um laço com `repeat`
+
+```{.prolog .executavel programa="procedural" consulta="com_entrada(&quot;3. 8. fim.&quot;, dobros)"}
+dobros :-
+    repeat,
+        write('Número: '),
+        le(X),
+        (   ( X == fim ; X == end_of_file )
+        ->  !
+        ;   Y is 2 * X,
+            write('O dobro é '), write(Y), nl,
+            fail
+        ).
+```
+
+::: {.pequeno .fragment}
+Sem dados, `read/1` devolve `end_of_file`: o laço termina mesmo sem o `fim`. Experimente `com_entrada("3.", dobros)`.
+:::
+
+## `repeat` ou recursão?
+
+::: {.alerta}
+O laço com `repeat` **não guarda nada** de uma volta para a outra: as variáveis perdem os valores no retrocesso.
+:::
+
+::: incremental
+- `repeat` não serve para somar os números lidos, como `soma_lidos/1`
+- … a não ser que a soma seja guardada na **base dinâmica** (fim do capítulo)
+:::
+
+# Entrada e saída {.secao background-color="#1d2b3d"}
+
+## Escrita
+
+| Predicado | Efeito |
+|---|---|
+| `write(T)`, `writeln(T)` | escreve `T` (e muda de linha) |
+| `print(T)` | escreve como o interpretador escreve as respostas |
+| `writeq(T)` | escreve com aspas quando necessário: pode ser lido de volta |
+| `write_canonical(T)` | sem operadores e com aspas (capítulo 6) |
+| `nl`, `tab(N)` | muda de linha; escreve `N` espaços |
+
+::: fragment
+- `write('Ana Maria')` → `Ana Maria`; `writeq('Ana Maria')` → `'Ana Maria'`
+- `write` para mensagens; `writeq` para texto que o Prolog vai ler de novo
+:::
+
+## O predicado `format`
+
+`format(Formato, Argumentos)`: as **diretivas** `~` são substituídas pelos argumentos, em ordem.
+
+::: pequeno
+| Diretiva | Efeito | Exemplo | Saída |
+|---|---|---|---|
+| `~w` | termo, como `write` | `format("~w", [f(X)])` | `f(_123)` |
+| `~q` | termo, como `writeq` | `format("~q", ['Ana'])` | `'Ana'` |
+| `~a` | átomo | `format("~a", [ana])` | `ana` |
+| `~d` | inteiro | `format("~d", [42])` | `42` |
+| `~2f` | real com 2 casas | `format("~2f", [3.14159])` | `3.14` |
+| `~s` | string | `format("~s", ["texto"])` | `texto` |
+| `~n`, `~~` | muda de linha; escreve `~` | | |
+:::
+
+## `format`: exemplo e colunas
+
+```prolog
+?- format("~a tem ~d anos e ~2f m de altura~n", [ana, 20, 1.6549]).
+ana tem 20 anos e 1.65 m de altura
+```
+
+::: incremental
+- Um único argumento dispensa a lista; nenhum: `format("Fim~n")`
+- `~N|`: **parada de coluna** na posição `N`; `~t`: onde vai o preenchimento
+- `~t~d~6|`: número alinhado à direita, terminando na coluna 6
+- `~w~t~15|`: texto alinhado à esquerda, até a coluna 15
+:::
+
+::: {.pequeno .fragment}
+```
+7 x  1 =   7
+7 x 10 =  70
+```
+:::
+
+## Leitura
+
+`read(X)` lê um **termo** Prolog, terminado por ponto:
+
+::: incremental
+- `25.` → o número 25; `ana.` → o átomo `ana`
+- `'Ana Maria'.` precisa das aspas (maiúscula e espaço)
+- `Ana.` é lido como uma **variável**!
+- `data(10, maio, 2026).` e `[1, 2, 3].`: estrutura e lista
+- Sem mais nada para ler: `end_of_file`
+:::
+
+::: {.pequeno .fragment}
+Para ler uma linha como texto, sem ponto: `read_line_to_string(user_input, S)`,
+e depois `number_string(N, S)` ou `atom_string(A, S)`.
+:::
+
+## Arquivos
+
+**Fluxos** (*streams*): `open(Nome, Modo, Fluxo)`, com modo `read`, `write` ou `append`.
+
+```prolog
+grava_contatos(Arquivo) :-
+    open(Arquivo, write, F),
+    forall(contato(Nome, Telefone),
+           format(F, "~q.~n", [contato(Nome, Telefone)])),
+    close(F).
+```
+
+::: {.pequeno .fragment}
+- Grava os fatos de `contato/2`, um por linha; `~q` mantém as aspas
+- O arquivo pode ser carregado com `consult/1` ou lido com `read(F, Termo)`
+- Blocos e SWISH não acessam arquivos: use o interpretador
+:::
+
+# Base dinâmica {.secao background-color="#1d2b3d"}
+
+## Alterando a base de conhecimento
+
+::: pequeno
+| Predicado | Efeito |
+|---|---|
+| `:- dynamic(Nome/Aridade).` | o predicado pode ser modificado durante a execução |
+| `assertz(Clausula)` | acrescenta a cláusula **depois** das do predicado |
+| `asserta(Clausula)` | acrescenta a cláusula **antes** das do predicado |
+| `assert(Clausula)` | o mesmo que `assertz` (forma antiga) |
+| `retract(Clausula)` | remove a primeira cláusula que unifica |
+| `retractall(Cabeca)` | remove todas as cláusulas cuja cabeça unifica |
+| `abolish(Nome/Aridade)` | remove as cláusulas e a declaração |
+:::
+
+::: {.pequeno .fragment}
+`dynamic` é necessário também para predicados sem nenhuma cláusula no início: sem ele, chamá-los dá erro de predicado desconhecido (capítulo 4).
+:::
+
+## Cadastrando fatos
+
+```{.prolog .executavel programa="fatos" consulta="cadastra([a, b, c]), apaga(b), listafatos"}
+:- dynamic(fato/1).
+
+cadastra([]).
+cadastra([A | B]) :- assertz(fato(A)), cadastra(B).
+
+apaga(A) :- retract(fato(A)).
+
+listafatos :-
+    fato(X),
+    writeln(X),
+    fail.
+listafatos.
+
+limpa :- abolish(fato/1).
+```
+
+::: {.pequeno .fragment}
+`listafatos/0` é um laço dirigido por falha. A consulta escreve `a` e `c`.
+:::
+
+## A base dinâmica nos blocos
+
+::: incremental
+- No interpretador, `assertz` e `retract` **permanecem** até o programa ser recarregado
+- Nos blocos e no SWISH, o programa é **recarregado** a cada **Executar**
+- A base volta ao estado inicial
+:::
+
+::: {.destaque .fragment}
+Nos exemplos, as alterações e as consultas que dependem delas vão **na mesma consulta**:
+`cadastra([a, b, c]), apaga(b), listafatos`
+:::
+
+## Contadores
+
+"Mudar o valor" = retirar o fato antigo e acrescentar um novo:
+
+```{.prolog .executavel programa="contador" consulta="incrementa, incrementa, incrementa, contador(N)"}
+:- dynamic(contador/1).
+contador(0).
+
+incrementa :-
+    retract(contador(N)),
+    N1 is N + 1,
+    assertz(contador(N1)).
+```
+
+::: {.pequeno .fragment}
+- Imita uma **variável global** de uma linguagem imperativa
+- `retract(contador(N))` unifica `N` com o valor atual **e** remove o fato
+:::
+
+## Memorização
+
+```{.prolog .executavel programa="memo" consulta="fibm(30, F)"}
+:- dynamic(fib_memo/2).
+
+fibm(N, F) :- fib_memo(N, F), !.     % já foi calculado
+fibm(N, F) :-
+    N < 2, F = N.
+fibm(N, F) :-
+    N >= 2,
+    N1 is N - 1, N2 is N - 2,
+    fibm(N1, F1),
+    fibm(N2, F2),
+    F is F1 + F2,
+    assertz(fib_memo(N, F)).          % guarda para a próxima vez
+```
+
+## Memorização e tabulação
+
+::: incremental
+- A primeira cláusula procura o resultado na base; o corte evita recalcular
+- A última guarda cada valor calculado com `assertz`
+- **Memorização** (*memoization*): cada valor é calculado **uma única vez**
+- `fibm(30, F)`: algumas centenas de inferências, contra milhões de `fib` (capítulo 8)
+:::
+
+::: {.destaque .fragment}
+**Tabulação** (*tabling*) no SWI-Prolog: basta `:- table fib/2.` antes da definição simples.
+Também resolve alguns casos de recursão à esquerda (capítulo 4).
+:::
+
+## Agenda de telefones
+
+::: pequeno
+```{.prolog .executavel programa="procedural" consulta="com_entrada(&quot;1. ana. '3599-1234'. 1. bruno. '3599-9876'. 2. 3. ana. 2. 0.&quot;, agenda)"}
+:- dynamic(contato/2).
+
+agenda :-
+    repeat,
+        nl, writeln('1 - inserir  2 - listar  3 - apagar  0 - sair'),
+        write('Opção: '), le(Opcao),
+        executa(Opcao),
+        ( Opcao == 0 ; Opcao == end_of_file ), !.
+
+executa(1) :-
+    write('Nome: '), le(Nome),
+    write('Telefone: '), le(Telefone),
+    assertz(contato(Nome, Telefone)),
+    writeln('Contato inserido.').
+executa(2) :-
+    forall(contato(Nome, Telefone),
+           format("~w~t~15|~w~n", [Nome, Telefone])).
+executa(3) :-
+    write('Nome: '), le(Nome),
+    (   retract(contato(Nome, _))
+    ->  writeln('Contato apagado.')
+    ;   writeln('Contato não encontrado.')
+    ).
+executa(0) :- writeln('Até logo!').
+executa(end_of_file).
+executa(Opcao) :-
+    \+ member(Opcao, [0, 1, 2, 3, end_of_file]),
+    writeln('Opção inválida.').
+```
+:::
+
+## A agenda em funcionamento
+
+A consulta simula uma sessão: insere dois contatos, lista, apaga um, lista de novo e sai.
+
+```
+1 - inserir  2 - listar  3 - apagar  0 - sair
+Opção: 1
+Nome: ana
+Telefone: '3599-1234'
+Contato inserido.
+```
+
+::: {.incremental .pequeno}
+- O telefone vai entre aspas: `3599-1234` seria a estrutura `3599 - 1234`
+- `( Opcao == 0 ; Opcao == end_of_file )` falha para as outras opções, e o `repeat` mostra o menu de novo
+- Na opção 0, o corte encerra o laço
+:::
+
+## Cuidados com a base dinâmica
+
+::: incremental
+- **Não é desfeita no retrocesso**: `(assertz(fato(x)), fail ; true), fato(Y)` encontra `fato(x)`
+- O significado passa a depender da **ordem de execução**: a leitura lógica não basta
+- **Estado global** dificulta a depuração e o reaproveitamento, como variáveis globais
+:::
+
+::: {.destaque .fragment}
+Prefira passar valores como argumentos, com **acumuladores** (capítulos 7 e 8).
+Use a base dinâmica quando a informação deve sobreviver entre consultas, ou quando o programa **aprende** (sistemas especialistas, capítulo 17).
+:::
+
+## Resumo
+
+::: incremental
+- **Sequência**: condições da esquerda para a direita; **seleção**: cláusulas e `->`
+- **Repetição**: recursão, laço dirigido por falha, `forall/2` e `repeat`
+- `write`, `writeq`, `format` para escrever; `read` lê **termos** terminados por ponto
+- `assertz`, `asserta`, `retract`, `retractall` alteram a base; declare com `dynamic`
+- Contadores e **memorização** com a base dinâmica; **tabulação** automática
+- A base dinâmica não é desfeita no retrocesso: use com moderação
+:::
+
+## Exercícios
+
+::: pequeno
+1. Ler dois números e escrever o maior, com a estrutura de `prog/0` e se-então-senão
+2. `media_lidos(M)`: lê números até `fim`. E se o primeiro termo for `fim`?
+3. `quadrado(N)` e `triangulo(N)` de asteriscos, com `forall/2` e `between/3`
+4. `tabela_quadrados(N)` com `format/2`: número, quadrado e raiz com 3 casas, alinhados
+5. Jogo de adivinhação com `secreto(37)` e `repeat`; depois, conte as tentativas na base dinâmica
+6. Agenda: opção 4 – buscar; a opção 1 não aceita nome já cadastrado
+7. `conta_chamadas(G, N)`: quantas vezes `pai/2` é chamado
+8. `fatorial/2` com memorização e com `:- table`. Compare as inferências para `fatorial(100, F)`
+9. Por que `incrementa, fail ; contador(N)` responde `N = 1`? Use o modelo de caixas
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 10 do livro.
+:::

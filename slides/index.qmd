@@ -1,0 +1,43 @@
+---
+title: "Programação Lógica com Prolog"
+subtitle: "Slides das aulas"
+format:
+  html:
+    theme: cosmo
+    toc: false
+    page-layout: article
+---
+
+Um conjunto de slides para cada capítulo do livro. Os blocos de código Prolog podem ser executados durante a aula: digite a consulta e clique em **Executar**.
+
+Na apresentação: <kbd>F</kbd> tela cheia, <kbd>S</kbd> notas do apresentador, <kbd>M</kbd> menu, <kbd>Esc</kbd> visão geral. Para gerar um PDF, abra o deck com `?print-pdf` no fim do endereço e imprima pelo navegador.
+
+### Parte I · Fundamentos de Lógica
+
+1. [Introdução à Programação Lógica](01-introducao.html)
+2. [Lógica Proposicional](02-logica-proposicional.html)
+3. [Lógica de Predicados e Cláusulas](03-logica-predicados.html)
+4. [Resolução e Prova por Refutação](04-resolucao.html)
+
+### Parte II · A Linguagem Prolog
+
+5. [Fatos, Regras e Consultas](05-fatos-regras.html)
+6. [Termos e Unificação](06-termos-unificacao.html)
+7. [Recursão e Listas](07-listas-recursao.html)
+8. [Aritmética, Comparação e Depuração](08-aritmetica-depuracao.html)
+9. [Controle da Execução](09-controle.html)
+10. [Programação Procedural e Base Dinâmica](10-procedural.html)
+11. [Estudo de Caso: o Problema das N Rainhas](11-rainhas.html)
+
+### Parte III · Estruturas de Dados e Algoritmos
+
+12. [Pilhas, Filas, Árvores e Grafos](12-estruturas.html)
+13. [Ordenação](13-ordenacao.html)
+
+### Parte IV · Inteligência Artificial com Prolog
+
+14. [Busca em Espaço de Estados](14-busca.html)
+15. [Busca Heurística](15-heuristica.html)
+16. [Busca Competitiva e Jogos](16-jogos.html)
+17. [Sistemas Especialistas](17-sistemas-especialistas.html)
+18. [Gramáticas e Processamento de Linguagem Natural](18-linguagem-natural.html)

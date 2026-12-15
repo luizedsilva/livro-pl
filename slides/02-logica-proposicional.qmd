@@ -1,0 +1,606 @@
+---
+title: "Lógica Proposicional"
+subtitle: "Capítulo 2 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Representar sentenças com **proposições** e **conectivos**
+- Construir **tabelas-verdade** e reconhecer **tautologias**
+- Compreender a **implicação lógica** e as **equivalências** usadas em Prolog
+
+::: nota-livro
+Livro: capítulo 2 · Os blocos de código podem ser executados: digite a consulta e clique em **Executar**.
+:::
+
+## Dois sistemas lógicos
+
+A lógica estuda as formas corretas de raciocinar, independentemente do assunto.
+
+- **Lógica proposicional**: proposições e operadores, como $A \lor \lnot B \rightarrow C$
+- **Lógica de predicados**: relações entre objetos e quantificadores
+
+$$
+\forall X\, \forall Y\, \forall P\, \big(\mathit{pai}(P, X) \land \mathit{pai}(P, Y) \land X \neq Y \rightarrow \mathit{irmao}(X, Y)\big)
+$$
+
+::: {.destaque .fragment}
+O Prolog fica entre as duas: a **lógica de cláusulas definidas**.
+:::
+
+::: nota-livro
+Lógica de predicados e cláusulas: capítulo 3.
+:::
+
+# Proposições e conectivos {.secao background-color="#1d2b3d"}
+
+## Proposição
+
+Sentença declarativa que é **verdadeira** ou **falsa**, mas não as duas coisas.
+
+::: {.columns}
+::: {.column width="50%"}
+**São** proposições:
+
+- "Alfenas fica em Minas Gerais." (V)
+- "2 + 2 = 5." (F)
+- "Está chovendo." (depende do momento)
+:::
+
+::: {.column width="50%" .fragment}
+**Não são**:
+
+- perguntas: "Que horas são?"
+- ordens: "Feche a porta."
+- "$x > 3$", enquanto não se sabe quem é $x$
+:::
+:::
+
+::: fragment
+Só interessa o **valor-verdade**, V ou F (1 ou 0): as proposições viram letras, $p$, $q$, $r$. Também chamada de **lógica booleana**.
+:::
+
+## Conectivos lógicos
+
+::: pequeno
+| Conectivo | Símbolo | Leitura | Exemplo |
+|---|:-:|---|---|
+| negação | $\lnot p$ | não $p$ | não está chovendo |
+| conjunção | $p \land q$ | $p$ e $q$ | está chovendo e faz frio |
+| disjunção | $p \lor q$ | $p$ ou $q$ | está chovendo ou faz frio |
+| ou exclusivo | $p \oplus q$ | ou $p$ ou $q$, mas não ambos | ou cinema ou teatro |
+| implicação | $p \rightarrow q$ | se $p$, então $q$ | se chove, a rua fica molhada |
+| bicondicional | $p \leftrightarrow q$ | $p$ se e somente se $q$ | acende sse o interruptor está ligado |
+:::
+
+::: fragment
+Com $c$: está chovendo, $f$: faz frio, $m$: a rua está molhada,
+
+"se está chovendo e não faz frio, então a rua está molhada" é $c \land \lnot f \rightarrow m$.
+:::
+
+## Fórmulas
+
+Definição **recursiva**:
+
+1. toda variável proposicional é uma fórmula, e V e F também
+2. se $A$ é fórmula, $\lnot A$ é fórmula
+3. se $A$ e $B$ são fórmulas, $(A \land B)$, $(A \lor B)$, $(A \oplus B)$, $(A \rightarrow B)$ e $(A \leftrightarrow B)$ são fórmulas
+
+::: fragment
+**Precedência**: $\lnot$, depois $\land$, $\lor$, $\rightarrow$ e, por último, $\leftrightarrow$
+
+$$
+\lnot p \land q \lor r \rightarrow s \quad\equiv\quad ((\lnot p \land q) \lor r) \rightarrow s
+$$
+:::
+
+::: nota-livro
+Na dúvida, use parênteses.
+:::
+
+# Tabelas-verdade {.secao background-color="#1d2b3d"}
+
+## Tabelas dos conectivos
+
+::: {.columns}
+::: {.column width="20%"}
+| $p$ | $\lnot p$ |
+|:-:|:-:|
+| V | F |
+| F | V |
+:::
+
+::: {.column width="80%"}
+| $p$ | $q$ | $p \land q$ | $p \lor q$ | $p \oplus q$ | $p \rightarrow q$ | $p \leftrightarrow q$ |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| V | V | V | V | F | V | V |
+| V | F | F | V | V | F | F |
+| F | V | F | V | V | V | F |
+| F | F | F | F | F | V | V |
+:::
+:::
+
+::: {.pequeno .incremental}
+- $\land$: só é V quando as duas são V
+- $\lor$: só é F quando as duas são F (*ou inclusivo*)
+- $\oplus$: V quando **exatamente uma** é V
+- $\rightarrow$: só é F quando $p$ é V e $q$ é F
+- $\leftrightarrow$: V quando têm o **mesmo valor** (igualdade)
+:::
+
+## Avaliando uma fórmula
+
+De dentro para fora, como uma expressão aritmética. $A \lor \lnot B \rightarrow C$ com $A = B = \text{V}$ e $C = \text{F}$:
+
+::: incremental
+1. $\lnot B = \lnot \text{V} = \text{F}$
+2. $A \lor \lnot B = \text{V} \lor \text{F} = \text{V}$
+3. $A \lor \lnot B \rightarrow C = \text{V} \rightarrow \text{F} = \text{F}$
+:::
+
+::: fragment
+A tabela-verdade repete o cálculo para todas as combinações: com $n$ variáveis, $2^n$ linhas (4, 8, …, 1024 para dez).
+:::
+
+## A tabela de $A \lor \lnot B \rightarrow C$
+
+::: pequeno
+| $A$ | $B$ | $C$ | $\lnot B$ | $A \lor \lnot B$ | $A \lor \lnot B \rightarrow C$ |
+|:-:|:-:|:-:|:-:|:-:|:-:|
+| V | V | V | F | V | V |
+| V | V | F | F | V | F |
+| V | F | V | V | V | V |
+| V | F | F | V | V | F |
+| F | V | V | F | F | V |
+| F | V | F | F | F | V |
+| F | F | V | V | V | V |
+| F | F | F | V | V | F |
+:::
+
+## Tautologia, contradição e contingência
+
+::: incremental
+- **Tautologia**: V em todas as linhas. Ex.: $p \lor \lnot p$
+- **Contradição**: F em todas as linhas. Ex.: $p \land \lnot p$
+- **Contingência**: V em algumas, F em outras. Ex.: $A \lor \lnot B \rightarrow C$
+:::
+
+::: {.columns}
+::: {.column width="45%"}
+| $p$ | $\lnot p$ | $p \lor \lnot p$ | $p \land \lnot p$ |
+|:-:|:-:|:-:|:-:|
+| V | F | V | F |
+| F | V | V | F |
+:::
+
+::: {.column width="55%" .pequeno .fragment}
+- **Satisfazível**: V em pelo menos uma linha
+- Cada linha em que é V é um **modelo**
+- Decidir satisfazibilidade: o problema **SAT**
+:::
+:::
+
+::: {.destaque .fragment}
+Tautologias valem **pela forma**: são elas que garantem que um raciocínio é correto.
+:::
+
+# Tabelas-verdade em Prolog {.secao background-color="#1d2b3d"}
+
+## Tabelas como fatos
+
+```{.prolog .executavel programa="logica" consulta="impl(f, Q, V)"}
+:- op(200, fy,  nao).
+:- op(400, xfy, e).
+:- op(500, xfy, ou).
+:- op(500, xfy, xou).
+:- op(600, xfy, implica).
+:- op(650, xfy, sse).
+
+neg(v, f).
+neg(f, v).
+
+conj(v, v, v).    conj(v, f, f).    conj(f, v, f).    conj(f, f, f).
+disj(v, v, v).    disj(v, f, v).    disj(f, v, v).    disj(f, f, f).
+ouex(v, v, f).    ouex(v, f, v).    ouex(f, v, v).    ouex(f, f, f).
+impl(v, v, v).    impl(v, f, f).    impl(f, v, v).    impl(f, f, v).
+bicond(v, v, v).  bicond(v, f, f).  bicond(f, v, f).  bicond(f, f, v).
+```
+
+## O que o programa diz
+
+::: incremental
+- Uma tabela-verdade é uma **relação**: um fato por linha, com `v` e `f`
+- `impl(v, f, f)`: $\text{V} \rightarrow \text{F} = \text{F}$
+- `impl(f, Q, V)` com **Todas**: antecedente falso dá V para qualquer `Q`
+- De trás para frente: `conj(P, Q, v)`, quando uma conjunção é V? `disj(P, Q, f)`, quando uma disjunção é F?
+- `:- op(...)` são **diretivas**, executadas ao carregar o programa
+- Definem os conectivos como **operadores**: `nao P e Q implica R` em vez de `implica(e(nao(P), Q), R)`
+- Número menor = liga mais forte: reproduz a precedência dos conectivos
+:::
+
+::: nota-livro
+Operadores: capítulo 6.
+:::
+
+## Avaliando fórmulas
+
+```{.prolog .executavel programa="logica" consulta="valor(A ou nao B implica C, V)"}
+% valor(Formula, V): V é o valor-verdade da Formula
+valor(P, V) :- var(P), booleano(P), V = P.
+valor(F, V) :- nonvar(F), avalia(F, V).
+
+booleano(v).
+booleano(f).
+
+avalia(v, v).
+avalia(f, f).
+avalia(nao A, V)       :- valor(A, VA), neg(VA, V).
+avalia(A e B, V)       :- valor(A, VA), valor(B, VB), conj(VA, VB, V).
+avalia(A ou B, V)      :- valor(A, VA), valor(B, VB), disj(VA, VB, V).
+avalia(A xou B, V)     :- valor(A, VA), valor(B, VB), ouex(VA, VB, V).
+avalia(A implica B, V) :- valor(A, VA), valor(B, VB), impl(VA, VB, V).
+avalia(A sse B, V)     :- valor(A, VA), valor(B, VB), bicond(VA, VB, V).
+```
+
+## Como `valor/2` funciona
+
+::: incremental
+- `avalia/2` segue a definição recursiva de fórmula: de dentro para fora
+- `var(P)`: `P` é variável sem valor; `nonvar(P)`: não é
+- Variável sem valor: `booleano(P)` escolhe `v` e, no retrocesso, `f`
+- Por isso a consulta percorre **todas** as combinações: com **Todas**, as 8 linhas da tabela
+- Uma variável repetida recebe o **mesmo** valor em todas as ocorrências
+:::
+
+::: {.pequeno .fragment}
+Experimente: `valor(P ou nao P, V)` · `A = v, B = v, C = f, valor(A ou nao B implica C, V)` · `valor(A ou nao B implica C, f)`
+:::
+
+## Montando a tabela
+
+```{.prolog .executavel programa="logica" consulta="tabela([P, Q], P implica Q, T)"}
+:- use_rendering(table).
+
+% tabela(Vars, Formula, T): T é a tabela-verdade da Formula
+% nas variáveis Vars
+tabela(Vars, F, T) :-
+    findall(Linha,
+            ( valor(F, V), append(Vars, [V], Linha) ),
+            T).
+```
+
+## Lendo a tabela
+
+::: incremental
+- `findall/3` reúne todas as linhas numa lista (capítulo 9)
+- Cada linha: os valores das variáveis, na ordem da lista, e por último o valor da fórmula
+- `:- use_rendering(table)` desenha a lista de linhas como uma tabela
+:::
+
+::: fragment
+Experimente:
+
+- `tabela([P, Q], P xou Q, T)`
+- `tabela([A, B, C], A ou nao B implica C, T)`
+:::
+
+## Classificando fórmulas
+
+Tautologia: nenhuma combinação a torna falsa. Contradição: nenhuma a torna verdadeira.
+
+```{.prolog .executavel programa="logica" consulta="tautologia(P ou nao P)"}
+tautologia(F) :- \+ valor(F, f).
+contradicao(F) :- \+ valor(F, v).
+contingencia(F) :- \+ tautologia(F), \+ contradicao(F).
+satisfazivel(F) :- \+ contradicao(F).
+```
+
+::: {.pequeno .fragment}
+`\+` é a negação do Prolog: vale quando **não se consegue** provar (capítulo 9). Teste também `contradicao(P e nao P)` e `contingencia(A ou nao B implica C)`.
+:::
+
+# A implicação lógica {.secao background-color="#1d2b3d"}
+
+## Antecedente e consequente
+
+"Se está chovendo, então o chão está molhado."
+
+::: pequeno
+| | Antecedente | | Consequente | $\rightarrow$ |
+|---|---|---|---|:-:|
+| se | está chovendo (V) | então | o chão está molhado (V) | V |
+| se | está chovendo (V) | então | o chão **não** está molhado (F) | F |
+| se | **não** está chovendo (F) | então | o chão está molhado (V) | V |
+| se | **não** está chovendo (F) | então | o chão **não** está molhado (F) | V |
+:::
+
+::: incremental
+- Só a segunda linha **desmente** a afirmação: choveu e o chão ficou seco
+- Terceira linha: alguém derrubou um copo de água. A afirmação só fala do que acontece quando chove
+:::
+
+::: {.destaque .fragment}
+"O falso implica qualquer coisa": a **implicação material** não exige relação de causa. "Se 2 + 2 = 5, a Lua é de queijo" é V.
+:::
+
+## Formas de dizer $p \rightarrow q$
+
+- se $p$, então $q$
+- $q$, se $p$
+- $p$ somente se $q$
+- $p$ é condição **suficiente** para $q$
+- $q$ é condição **necessária** para $p$
+
+::: fragment
+"$q$, se $p$" é a forma do Prolog:
+
+```prolog
+molhado :- chove.
+```
+
+"molhado, **se** chove": $\mathit{chove} \rightarrow \mathit{molhado}$, com `:-` no papel de $\leftarrow$.
+:::
+
+## Recíproca e contrapositiva
+
+::: pequeno
+| Nome | Fórmula | Exemplo |
+|---|---|---|
+| implicação | $p \rightarrow q$ | se chove, o chão está molhado |
+| recíproca | $q \rightarrow p$ | se o chão está molhado, chove |
+| contrária | $\lnot p \rightarrow \lnot q$ | se não chove, o chão não está molhado |
+| contrapositiva | $\lnot q \rightarrow \lnot p$ | se o chão não está molhado, não chove |
+:::
+
+::: {.alerta .fragment}
+Só a **contrapositiva** equivale à implicação. Confundir uma implicação com a recíproca é um erro de raciocínio comum.
+:::
+
+::: {.pequeno .fragment}
+- `tautologia((P implica Q) sse (nao Q implica nao P))`: verdadeiro
+- `tautologia((P implica Q) sse (Q implica P))`: falso
+- $p \leftrightarrow q$ é $(p \rightarrow q) \land (q \rightarrow p)$: condição necessária **e** suficiente
+:::
+
+# Consequência lógica {.secao background-color="#1d2b3d"}
+
+## Argumentos válidos
+
+> Se chove, o chão fica molhado. Chove. Logo, o chão está molhado.
+
+::: incremental
+- **Premissas** e **conclusão**
+- **Válido**: a conclusão é V em todas as situações em que as premissas são todas V
+- A conclusão é **consequência lógica** das premissas
+- $C$ decorre de $P_1, \ldots, P_n$ quando $P_1 \land \cdots \land P_n \rightarrow C$ é uma **tautologia**
+- No exemplo: $(c \rightarrow m) \land c \rightarrow m$
+:::
+
+## Verificando em Prolog
+
+```{.prolog .executavel programa="logica" consulta="valido([C implica M, C], M)"}
+% valido(Premissas, Conclusao): a Conclusao é consequência
+% lógica da lista de Premissas
+valido(Premissas, Conclusao) :-
+    conjuncao(Premissas, P),
+    tautologia(P implica Conclusao).
+
+conjuncao([P], P).
+conjuncao([P, Q | R], P e C) :- conjuncao([Q | R], C).
+```
+
+::: fragment
+`conjuncao/2` junta a lista de premissas numa única conjunção.
+:::
+
+## Formas válidas de argumento
+
+::: pequeno
+| Nome | Premissas | Conclusão | Consulta |
+|---|---|---|---|
+| *modus ponens* | $p \rightarrow q$, $p$ | $q$ | `valido([P implica Q, P], Q)` |
+| *modus tollens* | $p \rightarrow q$, $\lnot q$ | $\lnot p$ | `valido([P implica Q, nao Q], nao P)` |
+| silogismo hipotético | $p \rightarrow q$, $q \rightarrow r$ | $p \rightarrow r$ | `valido([P implica Q, Q implica R], P implica R)` |
+| silogismo disjuntivo | $p \lor q$, $\lnot p$ | $q$ | `valido([P ou Q, nao P], Q)` |
+:::
+
+::: {.destaque .fragment}
+O *modus ponens* é o raciocínio do Prolog ao aplicar uma regra: com `molhado :- chove.` e `chove` verdadeiro, `molhado` é verdadeiro.
+:::
+
+## Contraexemplos
+
+"Se chove, o chão fica molhado; o chão está molhado; logo, chove."
+
+::: alerta
+Inválido: **afirmação do consequente**.
+:::
+
+::: fragment
+```prolog
+?- valor((C implica M) e M implica C, f).
+C = f,
+M = v.
+```
+
+O **contraexemplo**: não chove e o chão está molhado. O copo de água derrubado.
+:::
+
+## Prova por refutação
+
+$C$ decorre das premissas quando é **impossível** que elas sejam V e $C$ seja F:
+
+$$
+P_1 \land P_2 \land \cdots \land P_n \land \lnot C \quad \text{é uma contradição}
+$$
+
+::: incremental
+- Supõe-se que a conclusão é **falsa**
+- Mostra-se que isso leva a uma **contradição**
+- Prova por refutação, ou por absurdo
+:::
+
+::: {.destaque .fragment}
+É o método que o Prolog usa para responder às consultas (capítulo 4).
+:::
+
+# Equivalências e formas normais {.secao background-color="#1d2b3d"}
+
+## Fórmulas equivalentes
+
+$A \equiv B$: mesmo valor em todas as linhas, isto é, $A \leftrightarrow B$ é tautologia.
+
+```{.prolog .executavel programa="logica" consulta="equivalentes(nao (P e Q), nao P ou nao Q)"}
+equivalentes(A, B) :- tautologia(A sse B).
+```
+
+::: fragment
+- Fórmulas equivalentes podem substituir umas às outras, como na álgebra
+- Cada lei das próximas tabelas pode ser verificada neste bloco
+:::
+
+## Equivalências (1)
+
+::: pequeno
+| Nome | Equivalência |
+|---|---|
+| dupla negação | $\lnot\lnot p \equiv p$ |
+| comutatividade | $p \land q \equiv q \land p$ <br /> $p \lor q \equiv q \lor p$ |
+| associatividade | $(p \land q) \land r \equiv p \land (q \land r)$ <br /> $(p \lor q) \lor r \equiv p \lor (q \lor r)$ |
+| idempotência | $p \land p \equiv p$ <br /> $p \lor p \equiv p$ |
+| distributividade | $p \land (q \lor r) \equiv (p \land q) \lor (p \land r)$ <br /> $p \lor (q \land r) \equiv (p \lor q) \land (p \lor r)$ |
+| De Morgan | $\lnot(p \land q) \equiv \lnot p \lor \lnot q$ <br /> $\lnot(p \lor q) \equiv \lnot p \land \lnot q$ |
+:::
+
+::: {.pequeno .fragment}
+Diferente da aritmética: na lógica, $\lor$ também se distribui sobre $\land$. Mas $2 + 3 \times 4 = 14 \neq (2 + 3) \times (2 + 4) = 30$.
+:::
+
+## Equivalências (2)
+
+::: pequeno
+| Nome | Equivalência |
+|---|---|
+| absorção | $p \land (p \lor q) \equiv p$ <br /> $p \lor (p \land q) \equiv p$ |
+| identidade | $p \land \text{V} \equiv p$ <br /> $p \lor \text{F} \equiv p$ |
+| dominação | $p \land \text{F} \equiv \text{F}$ <br /> $p \lor \text{V} \equiv \text{V}$ |
+| implicação | $p \rightarrow q \equiv \lnot p \lor q$ |
+| contrapositiva | $p \rightarrow q \equiv \lnot q \rightarrow \lnot p$ |
+| bicondicional | $p \leftrightarrow q \equiv (p \rightarrow q) \land (q \rightarrow p)$ |
+:::
+
+::: fragment
+```prolog
+?- equivalentes(P ou (Q e R), (P ou Q) e (P ou R)).
+true.
+```
+:::
+
+## Conectivos suficientes
+
+Toda fórmula pode ser reescrita só com $\lnot$ e $\land$:
+
+::: pequeno
+| Fórmula | Equivalente | Só com $\lnot$ e $\land$ |
+|---|---|---|
+| $p \lor q$ | | $\lnot(\lnot p \land \lnot q)$ |
+| $p \rightarrow q$ | $\lnot p \lor q$ | $\lnot(p \land \lnot q)$ |
+| $p \leftrightarrow q$ | $(p \rightarrow q) \land (q \rightarrow p)$ | $\lnot(p \land \lnot q) \land \lnot(q \land \lnot p)$ |
+| $p \oplus q$ | $\lnot(p \leftrightarrow q)$ | $\lnot\big(\lnot(p \land \lnot q) \land \lnot(q \land \lnot p)\big)$ |
+:::
+
+::: fragment
+O mesmo vale para $\lnot$ e $\lor$. Um conjunto assim é **funcionalmente completo**.
+:::
+
+## Formas normais
+
+**Literal**: uma variável ($p$) ou a sua negação ($\lnot p$).
+
+::: incremental
+- **FNC** (forma normal conjuntiva): conjunção de **cláusulas**, cada uma disjunção de literais
+  - $(p \lor \lnot q) \land (\lnot p \lor q \lor r) \land r$
+- **FND** (forma normal disjuntiva): disjunção de conjunções de literais
+  - $(p \land \lnot q) \lor (\lnot p \land r)$
+:::
+
+## Convertendo para a FNC
+
+::: {.columns}
+::: {.column width="45%" .pequeno}
+1. eliminar $\leftrightarrow$
+2. eliminar $\rightarrow$: $p \rightarrow q \equiv \lnot p \lor q$
+3. levar as negações às variáveis: De Morgan e dupla negação
+4. distribuir $\lor$ sobre $\land$
+:::
+
+::: {.column width="55%" .fragment}
+$$
+\begin{aligned}
+\lnot(p \land q) \rightarrow r
+  &\equiv \lnot\lnot(p \land q) \lor r \\
+  &\equiv (p \land q) \lor r \\
+  &\equiv (p \lor r) \land (q \lor r)
+\end{aligned}
+$$
+
+Duas cláusulas: $p \lor r$ e $q \lor r$.
+:::
+:::
+
+## A ponte para o Prolog
+
+Uma cláusula com **um único literal positivo**:
+
+$$
+a \lor \lnot b \lor \lnot c \;\equiv\; a \lor \lnot(b \land c) \;\equiv\; b \land c \rightarrow a
+$$
+
+::: fragment
+é exatamente a regra
+
+```prolog
+a :- b, c.
+```
+:::
+
+::: {.destaque .fragment}
+Um programa Prolog é uma fórmula na **FNC**: uma conjunção de cláusulas, uma por linha.
+:::
+
+::: nota-livro
+Lógica de predicados e cláusulas de Horn: capítulo 3.
+:::
+
+## Resumo
+
+::: incremental
+- Proposições são V ou F; conectivos formam fórmulas compostas
+- Tabela-verdade: $2^n$ linhas; **tautologia**, **contradição**, **contingência**
+- Em Prolog, tabelas são **fatos**, e `valor/2` percorre as combinações por retrocesso
+- $p \rightarrow q$ só é F com $p$ V e $q$ F; a contrapositiva equivale, a recíproca não
+- Argumento **válido**: premissas → conclusão é tautologia; *modus ponens* é o passo do Prolog
+- **Refutação**: premissas $\land \lnot C$ é contradição
+- Toda fórmula tem uma **FNC**; uma regra Prolog é uma cláusula
+:::
+
+## Exercícios
+
+::: pequeno
+1. Quais sentenças são proposições? ("BH é a capital de MG", "$x + 1 = 3$", …)
+2. Com $c$, $f$, $s$, escreva as sentenças como fórmulas ("vou sair somente se não estiver chovendo", …)
+3. Tabelas-verdade à mão, conferidas com `tabela/3`
+4. Classifique: tautologia, contradição ou contingência
+5. Verifique a absorção e a **exportação** com `equivalentes/2`; mostre que $\rightarrow$ não é associativa
+6. **Negação do antecedente**: inválido com `valido/2`, contraexemplo com `valor/2`
+7. Converta para a FNC, passo a passo, e confira com `equivalentes/2`
+8. Acrescente o conectivo `nand` ao programa `logica` e mostre que ele é funcionalmente completo
+9. `modelos(Vars, F, Ms)`: as combinações que tornam `F` verdadeira
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 2 do livro.
+:::

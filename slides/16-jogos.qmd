@@ -1,0 +1,667 @@
+---
+title: "Busca Competitiva e Jogos"
+subtitle: "Capítulo 16 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Representar **jogos** de dois jogadores
+- Implementar o **minimax** e a **poda alfa-beta**
+
+::: {.destaque .fragment}
+No fim, o computador joga o jogo da velha sem nunca perder.
+:::
+
+::: nota-livro
+Livro: capítulo 16 · Todos os blocos formam o programa `jogos`.
+:::
+
+## Busca competitiva
+
+Agora há um **adversário**, que escolhe os seus lances com o objetivo oposto.
+
+::: incremental
+- Não basta um caminho até a vitória: o adversário não vai colaborar
+- É preciso uma **estratégia**: o que fazer em resposta a cada lance dele
+:::
+
+::: fragment
+Jogos considerados:
+
+- dois jogadores, alternados, com objetivos opostos (pode haver empate)
+- os dois conhecem toda a situação do jogo
+- não há sorte: xadrez, damas, jogo da velha; cartas e dados, não
+:::
+
+::: {.pequeno .fragment}
+Vocabulário: **peças** (objetos), **posição** (situação do jogo), **lance** (modificação da posição por um jogador).
+:::
+
+# Jogos como busca {.secao background-color="#1d2b3d"}
+
+## A árvore do jogo
+
+- Posições são **estados**; lances são **ações**
+- A partir da posição inicial, os lances formam a **árvore do jogo**
+- Os níveis se **alternam** entre os lances de um jogador e os do outro
+- As folhas são as posições finais: vitória de um dos jogadores ou empate
+
+## O jogo de Grundy
+
+::: incremental
+- Começa com uma pilha de moedas
+- Cada lance divide uma pilha em duas de tamanhos **diferentes**: 6 vira 5 + 1 ou 4 + 2, mas não 3 + 3
+- Pilhas de 1 ou 2 moedas não podem mais ser divididas
+- **Perde** quem, na sua vez, não puder jogar
+:::
+
+::: {.destaque .fragment}
+Posição: a lista dos tamanhos das pilhas, em **ordem crescente**. Assim `[1, 6]` e `[6, 1]` têm uma única representação.
+:::
+
+## Um lance de Grundy
+
+```{.prolog .executavel programa="jogos" consulta="divide([7], P)"}
+:- discontiguous vez/2, lance/2, avalia/2, arvore/2.
+
+% divide(Pilhas, Novas): um lance do jogo de Grundy divide uma das
+% Pilhas em duas pilhas de tamanhos diferentes
+divide(Pilhas, Novas) :-
+    select(N, Pilhas, Resto),
+    Max is (N - 1) // 2,
+    between(1, Max, A),
+    B is N - A,
+    msort([A, B | Resto], Novas).
+```
+
+::: pequeno
+- A pilha menor tem de 1 a `(N - 1) // 2` moedas: as duas são diferentes
+- `select/3` escolhe a pilha (capítulo 7); `msort/2` ordena sem tirar repetidos (capítulo 13)
+:::
+
+## Posições vencedoras e perdedoras
+
+::: incremental
+- **Vencedora**: o jogador da vez pode garantir a vitória. Existe **algum** lance que leva a uma posição perdedora para o adversário
+- **Perdedora**: **todos** os lances levam a posições vencedoras para o adversário, inclusive quando não há lance nenhum
+:::
+
+::: {.destaque .fragment}
+**Árvore E-OU**: na nossa vez, basta **um** lance (nó OU); na vez do adversário, **todas** as respostas contam (nó E).
+:::
+
+## `ganha/1`: uma única cláusula
+
+```{.prolog .executavel programa="jogos" consulta="ganha([7])"}
+% ganha(P): o jogador que tem a vez na posição P pode garantir a vitória
+ganha(P) :-
+    divide(P, P1),
+    \+ ganha(P1).
+```
+
+::: incremental
+- Ganha se existe um lance para `P1` em que o adversário **não** ganha
+- `\+ ganha(P1)` só tem sucesso se **todas** as tentativas falharem: é o nó E
+- Sem lances, `divide/2` falha, e `ganha/1` também: quem não pode jogar perde
+:::
+
+::: nota-livro
+Negação por falha: capítulo 9.
+:::
+
+## Analisando o jogo
+
+`ganha([7])` falha: com 7 moedas, o primeiro jogador perde se o segundo jogar bem.
+
+::: incremental
+- `divide([7], P), \+ ganha(P)`: não há lance vencedor a partir de `[7]`
+- `divide([8], P), \+ ganha(P)`: com 8, dividir em 1 e 7 deixa o adversário perdido
+- `findall(N, (between(1, 13, N), \+ ganha([N])), L)`: perdem as pilhas de 1, 2, 4, 7 e 10
+:::
+
+::: {.alerta .fragment}
+A árvore inteira é examinada a cada consulta, e ela cresce depressa: pilhas maiores demoram muito.
+:::
+
+## Desenhando as posições
+
+::: pequeno
+```{.prolog .executavel programa="jogos"}
+:- use_rendering(graphviz).
+
+% grundy(P0, G): G é o desenho das posições alcançáveis a partir de P0
+grundy(P0, digraph([node([shape=box]) | Ds])) :-
+    alcancaveis([P0], Ps),
+    findall(node(P, Atr), ( member(P, Ps), cor(P, Atr) ), Nos),
+    findall(P -> P1, ( member(P, Ps), divide(P, P1) ), Arestas),
+    append(Nos, Arestas, Ds).
+
+cor(P, [style=filled, fillcolor=lightgray]) :- \+ ganha(P), !.
+cor(_, []).
+```
+:::
+
+Posições **perdedoras** para quem tem a vez aparecem em **cinza**.
+
+## As posições alcançáveis
+
+```{.prolog .executavel programa="jogos" consulta="grundy([7], G)"}
+alcancaveis(Ps0, Ps) :-
+    findall(P1, ( member(P, Ps0), divide(P, P1) ), L),
+    sort(L, Novas),
+    ord_union(Ps0, Novas, Ps1),
+    (   Ps1 == Ps0
+    ->  Ps = Ps0
+    ;   alcancaveis(Ps1, Ps)
+    ).
+```
+
+::: pequeno
+O mesmo `alcancaveis` do capítulo 14, sem o argumento do problema. Estratégia vencedora: levar o adversário a uma posição cinza. Compare com `grundy([8], G)`.
+:::
+
+## Árvores incompletas
+
+No xadrez, a árvore inteira é impossível:
+
+- cerca de 35 lances por posição, partidas de cerca de 80 lances
+- $35^{80} \approx 10^{123}$ posições, muito mais que os átomos do universo
+
+::: {.destaque .fragment}
+Solução: explorar só até uma certa **profundidade** e, onde parar, **estimar** quem está em vantagem com uma **função de avaliação**, como as heurísticas do capítulo 15.
+:::
+
+# Minimax {.secao background-color="#1d2b3d"}
+
+## MAX e MIN
+
+A função de avaliação dá a cada posição um número: **positivo** favorece MAX, **negativo** favorece MIN.
+
+::: incremental
+1. Expandir a árvore até uma certa profundidade
+2. Aplicar a função de avaliação às **folhas**
+3. Levar os valores para cima: nó MAX recebe o **maior** valor dos filhos; nó MIN, o **menor**
+4. Escolher o lance que leva ao filho de melhor valor
+:::
+
+## Um exemplo
+
+Raiz MAX `( )`; nós MIN `[ ]`; os números das folhas são avaliações:
+
+```
+                                 (1)
+              +-------------------+-------------------+
+             [-1]                [0]                 [1]
+         +----+----+          +---+---+          +----+----+
+        (-1)     (-1)        (0)     (1)        (1)       (2)
+        +--+     +--+       +--+      |          |       +--+--+
+       -1  -2   -1  -1     -3   0     1          1      -1  2  1
+```
+
+::: incremental
+- MIN do meio vale 0 = mín(0, 1); a raiz vale 1 = máx(-1, 0, 1)
+- MAX joga à **direita**: garante pelo menos 1, qualquer que seja a resposta de MIN
+- O lance do meio tem uma folha de valor 1, mas MIN responderia com o outro lance
+:::
+
+## Descrevendo um jogo
+
+O mesmo programa joga jogos diferentes; cada jogo é descrito por três predicados:
+
+- `lance(Pos, Pos1)`: um lance leva de `Pos` a `Pos1` (sem lances, o jogo terminou)
+- `vez(Pos, J)`: em `Pos`, é a vez de `J`, que é `max` ou `min`
+- `avalia(Pos, V)`: `V` é o valor de `Pos` pela função de avaliação
+
+::: fragment
+Primeiro "jogo": uma árvore explícita. Uma árvore é uma lista de subárvores; uma folha é um número. A posição `arv(J, T)`: estamos no nó `T` e é a vez de `J`.
+:::
+
+## O "jogo" da árvore explícita
+
+```{.prolog .executavel programa="jogos"}
+% o "jogo" de uma árvore explícita
+vez(arv(J, _), J).
+lance(arv(J, L), arv(J1, T)) :-
+    is_list(L),
+    member(T, L),
+    outro(J, J1).
+avalia(arv(_, V), V) :-
+    number(V).
+
+outro(max, min).
+outro(min, max).
+
+arvore(1, [[[-1, -2], [-1, -1]], [[-3, 0], [1]], [[1], [-1, 2, 1]]]).
+```
+
+`arvore(1, T)` é a árvore do exemplo.
+
+## `minimax/4`
+
+::: pequeno
+```{.prolog .executavel programa="jogos" consulta="arvore(1, T), minimax(arv(max, T), 10, Melhor, V)"}
+% minimax(Pos, Prof, Melhor, Val): Val é o valor minimax da posição Pos,
+% examinando a árvore até a profundidade Prof; Melhor é o melhor lance
+minimax(Pos, Prof, Melhor, Val) :-
+    Prof > 0,
+    findall(P, lance(Pos, P), Ps),
+    Ps \== [], !,
+    Prof1 is Prof - 1,
+    vez(Pos, J),
+    findall(V-P, ( member(P, Ps), minimax(P, Prof1, _, V) ), [VP | VPs]),
+    foldl(compara(J), VPs, VP, Val-Melhor).
+minimax(Pos, _, _, Val) :-
+    folha(Pos, Val).
+
+% compara(J, V-P, V0-P0, M): M é o melhor par, para o jogador J
+compara(max, V-P, V0-P0, M) :- ( V > V0 -> M = V-P ; M = V0-P0 ).
+compara(min, V-P, V0-P0, M) :- ( V < V0 -> M = V-P ; M = V0-P0 ).
+
+% folha(Pos, V): avalia a posição Pos e conta as posições avaliadas
+folha(Pos, V) :-
+    flag(folhas, N, N + 1),
+    avalia(Pos, V).
+```
+:::
+
+## Como `minimax/4` funciona
+
+::: incremental
+- 1ª cláusula, **nós internos**: profundidade não esgotada e há lances. Calcula o valor de cada filho com uma profundidade a menos e escolhe o melhor par `Valor-Posição` com `foldl/4`
+- Para MAX, o maior valor; para MIN, o menor; no empate, fica o primeiro
+- 2ª cláusula, **folhas**: profundidade 0 ou sem lances; usa a função de avaliação
+- `folha/2` também **conta** as posições avaliadas: `flag(folhas, N, N + 1)`
+:::
+
+::: {.destaque .fragment}
+A consulta dá o valor 1 e o lance da subárvore da direita. Profundidade 10 basta para uma árvore de 3 níveis.
+:::
+
+## Desenhando a árvore
+
+::: pequeno
+```{.prolog .executavel programa="jogos"}
+% desenha(T, G): G é o desenho da árvore T, com os valores minimax
+desenha(T, digraph([ordering=out | Ds])) :-
+    itens(T, max, 1, _, Ds).
+
+itens(T, J, N0, N, [node(N0, [label=V, shape=S]) | Ds]) :-
+    minimax(arv(J, T), 100, _, V),
+    forma(J, S),
+    N1 is N0 + 1,
+    (   is_list(T)
+    ->  outro(J, J1),
+        filhos(T, J1, N0, N1, N, Ds)
+    ;   N = N1, Ds = []
+    ).
+```
+:::
+
+Cada nó mostra o seu valor minimax: **círculos** para MAX, **quadrados** para MIN (como no capítulo 6).
+
+## Desenhando a árvore (continuação)
+
+```{.prolog .executavel programa="jogos" consulta="arvore(1, T), desenha(T, G)"}
+filhos([], _, _, N, N, []).
+filhos([T | Ts], J, Pai, N0, N, [Pai -> N0 | Ds]) :-
+    itens(T, J, N0, N1, D1),
+    filhos(Ts, J, Pai, N1, N, D2),
+    append(D1, D2, Ds).
+
+forma(max, circle).
+forma(min, box).
+```
+
+::: pequeno
+Experimente `desenha([[3, 12, 8], [2, 4, 6], [14, 5, 2]], G)`.
+:::
+
+# Jogo da velha {.secao background-color="#1d2b3d"}
+
+## Representação
+
+::: incremental
+- Tabuleiro 3 × 3; vence quem completar uma linha, coluna ou diagonal; tabuleiro cheio sem vencedor é empate
+- `x` começa e é o jogador **MAX**
+- Tabuleiro: lista de 9 elementos, linha por linha, com `x`, `o` ou `v` (vazia)
+- Casas numeradas de 1 a 9; as 8 linhas vencedoras são listas de 3 casas
+- Posição `velha(J, T)`: `J` tem a vez no tabuleiro `T`
+:::
+
+## Linhas e vitória
+
+```{.prolog .executavel programa="jogos"}
+vez(velha(x, _), max).
+vez(velha(o, _), min).
+
+adversario(x, o).
+adversario(o, x).
+
+% as linhas, colunas e diagonais do tabuleiro
+linha([1, 2, 3]).  linha([4, 5, 6]).  linha([7, 8, 9]).
+linha([1, 4, 7]).  linha([2, 5, 8]).  linha([3, 6, 9]).
+linha([1, 5, 9]).  linha([3, 5, 7]).
+
+% ganhou(T, J): o jogador J completou uma linha no tabuleiro T
+ganhou(T, J) :-
+    linha([A, B, C]),
+    nth1(A, T, J), J \== v,
+    nth1(B, T, J),
+    nth1(C, T, J).
+```
+
+## Os lances
+
+```{.prolog .executavel programa="jogos" consulta="inicio(P), lance(P, P1)"}
+% fim(T): o jogo terminou
+fim(T) :- ganhou(T, _), !.
+fim(T) :- \+ memberchk(v, T).
+
+lance(velha(J, T), velha(J1, T1)) :-
+    \+ fim(T),
+    nth1(I, T, v, Resto),        % uma casa I vazia
+    nth1(I, T1, J, Resto),       % T1 é T com a marca J na casa I
+    adversario(J, J1).
+
+inicio(velha(x, [v, v, v, v, v, v, v, v, v])).
+```
+
+::: pequeno
+`nth1/4` nos dois sentidos: `nth1(I, T, v, Resto)` **tira** uma casa vazia de `T`; `nth1(I, T1, J, Resto)` **põe** `J` na posição `I`. São 9 lances no início.
+:::
+
+## A função de avaliação
+
+Uma linha está **aberta** para um jogador se o adversário ainda não marcou nenhuma casa nela.
+
+::: incremental
+- Valor = linhas abertas para `x` − linhas abertas para `o`
+- `x` venceu: 100; `o` venceu: −100
+- Na vitória, soma-se (ou subtrai-se) o número de casas vazias: vencer **mais cedo** vale mais
+:::
+
+::: fragment
+| Primeiro `x` em | Abertas `x` | Abertas `o` | Valor |
+|---|:-:|:-:|:-:|
+| centro | 8 | 4 | 4 |
+| canto | 8 | 5 | 3 |
+| borda | 8 | 6 | 2 |
+:::
+
+## `avalia/2` para o jogo da velha
+
+::: pequeno
+```{.prolog .executavel programa="jogos" consulta="avalia(velha(o, [v, v, v, v, x, v, v, v, v]), V)"}
+avalia(velha(_, T), V) :-
+    (   ganhou(T, x) -> vazias(T, N), V is 100 + N
+    ;   ganhou(T, o) -> vazias(T, N), V is -100 - N
+    ;   abertas(T, x, NX),
+        abertas(T, o, NO),
+        V is NX - NO
+    ).
+
+vazias(T, N) :-
+    aggregate_all(count, member(v, T), N).
+
+% abertas(T, J, N): N linhas ainda podem ser completadas por J
+abertas(T, J, N) :-
+    adversario(J, K),
+    aggregate_all(count,
+                  ( linha(L), \+ ( member(I, L), nth1(I, T, K) ) ),
+                  N).
+```
+:::
+
+## Mostrando o tabuleiro
+
+```{.prolog .executavel programa="jogos" consulta="inicio(P), minimax(P, 2, M, V), mostra(M)"}
+% mostra(Pos): escreve o tabuleiro da posição Pos
+mostra(velha(_, T)) :-
+    forall(nth1(K, [[1, 2, 3], [4, 5, 6], [7, 8, 9]], L),
+           ( ( K > 1 -> writeln("---+---+---") ; true ),
+             maplist(casa(T), L, Cs),
+             format(" ~w | ~w | ~w~n", Cs) )),
+    nl.
+
+casa(T, I, C) :-
+    nth1(I, T, X),
+    ( X == v -> C = I ; C = X ).
+```
+
+::: pequeno
+Casas vazias aparecem com o seu número. Com profundidade 2, o minimax marca o **centro**, com valor 1.
+:::
+
+## Até onde o minimax chega
+
+::: incremental
+- Profundidade 2: cada lance de `x` e cada resposta de `o`
+- Experimente as profundidades 3 e 4
+- Profundidade 9 examinaria a árvore inteira: mais de **500 mil** posições finais
+:::
+
+::: {.alerta .fragment}
+A consulta com profundidade 9 ultrapassa o limite de inferências dos blocos. A poda alfa-beta torna essa busca possível.
+:::
+
+# Poda alfa-beta {.secao background-color="#1d2b3d"}
+
+## Poda alfa
+
+Muitas posições não podem influenciar o resultado:
+
+```
+                         a (MAX) = 5
+           +------------------+------------------+
+      b (MIN) = 5       c (MIN) <= 3       d (MIN) <= 4
+       +-----+            +-----+            +-----+
+       6     5            3    [7]           4    [8]
+```
+
+::: incremental
+- Depois de `b`, MAX já tem **5 garantido**
+- Em `c`, a primeira folha vale 3: o nó MIN `c` vale **no máximo** 3
+- MAX nunca escolherá `c`: a folha `[7]` não precisa ser examinada; o mesmo em `d`
+:::
+
+## Poda beta
+
+A situação simétrica, um nó MAX abaixo de um nó MIN:
+
+```
+                 a (MIN) = 5
+           +-----------+-----------+
+      b (MAX) = 5            c (MAX) >= 7
+       +-----+                 +-----+
+       3     5                 7    [2]
+```
+
+::: incremental
+- MIN já tem 5 garantido com `b`
+- Em `c`, a primeira folha vale 7: o nó MAX `c` vale **pelo menos** 7
+- MIN nunca escolherá `c`, e a folha `[2]` é podada
+:::
+
+## O algoritmo alfa-beta
+
+Dois limites mantidos durante a busca:
+
+- **alfa**: o valor que MAX já tem garantido no caminho até o nó; começa com $-\infty$
+- **beta**: o valor que MIN já tem garantido; começa com $+\infty$
+
+::: incremental
+- Num nó MAX, cada filho pode **aumentar** alfa; num nó MIN, **diminuir** beta
+- Quando **alfa ≥ beta**, os filhos restantes são podados: o jogador de cima nunca deixaria o jogo chegar ali
+:::
+
+::: {.destaque .fragment}
+Mesmo valor e mesmo lance que o minimax, com muito menos trabalho.
+:::
+
+## `alfabeta/6`
+
+```{.prolog .executavel programa="jogos"}
+% alfabeta(Pos, Prof, Alfa, Beta, Melhor, Val): como minimax/4,
+% com os limites Alfa e Beta
+alfabeta(Pos, Prof, Alfa, Beta, Melhor, Val) :-
+    Prof > 0,
+    findall(P, lance(Pos, P), Ps),
+    Ps \== [], !,
+    Prof1 is Prof - 1,
+    vez(Pos, J),
+    pior(J, V0),
+    percorre(J, Ps, Prof1, Alfa, Beta, nenhum, V0, Melhor, Val).
+alfabeta(Pos, _, _, _, _, Val) :-
+    folha(Pos, Val).
+
+pior(max, -inf).
+pior(min, inf).
+```
+
+## Percorrendo os filhos
+
+::: pequeno
+```{.prolog .executavel programa="jogos"}
+% percorre(J, Ps, Prof, Alfa, Beta, M0, V0, M, V): examina os filhos Ps
+% de um nó do jogador J; M0-V0 é o melhor lance encontrado até agora
+percorre(_, [], _, _, _, M, V, M, V).
+percorre(J, [P | Ps], Prof, Alfa, Beta, M0, V0, M, V) :-
+    alfabeta(P, Prof, Alfa, Beta, _, VP),
+    compara(J, VP-P, V0-M0, V1-M1),
+    limites(J, V1, Alfa, Beta, Alfa1, Beta1),
+    (   Alfa1 >= Beta1
+    ->  M = M1, V = V1                   % poda: os outros filhos são ignorados
+    ;   percorre(J, Ps, Prof, Alfa1, Beta1, M1, V1, M, V)
+    ).
+
+% limites(J, V, Alfa, Beta, Alfa1, Beta1): atualiza os limites
+limites(max, V, Alfa, Beta, Alfa1, Beta) :- Alfa1 is max(Alfa, V).
+limites(min, V, Alfa, Beta, Alfa, Beta1) :- Beta1 is min(Beta, V).
+```
+
+- O melhor valor começa com o **pior** possível: `-inf` para MAX, `inf` para MIN
+- Depois de cada filho, `limites/6` atualiza alfa ou beta; se alfa ≥ beta, para
+:::
+
+## Contando as posições avaliadas
+
+```{.prolog .executavel programa="jogos" consulta="arvore(2, T), conta(alfabeta(arv(max, T), 10, -inf, inf, M, V), N)"}
+% conta(G, N): executa G e conta as posições avaliadas
+conta(G, N) :-
+    flag(folhas, _, 0),
+    call(G),
+    flag(folhas, N, N).
+
+arvore(2, [[6, 5], [3, 7], [4, 8]]).
+arvore(3, [[3, 5], [7, 2]]).
+```
+
+::: pequeno
+- Poda alfa, `arvore(2, T)`: valor 5, só **4 das 6** folhas avaliadas
+- Poda beta: `arvore(3, T), conta(alfabeta(arv(min, T), 10, -inf, inf, M, V), N)` avalia 3 das 4
+- Árvore do minimax, `arvore(1, T)`: 9 das 11
+:::
+
+## No jogo da velha
+
+Posições avaliadas:
+
+| Posição | Profundidade | `minimax/4` | `alfabeta/6` |
+|---|:-:|:-:|:-:|
+| tabuleiro vazio | 2 | 72 | 26 |
+| tabuleiro vazio | 4 | 3.024 | 323 |
+| `x` no canto 1 | 9 (até o fim) | 27.732 | 1.113 |
+
+::: incremental
+- Contra o canto, a melhor resposta de `o` é o **centro**, com valor 0 (empate)
+- Com `alfabeta/6`, até o tabuleiro vazio: valor **0**, empate se os dois jogarem bem
+- A poda depende da **ordem** dos lances: melhores lances primeiro, mais podas
+:::
+
+::: nota-livro
+Confira: `conta(alfabeta(velha(o, [x, v, v, v, v, v, v, v, v]), 9, -inf, inf, M, V), N)`
+:::
+
+## Jogando contra o computador
+
+```{.prolog .executavel programa="jogos"}
+% jogar(Casas): você joga com x nas Casas; o computador joga com o
+jogar(Casas) :-
+    inicio(P),
+    mostra(P),
+    jogar(Casas, P).
+
+jogar(_, velha(_, T)) :-
+    fim(T), !,
+    resultado(T).
+jogar(Casas, velha(o, T)) :- !,
+    alfabeta(velha(o, T), 9, -inf, inf, P1, _),
+    writeln("Computador:"),
+    mostra(P1),
+    jogar(Casas, P1).
+```
+
+Com a poda, o computador examina a árvore **inteira** a cada lance: joga perfeitamente.
+
+## Jogando contra o computador (continuação)
+
+::: pequeno
+```{.prolog .executavel programa="jogos" consulta="jogar([5, 9, 4, 3])"}
+jogar([C | Cs], velha(x, T)) :-
+    nth1(C, T, v), !,
+    nth1(C, T, v, Resto),
+    nth1(C, T1, x, Resto),
+    format("Você (casa ~w):~n", [C]),
+    mostra(velha(o, T1)),
+    jogar(Cs, velha(o, T1)).
+jogar([C | _], _) :- !,
+    format("A casa ~w não está livre.~n", [C]).
+jogar([], _) :-
+    writeln("Faltam lances.").
+
+resultado(T) :-
+    (   ganhou(T, x) -> writeln("Você venceu!")
+    ;   ganhou(T, o) -> writeln("O computador venceu!")
+    ;   writeln("Empate.")
+    ).
+```
+:::
+
+## Tente vencer
+
+::: incremental
+- Escreva a lista **aos poucos**: uma casa, veja a resposta, acrescente a próxima e execute de novo
+- `jogar([5, 9, 4, 3])`: depois do centro e do canto 9, o computador ocupa o canto 3 e ameaça a primeira linha; a casa 4 não bloqueia, e o computador vence
+- Vencer o computador é **impossível**; o melhor é o empate, como em `jogar([5, 9, 2, 4, 7])`
+:::
+
+## Resumo
+
+::: incremental
+- Em um jogo, procura-se uma **estratégia**, não só um caminho
+- Árvore **E-OU**: `ganha(P) :- divide(P, P1), \+ ganha(P1).`
+- Árvores grandes: profundidade limitada + **função de avaliação**
+- **Minimax**: MAX fica com o maior valor dos filhos; MIN, com o menor
+- Um jogo = `lance/2` + `vez/2` + `avalia/2`; o mesmo programa joga qualquer jogo
+- **Alfa-beta**: mesmo resultado do minimax, podando ramos que não mudam a decisão
+:::
+
+## Exercícios
+
+::: pequeno
+1. Minimax e alfa-beta à mão em `[[3, 12, 8], [2, 4, 6], [14, 5, 2]]`; confira com `conta/2`
+2. `lance_vencedor(P, P1)` para Grundy e uma partida completa entre dois jogadores
+3. `:- table ganha/1.`: pilhas de até 30 moedas em que o primeiro perde
+4. Jogo dos palitos (21 palitos, retira-se 1, 2 ou 3; perde quem tira o último)
+5. Grundy com `lance/2`, `vez/2` e `avalia/2`; `minimax/4` concorda com `ganha/1`?
+6. `jogar/1` com o computador começando, com `x`
+7. Profundidade como argumento de `jogar/1`: vença o computador com 1 ou 2 níveis
+8. Ordem dos lances 5, 1, 3, 7, 9, 2, 4, 6, 8: compare as posições avaliadas
+9. **Negamax**: um único caso, com o valor do filho de sinal trocado
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 16 do livro.
+:::

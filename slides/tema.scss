@@ -1,0 +1,174 @@
+/*-- scss:defaults --*/
+
+// Cores da capa do livro (capa-livro-prolog/capa-modelo.html)
+$azul: #1d2b3d;
+$azul-2: #26384d;
+$creme: #f3eee3;
+$ouro: #b8924a;
+$ouro-escuro: #8f6b2c;
+$cinza: #8a9bb0;
+
+@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap');
+
+$body-bg: #fbf9f4;
+$body-color: #22303f;
+$link-color: $ouro-escuro;
+$presentation-heading-color: $azul;
+$presentation-heading-font: 'EB Garamond', Georgia, serif;
+$presentation-heading-font-weight: 600;
+$presentation-h2-font-size: 1.6em;
+// Source Sans Pro vem com o Quarto: funciona sem internet
+$font-family-sans-serif: 'Source Sans Pro', 'Segoe UI', sans-serif;
+$font-family-monospace: 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+$presentation-font-size-root: 34px;
+$code-color: $azul;
+$code-block-bg: #ffffff;
+$code-block-border-color: #d9d2c3;
+$code-block-font-size: 0.72em;
+$selection-bg: $ouro;
+
+/*-- scss:rules --*/
+
+// Título de cada slide com o fio dourado da capa
+.reveal .slides section h2 {
+  position: relative;
+  padding-bottom: 0.15em;
+  margin-bottom: 0.5em;
+}
+.reveal .slides section h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 3.2em;
+  height: 4px;
+  background: $ouro;
+}
+
+.reveal .slides section.center h2::after { left: calc(50% - 1.6em); }
+
+// Slide de abertura (section.quarto-title-block): fundo azul da capa
+.reveal .slides section.quarto-title-block { text-align: left; }
+.reveal .slides section.quarto-title-block h1.title {
+  text-align: left;
+  font-size: 2.3em;
+  font-weight: 400;
+  line-height: 1.05;
+  color: $creme;
+}
+.reveal .slides section.quarto-title-block h1.title::before {
+  content: "";
+  display: block;
+  width: 3em;
+  height: 5px;
+  background: $ouro;
+  margin-bottom: 0.5em;
+}
+.reveal .slides section.quarto-title-block p.subtitle {
+  text-align: left;
+  font-family: 'EB Garamond', Georgia, serif;
+  font-style: italic;
+  color: $ouro;
+  font-size: 1.1em;
+  margin-top: 0.3em;
+}
+.reveal .slides section.quarto-title-block .quarto-title-authors { justify-content: flex-start; margin-top: 2em; }
+.reveal .slides section.quarto-title-block .quarto-title-author-name { color: $creme; font-variant: small-caps; letter-spacing: 0.12em; }
+.reveal .slides section.quarto-title-block .quarto-title-affiliation,
+.reveal .slides section.quarto-title-block .institute,
+.reveal .slides section.quarto-title-block p { font-size: 0.7em; color: $cinza; }
+
+// Abertura de seção: fundo azul da capa
+.reveal .slides section.secao { text-align: center; }
+.reveal .slides section.secao h1,
+.reveal .slides section.secao h2 {
+  color: $creme;
+  font-size: 2.2em;
+  font-weight: 400;
+}
+.reveal .slides section.secao h2::after { left: calc(50% - 1.6em); }
+.reveal .slides section.secao p { color: $cinza; }
+
+.reveal strong { color: $azul; }
+.reveal em { color: $ouro-escuro; }
+.reveal .secao em { color: $ouro; }
+
+.reveal .slide-number { color: $cinza; background: transparent; }
+.reveal .footer { color: $cinza; font-size: 0.45em !important; }
+.reveal .slide-logo { max-height: 2.2rem !important; opacity: 0.85; }
+
+.reveal code { font-size: 0.9em; }
+.reveal pre code { line-height: 1.45; }
+.reveal div.sourceCode { margin: 0.4em 0; }
+
+// Tabelas
+.reveal table { font-size: 0.78em; }
+.reveal table th { color: $azul; border-bottom: 2px solid $ouro; }
+.reveal table td { border-bottom: 1px solid #e5dfd2; }
+
+// Quadros de destaque
+.reveal .destaque {
+  border-left: 6px solid $ouro;
+  background: $creme;
+  padding: 0.5em 0.9em;
+  margin: 0.6em 0;
+  border-radius: 0 8px 8px 0;
+}
+.reveal .alerta {
+  border-left: 6px solid #b4463c;
+  background: #f8ebe8;
+  padding: 0.5em 0.9em;
+  margin: 0.6em 0;
+  border-radius: 0 8px 8px 0;
+}
+.reveal .destaque p, .reveal .alerta p { margin: 0.2em 0; }
+
+.reveal .pequeno { font-size: 0.75em; }
+.reveal .nota-livro { font-size: 0.6em; color: $cinza; }
+
+// Diagramas em texto
+.reveal pre.diagrama, .reveal .diagrama pre {
+  box-shadow: none;
+  background: transparent;
+  border: 0;
+}
+
+// Blocos Prolog executáveis (prolog/livro-prolog.css usa rem; aqui em em,
+// para acompanhar a escala do slide)
+.reveal .pl-bloco {
+  margin: 0.4em 0;
+  font-size: 0.72em;
+  text-align: left;
+  box-shadow: 0 2px 8px rgba(29, 43, 61, 0.08);
+}
+// O Bootstrap do livro esconde [hidden]; o reveal.js não
+.reveal .pl-bloco [hidden] { display: none !important; }
+.reveal .pl-bloco div.sourceCode,
+.reveal .pl-bloco pre {
+  margin: 0;
+  box-shadow: none;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 1em;
+}
+.reveal .pl-bloco pre code {
+  font-size: 0.95em;
+  // Programas longos rolam dentro do bloco, sem diminuir a letra
+  max-height: 13.5em;
+  overflow: auto;
+  min-height: 0;
+  width: auto;
+  padding: 0.5em 0.8em;
+  box-sizing: border-box;
+}
+.reveal .pl-toolbar { font-size: 0.75em; }
+.reveal .pl-btn { font-size: 0.75em; padding: 0.2em 0.6em; }
+.reveal .pl-prompt, .reveal .pl-query { font-size: 0.85em; }
+.reveal .pl-editor { font-size: 1em; }
+.reveal .pl-output { font-size: 0.8em; max-height: 6.5em; overflow: auto; }
+// Respostas desenhadas (chess, graphviz): mais altura para o desenho
+.reveal .pl-output:has(.pl-render) { max-height: 21em; }
+// Com o desenho na tela, o código encolhe para dar espaço a ele
+.reveal .pl-bloco:has(.pl-render) pre code { max-height: 4.5em; }
+.reveal .pl-render svg { max-height: 17em; width: auto; }
+.reveal .pl-table { font-size: 0.8em; }

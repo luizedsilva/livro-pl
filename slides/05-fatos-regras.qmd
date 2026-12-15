@@ -1,0 +1,247 @@
+---
+title: "Fatos, Regras e Consultas"
+subtitle: "Capítulo 5 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Escrever **fatos** e **regras** em Prolog
+- Fazer **consultas** com e sem variáveis
+- Entender como o Prolog encontra várias respostas por **retrocesso**
+
+::: nota-livro
+Livro: capítulo 5 · Os blocos de código podem ser executados: digite a consulta e clique em **Executar**.
+:::
+
+# Fatos {.secao background-color="#1d2b3d"}
+
+## Objetos e relações
+
+- O Prolog foi feito para manipular **símbolos**, não para fazer contas (Bratko, 2012)
+- É mais útil quando o problema se descreve por **objetos** e pelas **relações** entre eles
+
+::: {.destaque .fragment}
+Um programa Prolog não diz *como* calcular a resposta.
+Ele diz o que é **verdadeiro** sobre o problema, e o Prolog procura as respostas.
+:::
+
+## Uma árvore genealógica
+
+::: {.columns}
+::: {.column width="55%"}
+```
+ joao ── maria      pedro ── laura
+      |                   |
+  +---+----+              |
+  |        |              |
+joaquim  lucas         silvia
+  |                       |
+  +-----------+-----------+
+              |
+            bruno
+```
+:::
+
+::: {.column width="45%"}
+- Nome da relação: `pai`
+- Argumentos: `joao`, `joaquim`
+
+::: fragment
+```prolog
+pai(joao, joaquim).
+```
+
+joao é pai de joaquim.
+:::
+:::
+:::
+
+## O programa `familia`
+
+```{.prolog .executavel programa="familia" consulta="pai(pedro, silvia)"}
+pai(joao, joaquim).     % joao é pai de joaquim
+pai(joao, lucas).
+pai(pedro, silvia).
+pai(joaquim, bruno).
+mae(maria, joaquim).    % maria é mãe de joaquim
+mae(maria, lucas).
+mae(laura, silvia).
+mae(silvia, bruno).
+```
+
+Cada linha é um **fato**: uma afirmação, terminada por ponto.
+
+## Consultas
+
+| Consulta | Pergunta |
+|---|---|
+| `pai(pedro, silvia).` | pedro é pai de silvia? |
+| `pai(pedro, claudio).` | pedro é pai de claudio? |
+| `pai(X, silvia).` | quem é o pai de silvia? |
+| `pai(joao, X).` | de quem joao é pai? |
+| `pai(X, Y).` | quais são todos os pares pai–filho? |
+
+::: {.pequeno .fragment}
+- Nomes que começam com **maiúscula**, como `X`, são **variáveis**: o Prolog procura valores para elas
+- Sem variáveis, a resposta é só `true` ou `false`
+:::
+
+## Mais de uma resposta
+
+Com variáveis, a consulta pode ter **várias** respostas:
+
+```prolog
+?- pai(joao, X).
+X = joaquim ;
+X = lucas.
+```
+
+::: incremental
+- **Próxima ;** pede a resposta seguinte, como a tecla `;` no interpretador
+- **Todas** mostra todas as respostas restantes
+- Quando não há mais respostas, o Prolog responde `false`
+:::
+
+# Consultas compostas {.secao background-color="#1d2b3d"}
+
+## A vírgula é o *e*
+
+"Quem é o avô de bruno?"
+
+```prolog
+?- pai(Y, bruno), pai(X, Y).
+```
+
+::: incremental
+1. Encontra um `Y` que seja pai de bruno: `Y = joaquim`
+2. Procura um `X` que seja pai desse `Y`: `X = joao`
+:::
+
+::: {.destaque .fragment}
+Os objetivos são resolvidos **da esquerda para a direita**, e o valor de `Y` encontrado no primeiro passa para o segundo.
+:::
+
+::: nota-livro
+Experimente essa consulta no bloco do programa `familia`.
+:::
+
+# Regras {.secao background-color="#1d2b3d"}
+
+## Definindo novas relações
+
+Em vez de repetir a consulta composta, damos a ela um **nome**:
+
+```{.prolog .executavel programa="familia" consulta="avo_paterno(X, bruno)"}
+avo_paterno(X, Y) :- pai(X, Z), pai(Z, Y).
+```
+
+::: fragment
+*X é avô paterno de Y **se** X é pai de Z **e** Z é pai de Y*
+:::
+
+::: nota-livro
+Mesmo programa (`familia`) do bloco anterior: os fatos de `pai` e `mae` continuam valendo.
+:::
+
+## Lendo uma regra
+
+```prolog
+avo_paterno(X, Y)  :-  pai(X, Z), pai(Z, Y).
+%   conclusão      se        condições
+```
+
+::: incremental
+- `:-` lê-se **se**; a vírgula lê-se **e**
+- A **conclusão** vale sempre que as **condições** valem
+- As variáveis valem para **quaisquer** objetos: `Z` é o filho de `X` que liga os dois
+- Um fato é uma afirmação sem condições
+:::
+
+# Regras recursivas {.secao background-color="#1d2b3d"}
+
+## A relação `antecessor`
+
+```{.prolog .executavel programa="familia" consulta="antecessor(X, bruno)"}
+antecessor(X, Y) :- pai(X, Y).
+antecessor(X, Y) :- mae(X, Y).
+antecessor(X, Y) :- pai(X, Z), antecessor(Z, Y).
+antecessor(X, Y) :- mae(X, Z), antecessor(Z, Y).
+```
+
+- As duas primeiras regras: antecessor **direto** (pai e mãe)
+- As duas últimas: antecessor **indireto**, usando a própria relação `antecessor`
+
+## Lendo a recursão
+
+::: {.columns}
+::: {.column width="55%"}
+X é antecessor de Y se:
+
+- X é pai ou mãe de Y, **ou**
+- X é pai ou mãe de algum Z, e Z é antecessor de Y
+:::
+
+::: {.column width="45%"}
+```
+joao        maria
+   \        /
+    joaquim     laura
+         \        |
+          \     silvia
+           \    /
+           bruno
+```
+:::
+:::
+
+::: {.destaque .fragment}
+Uma única definição cobre pais, avós, bisavós… qualquer distância na árvore.
+:::
+
+::: nota-livro
+Recursão em detalhe: capítulo 7.
+:::
+
+## A ordem das respostas
+
+Use **Todas** em `antecessor(X, bruno)`:
+
+::: incremental
+- Primeiro os antecessores diretos: `joaquim`, `silvia`
+- Depois os indiretos, na ordem das regras e dos fatos
+- A ordem é consequência da **estratégia de busca** do Prolog
+:::
+
+::: {.destaque .fragment}
+O Prolog volta atrás (**retrocesso**) e tenta a próxima regra ou o próximo fato a cada pedido de nova resposta.
+:::
+
+::: nota-livro
+A estratégia de busca é estudada no capítulo 4.
+:::
+
+## Resumo
+
+::: incremental
+- Um programa Prolog descreve **objetos** e **relações**
+- **Fatos** afirmam relações: `pai(joao, joaquim).`
+- **Consultas** perguntam; variáveis (maiúsculas) recebem os valores das respostas
+- A vírgula é o **e**: consultas compostas combinam objetivos
+- **Regras** definem relações novas: `conclusão :- condições.`
+- Regras **recursivas** usam a própria relação, como `antecessor/2`
+- Várias respostas são encontradas por **retrocesso**
+:::
+
+## Exercícios
+
+::: pequeno
+1. Escreva as regras `avo_materno/2`, `avo/2` e `irmao/2`. Atenção: ninguém é irmão de si mesmo
+2. Use o botão **Editar** no primeiro bloco para acrescentar a sua família e teste as regras
+3. Troque a ordem das regras de `antecessor/2` e compare a ordem das respostas
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 5 do livro.
+:::

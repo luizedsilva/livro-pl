@@ -1,0 +1,355 @@
+---
+title: "Introdução à Programação Lógica"
+subtitle: "Capítulo 1 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Situar a programação lógica entre os **paradigmas** de programação
+- Conhecer a **origem** do Prolog e suas principais **aplicações**
+- Saber usar os **exemplos executáveis** do livro
+
+::: {.destaque .fragment}
+O programador descreve **o que é verdadeiro** sobre o problema, com fatos e regras, e faz **perguntas**. Encontrar as respostas é tarefa da linguagem.
+:::
+
+::: nota-livro
+Livro: capítulo 1 · Os blocos de código podem ser executados: digite a consulta e clique em **Executar**.
+:::
+
+# Paradigmas de programação {.secao background-color="#1d2b3d"}
+
+## Maneiras de pensar um programa
+
+| Paradigma | O programa é... | Linguagens |
+|---|---|---|
+| Imperativo | comandos que alteram variáveis | C, Pascal, Fortran |
+| Orientado a objetos | objetos que trocam mensagens | Java, C++, Python |
+| Funcional | composição de funções | Haskell, Lisp, OCaml |
+| Lógico | um conjunto de **relações** | Prolog, Datalog |
+
+::: fragment
+- **Procedurais** (imperativo, OO): dizem **como** calcular a resposta
+- **Declarativos** (funcional, lógico): dizem **o que** é a resposta
+:::
+
+::: nota-livro
+Muitas linguagens atuais misturam paradigmas, como Python.
+:::
+
+## Uma função em Python
+
+Cidades, estados e regiões em dois dicionários:
+
+```python
+fica_em = {"alfenas": "minas_gerais", "campinas": "sao_paulo",
+           "salvador": "bahia"}
+regiao = {"minas_gerais": "sudeste", "sao_paulo": "sudeste",
+          "bahia": "nordeste"}
+
+def cidades_da_regiao(r):
+    resultado = []
+    for cidade, estado in fica_em.items():
+        if regiao[estado] == r:
+            resultado.append(cidade)
+    return resultado
+```
+
+::: fragment
+- Cada passo (percorrer, testar, montar a lista) foi escrito pelo programador
+- Responde a **uma** pergunta; "em que região fica salvador?" exige outro código
+:::
+
+## Uma relação em Prolog
+
+```prolog
+fica_em(alfenas, minas_gerais).
+fica_em(campinas, sao_paulo).
+fica_em(salvador, bahia).
+
+regiao(minas_gerais, sudeste).
+regiao(sao_paulo, sudeste).
+regiao(bahia, nordeste).
+
+cidade_da_regiao(C, R) :- fica_em(C, E), regiao(E, R).
+```
+
+::: fragment
+*A cidade C é da região R **se** C fica no estado E **e** E é da região R.*
+
+Não diz como procurar, nem quais argumentos são dados: é uma **relação**.
+:::
+
+## A mesma regra, várias perguntas
+
+| Consulta | Pergunta |
+|---|---|
+| `cidade_da_regiao(C, sudeste).` | quais são as cidades do sudeste? |
+| `cidade_da_regiao(salvador, R).` | em que região fica salvador? |
+| `cidade_da_regiao(alfenas, nordeste).` | alfenas fica no nordeste? |
+| `cidade_da_regiao(C, R).` | todos os pares cidade–região? |
+
+::: {.destaque .fragment}
+Uma relação não tem entrada nem saída fixas: qualquer argumento pode ser a incógnita.
+:::
+
+## Lógica e controle
+
+Robert Kowalski (1979):
+
+$$
+\text{Algoritmo} = \text{Lógica} + \text{Controle}
+$$
+
+::: incremental
+- **Lógica**: o conhecimento sobre o problema, fatos e regras, escritos pelo programador
+- **Controle**: a estratégia para encontrar as respostas
+- Em linguagens imperativas, os dois aparecem misturados
+- Em Prolog, o controle é, em grande parte, dado pela linguagem
+:::
+
+## Os mecanismos do controle
+
+- **Unificação** (casamento de padrões): procura fatos e regras cuja forma combine com a pergunta, dando valores às variáveis
+- **Termos em árvore**: `fica_em(alfenas, minas_gerais)` pode conter outros termos
+- **Retrocesso automático** (*backtracking*): quando um caminho falha, ou se pede outra resposta, volta à última escolha
+
+::: {.alerta .fragment}
+O programador não pode ignorar o controle: a **ordem** das regras e dos objetivos afeta a eficiência e até se o programa termina.
+:::
+
+::: nota-livro
+Unificação e retrocesso: capítulos 4 e 6 · Listas e recursão: capítulo 7 · Controle: capítulo 9.
+:::
+
+## Lógica como linguagem de programação
+
+A regra Prolog
+
+```prolog
+cidade_da_regiao(C, R) :- fica_em(C, E), regiao(E, R).
+```
+
+afirma exatamente a fórmula
+
+$$
+\forall C\, \forall E\, \forall R\; \big(\mathit{fica\_em}(C, E) \land \mathit{regiao}(E, R) \rightarrow \mathit{cidade\_da\_regiao}(C, R)\big)
+$$
+
+::: incremental
+- `:-` é uma implicação escrita da direita para a esquerda; a vírgula é o **e**
+- O Prolog só aceita **cláusulas de Horn**: uma única conclusão, sob uma conjunção de condições
+- Essa restrição permite responder de modo eficiente, pela **resolução**
+:::
+
+::: nota-livro
+Lógica: capítulos 2 e 3 · Resolução: capítulo 4.
+:::
+
+# Um pouco de história {.secao background-color="#1d2b3d"}
+
+## As origens
+
+- **1965**: John Alan Robinson apresenta o **princípio da resolução**, vindo da demonstração automática de teoremas
+
+::: fragment
+No início dos anos 1970, três papéis complementares:
+
+- **Robert Kowalski** (Edimburgo), a teoria: cláusulas de Horn lidas como afirmações **e** como procedimentos
+- **Maarten van Emden** (Edimburgo), a demonstração experimental e, com Kowalski, a semântica
+- **Alain Colmerauer** (Marselha), a implementação: com Philippe Roussel, o primeiro Prolog, em **1972**, para responder a perguntas em francês
+:::
+
+::: nota-livro
+O nome vem do francês *PROgrammation en LOGique*.
+:::
+
+## Do DEC-10 ao SWI-Prolog
+
+::: incremental
+- **1977**: David H. D. Warren constrói o **DEC-10 Prolog**, primeiro compilador; a **sintaxe de Edimburgo** vira o padrão
+- **1981**: livro de Clocksin e Mellish divulga a linguagem
+- **1982**: projeto japonês de **Computadores de Quinta Geração** atrai atenção mundial
+- **1983**: Warren descreve a **WAM** (*Warren Abstract Machine*)
+- Anos 1980: **programação lógica com restrições**
+- **1987**: Jan Wielemaker começa o **SWI-Prolog**, em Amsterdã
+- **1995**: norma **ISO/IEC 13211-1**
+:::
+
+::: nota-livro
+Outras implementações: SICStus, GNU Prolog, Ciao, XSB, Scryer.
+:::
+
+# Onde a programação lógica é usada {.secao background-color="#1d2b3d"}
+
+## Computação simbólica
+
+Prolog é indicado para problemas com **objetos**, principalmente estruturados, e as **relações** entre eles (Bratko, 2012).
+
+::: {.pequeno}
+::: incremental
+- **IA simbólica**: o retrocesso já faz uma busca; busca, heurísticas e jogos (capítulos 14 a 16)
+- **Sistemas especialistas**: regras *se condições, então conclusão* (capítulo 17)
+- **Linguagem natural**: a origem do Prolog; gramáticas DCG (capítulo 18). O Watson, da IBM, usava Prolog
+- **Bancos de dados dedutivos**: fatos são tabelas, regras são consultas; o **Datalog**
+- **Combinação e restrições**: horários, escalas, quebra-cabeças (capítulo 11)
+- **Linguagens e compiladores**: analisadores, interpretadores, verificadores de tipos
+:::
+:::
+
+::: {.alerta .fragment}
+Não é a melhor escolha para cálculo numérico intenso nem para interfaces gráficas. Nesses casos, combina-se o Prolog com outras linguagens.
+:::
+
+# O primeiro programa {.secao background-color="#1d2b3d"}
+
+## Cláusulas, constantes e variáveis
+
+::: incremental
+- Um programa é um conjunto de **cláusulas**, cada uma terminada por **ponto final**
+- Minúscula (`alfenas`, `fica_em`): **constante**, nome de objeto ou de relação
+- Maiúscula (`C`, `R`): **variável**
+- Depois de `%`: comentário
+- **Fatos**: afirmações incondicionais
+- **Regras**: afirmações que valem sob condições
+- Um predicado é identificado por nome e **aridade**: `fica_em/2`
+:::
+
+## O programa `geografia`
+
+```{.prolog .executavel programa="geografia" consulta="fica_em(alfenas, E)"}
+% fica_em(Cidade, Estado)
+fica_em(alfenas, minas_gerais).
+fica_em(belo_horizonte, minas_gerais).
+fica_em(campinas, sao_paulo).
+fica_em(santos, sao_paulo).
+fica_em(salvador, bahia).
+fica_em(recife, pernambuco).
+
+% regiao(Estado, Regiao)
+regiao(minas_gerais, sudeste).
+regiao(sao_paulo, sudeste).
+regiao(bahia, nordeste).
+regiao(pernambuco, nordeste).
+
+% A cidade C é da região R se C fica no estado E
+% e o estado E é da região R.
+cidade_da_regiao(C, R) :- fica_em(C, E), regiao(E, R).
+```
+
+## Experimente
+
+No campo `?-`, sem o ponto final:
+
+::: incremental
+- `cidade_da_regiao(C, sudeste)`: quatro respostas, com **Próxima ;** até `false`
+- `cidade_da_regiao(salvador, R)`: a mesma regra no outro sentido
+- `cidade_da_regiao(alfenas, nordeste)`: sem variáveis, `true` ou `false`
+- `fica_em(C, minas_gerais), fica_em(D, minas_gerais), C \== D`: a vírgula é **e**, `\==` é **diferente**
+:::
+
+::: {.destaque .fragment}
+`false` significa **não pode ser deduzido** do programa: é a **hipótese do mundo fechado** (capítulo 9).
+:::
+
+::: nota-livro
+Use **Editar** para acrescentar a sua cidade, **Concluir** e consulte de novo; **Restaurar** volta ao original.
+:::
+
+## Continuando um programa
+
+Um bloco com o mesmo `programa` continua o anterior: as cláusulas de `geografia` valem aqui.
+
+```{.prolog .executavel programa="geografia" consulta="mesma_regiao(alfenas, X)"}
+mesma_regiao(C1, C2) :-
+    cidade_da_regiao(C1, R),
+    cidade_da_regiao(C2, R),
+    C1 \== C2.
+```
+
+::: fragment
+Peça **Todas**: a ordem das respostas segue a ordem dos fatos (capítulo 4 explica por quê).
+:::
+
+# Como usar o livro {.secao background-color="#1d2b3d"}
+
+## Organização
+
+- **Fundamentos de Lógica** (1 a 4): lógica proposicional, de predicados, cláusulas e resolução
+- **A Linguagem Prolog** (5 a 11): fatos, regras, termos, listas, recursão, aritmética, controle
+- **Estruturas de Dados e Algoritmos** (12 e 13): pilhas, filas, árvores, grafos, ordenação
+- **IA com Prolog** (14 a 18): busca, jogos, sistemas especialistas, linguagem natural
+
+::: nota-livro
+Apêndices: instalação do SWI-Prolog e referência rápida (apêndice B). Para programar logo: capítulo 1 e depois o capítulo 5.
+:::
+
+## Convenções
+
+- Consulta com o prompt `?-` e ponto final: `?- fica_em(alfenas, E).`
+- Respostas como o interpretador as mostra, separadas por `;`
+
+  ```
+  ?- cidade_da_regiao(C, nordeste).
+  C = salvador ;
+  C = recife.
+  ```
+
+- Predicado indicado por nome e aridade: `fica_em/2`
+- Nomes sem acentos e com `_` no lugar dos espaços: `belo_horizonte`
+
+## Os blocos executáveis
+
+SWI-Prolog compilado para WebAssembly, rodando no navegador (cerca de 6 MB na primeira vez).
+
+::: {.pequeno}
+- **▶ Executar** ou Enter roda a consulta do campo `?-`
+- **Próxima ;** pede a resposta seguinte; **Todas**, todas as restantes
+- **✎ Editar** altera o programa; **↺ Restaurar** volta ao original
+- **SWISH ↗** abre o programa no SWISH, em outra aba
+- Blocos com o mesmo **programa** formam um único programa
+- Laço infinito: interrompido após 20 milhões de inferências
+- Leitura de dados com `read/1`: use `com_entrada/2` (capítulo 10)
+- `:- use_rendering(...)` desenha as respostas: tabuleiros, tabelas, grafos
+:::
+
+## Como estudar
+
+::: incremental
+- Programação se aprende **programando**
+- Execute os exemplos, faça outras consultas, altere os programas
+- Tente **prever** a resposta antes de pedi-la
+- Quando a resposta surpreender, procure entender por quê
+:::
+
+::: fragment
+Para aprofundar: Bratko (2012), IA · Sterling e Shapiro (1994), técnicas avançadas · Clocksin e Mellish (2003), introdução clássica · manual do SWI-Prolog.
+:::
+
+## Resumo
+
+::: incremental
+- Programação lógica é **declarativa**: descreve-se **o que** é verdadeiro, não **como** calcular
+- Um programa Prolog é um conjunto de **fatos** e **regras**, que definem **relações**
+- Uma relação responde a perguntas em **vários sentidos**
+- Algoritmo = **Lógica + Controle**: unificação, termos e retrocesso
+- Prolog nasceu nos anos 1970 (Kowalski, Colmerauer, Roussel); hoje: SWI-Prolog
+- Forte em problemas **simbólicos**: IA, linguagem natural, bancos de dados, restrições
+:::
+
+## Exercícios
+
+::: pequeno
+1. Diferença entre descrever **como** calcular e **o que** é a resposta; um exemplo de cada
+2. Quantas respostas tem `cidade_da_regiao(C, R)`? Responda antes de executar
+3. Acrescente `capital/2` a `geografia`: capital do estado de campinas e regra `capital_da_regiao(C, R)`
+4. `mesmo_estado(C1, C2)`: cidades diferentes do mesmo estado
+5. Por que a consulta com `C \== D` mostra cada par duas vezes? Troque por `@<`
+6. Para cada aplicação da programação lógica, um problema com seus objetos e relações
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 1 do livro.
+:::

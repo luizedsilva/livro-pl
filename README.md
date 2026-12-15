@@ -52,6 +52,28 @@ Conteúdo novo em relação aos slides: unificação e resolução SLD (cap. 4),
 
 Cada esqueleto de capítulo traz objetivos, seções com comentários `<!-- A escrever: ... -->`, a origem nos slides, os exemplos interativos sugeridos e a seção de exercícios.
 
+## Slides das aulas
+
+A pasta `slides/` é um projeto Quarto à parte, com um deck Reveal.js por capítulo, no visual da capa (azul, creme e dourado). Os blocos `.executavel` funcionam nos slides como no livro, pelo mesmo filtro `prolog.lua`.
+
+```bash
+cd slides
+quarto preview 07-listas-recursao.qmd   # um deck, com recarga automática
+quarto render                           # todos os decks e o índice → slides/_site/
+```
+
+`slides/index.qmd` é a página de entrada, com a lista dos 18 decks.
+
+- Tema: `slides/tema.scss`. Configuração comum: `slides/_quarto.yml`.
+- Abertura de seção: `# Título {.secao background-color="#1d2b3d"}`.
+- Classes de apoio: `.destaque`, `.alerta`, `.pequeno` e `.nota-livro` (remissão ao livro, no rodapé do slide).
+- Em `|` dentro de código numa tabela, use `<code>[X &#124; Y]</code>`.
+- Programas longos rolam dentro do próprio bloco, sem diminuir a letra. Quando a resposta é um desenho (`chess`, `graphviz`), o código encolhe para dar lugar a ele. Slides que ainda podem crescer demais ao executar levam `{.scrollable}` no título.
+- Os blocos `.executavel` são os mesmos do capítulo, com os mesmos `programa` e `consulta`, na mesma ordem. Se mudar um exemplo no livro, mude também no deck.
+- Na apresentação: `F` tela cheia, `S` notas do apresentador, `E` modo de impressão (PDF pelo navegador), `M` menu.
+
+Há um deck para cada um dos 18 capítulos, feito a partir do texto do livro. O deck do capítulo 7 serviu de modelo.
+
 ## Blocos executáveis
 
 ````markdown

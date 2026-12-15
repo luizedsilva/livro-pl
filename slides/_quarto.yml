@@ -1,0 +1,44 @@
+# Slides das aulas, um deck por capítulo do livro.
+# Projeto separado do livro: renderize de dentro desta pasta.
+#
+#   cd slides
+#   quarto preview 07-listas-recursao.qmd
+#   quarto render                         # todos os decks → slides/_site/
+
+project:
+  type: default
+  output-dir: _site
+  resources:
+    - images
+
+lang: pt-BR
+
+filters:
+  - ../prolog.lua
+
+# Mesmo motor Prolog do livro (blocos .executavel)
+prolog-engine: "https://cdn.jsdelivr.net/npm/swipl-wasm@8.3.1/dist/swipl/swipl-bundle.js"
+
+author: "Luiz Eduardo da Silva"
+institute: "Universidade Federal de Alfenas"
+
+format:
+  revealjs:
+    theme: [default, tema.scss]
+    width: 1280
+    height: 800
+    margin: 0.06
+    slide-number: c/t
+    show-slide-number: all
+    logo: images/unifal.png
+    footer: "Programação Lógica com Prolog"
+    transition: fade
+    transition-speed: fast
+    hash-type: number
+    preview-links: auto
+    code-line-numbers: false
+    highlight-style: github
+    menu:
+      side: left
+    chalkboard: false
+    pdf-separate-fragments: false

@@ -1,0 +1,446 @@
+---
+title: "Ordenação"
+subtitle: "Capítulo 13 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Implementar algoritmos de ordenação **declarativamente**
+- Comparar **desempenho** e **estilo** das implementações
+
+::: {.destaque .fragment}
+Cada método parte de uma ideia simples, que vira poucas cláusulas. No fim, comparamos todos pelo número de inferências.
+:::
+
+::: nota-livro
+Livro: capítulo 13
+:::
+
+# Definição {.secao background-color="#1d2b3d"}
+
+## O que é ordenar
+
+Entrada: $\langle a_1, a_2, \ldots, a_n \rangle$
+
+Saída: uma **permutação** $\langle a'_1, a'_2, \ldots, a'_n \rangle$ tal que $a'_1 \leq a'_2 \leq \cdots \leq a'_n$
+
+::: fragment
+A definição já é um programa (capítulo 7):
+
+```prolog
+ordena(L, S) :- permuta(L, S), ordenada(S).
+```
+:::
+
+::: {.alerta .fragment}
+Correto, mas inútil na prática: $n!$ permutações. Com 10 elementos, mais de 3,6 milhões.
+:::
+
+## Três famílias, explicadas com um baralho
+
+Os algoritmos constroem a lista ordenada de forma **direta**, sem tentativas.
+
+::: incremental
+- **Inserção**: com as cartas na mão, coloque uma por vez na mesa, na posição correta entre as que já estão lá
+- **Seleção**: com as cartas na mesa, pegue a de menor valor e segure-a na mão; repita
+- **Troca**: com as cartas lado a lado, troque duas vizinhas fora de ordem, até tudo estar ordenado
+:::
+
+::: nota-livro
+Todos os blocos formam o programa `ordenacao` e ordenam números em ordem crescente.
+:::
+
+# Inserção direta {.secao background-color="#1d2b3d"}
+
+## Inserção direta
+
+Ordene a cauda e **insira** a cabeça na posição correta da cauda ordenada.
+
+::: pequeno
+```{.prolog .executavel programa="ordenacao" consulta="insercao([5, 3, 8, 1, 9, 2], S)"}
+insercao([], []).
+insercao([X | Xs], S) :-
+    insercao(Xs, S1),
+    insere_ord(X, S1, S).
+
+% insere_ord(X, L, L1): L1 é a lista ordenada L com X na posição correta
+insere_ord(X, [], [X]).
+insere_ord(X, [Y | L], [X, Y | L]) :- X =< Y.
+insere_ord(X, [Y | L], [Y | L1]) :-
+    X > Y,
+    insere_ord(X, L, L1).
+```
+:::
+
+## Analisando a inserção
+
+::: incremental
+- `insere_ord/3` anda até o primeiro elemento $\geq$ `X` e põe `X` antes dele
+- `X =< Y` e `X > Y` tornam as duas últimas cláusulas **mutuamente exclusivas**
+  - cortes depois dos testes seriam **verdes** (capítulo 9)
+- Pior caso: $1 + 2 + \cdots + (n-1) \approx n^2/2$ comparações, $O(n^2)$
+- Lista já ordenada: cada inserção dá **um passo**, e o algoritmo é muito rápido
+:::
+
+# Seleção {.secao background-color="#1d2b3d"}
+
+## Seleção
+
+O primeiro da lista ordenada é o **menor**; o resto é a ordenação do que sobra.
+
+::: pequeno
+```{.prolog .executavel programa="ordenacao" consulta="selecao([5, 3, 8, 1, 9, 2, 3], S)"}
+selecao([], []).
+selecao(L, [M | S]) :-
+    L \== [],
+    min_lista(L, M),
+    selectchk(M, L, L1),
+    selecao(L1, S).
+
+% min_lista(L, M): M é o menor elemento da lista não vazia L
+min_lista([X], X).
+min_lista([X | Xs], M) :-
+    Xs \== [],
+    min_lista(Xs, M1),
+    M is min(X, M1).
+```
+:::
+
+## Analisando a seleção
+
+::: incremental
+- `min_lista/2` segue o esquema de `maximo/2` (capítulo 8)
+- `selectchk/3` retira a **primeira** ocorrência, sem pontos de escolha
+  - com `apaga/3`, o `3` repetido daria a mesma resposta várias vezes
+- Percorre a lista para achar o menor e de novo para retirá-lo: $O(n^2)$
+- Ao contrário da inserção, **não** fica mais rápida com a lista já ordenada
+:::
+
+# Troca (bolha) {.secao background-color="#1d2b3d"}
+
+## Troca com `append/3`
+
+Ache dois vizinhos fora de ordem, troque-os, e repita.
+
+```{.prolog .executavel programa="ordenacao" consulta="troca_ap([5, 3, 8, 1, 9, 2], S)"}
+troca_ap(L, S) :-
+    append(Antes, [A, B | Depois], L), B < A, !,
+    append(Antes, [B, A | Depois], L1),
+    troca_ap(L1, S).
+troca_ap(L, L).
+```
+
+::: pequeno
+- 1º `append`: divide a lista de todas as formas até achar `B < A`
+- 2º `append`: monta a lista com os dois trocados
+- Nenhum par fora de ordem: o 1º `append` falha, e a 2ª cláusula devolve a lista
+:::
+
+## O corte é vermelho
+
+::: {.alerta}
+Sem o corte, a segunda cláusula também se aplicaria a listas desordenadas: pedindo outras respostas, viriam listas **parcialmente** ordenadas.
+:::
+
+::: fragment
+O corte também impede que o Prolog, achada a resposta, volte para experimentar outras sequências de trocas.
+:::
+
+## Troca sem `append/3`
+
+```{.prolog .executavel programa="ordenacao" consulta="bolha([5, 3, 8, 1, 9, 2], S)"}
+bolha(L, S) :-
+    troca(L, L1), !,
+    bolha(L1, S).
+bolha(S, S).
+
+% troca(L, L1): L1 é L com o primeiro par de vizinhos fora de ordem trocado
+troca([X, Y | Resto], [Y, X | Resto]) :- X > Y.
+troca([Z | Resto], [Z | Resto1]) :- troca(Resto, Resto1).
+```
+
+::: pequeno
+As versões mais lentas do capítulo: cada troca **recomeça** do início. A bolha clássica (passadas completas) é o exercício 3.
+:::
+
+# Quicksort e mergesort {.secao background-color="#1d2b3d"}
+
+## Dividir para conquistar
+
+::: incremental
+- **Dividir** a lista em duas partes
+- **Ordenar** cada parte recursivamente
+- **Combinar** os resultados
+:::
+
+::: {.destaque .fragment}
+Complexidade $O(n \log n)$, muito menor que $O(n^2)$ para listas grandes.
+:::
+
+## Quicksort
+
+Escolha um **pivô** (o primeiro elemento) e divida os demais em **menores** e **maiores ou iguais**. Resultado: menores ordenados, pivô, maiores ordenados.
+
+::: incremental
+- Lista `[5, 3, 8, 1, 9, 2, 3]`, pivô `5`
+- Menores: `[3, 1, 2, 3]`; maiores ou iguais: `[8, 9]`
+- Ordenando cada parte: `[1, 2, 3, 3]` + `[5]` + `[8, 9]`
+:::
+
+## Quicksort em Prolog
+
+::: pequeno
+```{.prolog .executavel programa="ordenacao" consulta="quicksort([5, 3, 8, 1, 9, 2, 3], S)"}
+quicksort([], []).
+quicksort([X | Xs], S) :-
+    particao(Xs, X, Menores, Maiores),
+    quicksort(Menores, SMe),
+    quicksort(Maiores, SMa),
+    append(SMe, [X | SMa], S).
+
+% particao(L, Pivo, Me, Ma): Me são os elementos de L menores que
+% o Pivo, e Ma são os maiores ou iguais
+particao([], _, [], []).
+particao([X | L], Pivo, [X | Me], Ma) :-
+    X < Pivo,
+    particao(L, Pivo, Me, Ma).
+particao([X | L], Pivo, Me, [X | Ma]) :-
+    X >= Pivo,
+    particao(L, Pivo, Me, Ma).
+```
+:::
+
+## Quicksort com acumulador
+
+O `append` final é trabalho a mais. Com um **acumulador**, como em `inverte/3` (capítulo 7):
+
+```{.prolog .executavel programa="ordenacao" consulta="quicksort2([5, 3, 8, 1, 9, 2, 3], S)"}
+quicksort2(L, S) :- quicksort2(L, [], S).
+
+% quicksort2(L, Acc, S): S é a lista L ordenada, seguida de Acc
+quicksort2([], Acc, Acc).
+quicksort2([X | Xs], Acc, S) :-
+    particao(Xs, X, Menores, Maiores),
+    quicksort2(Maiores, Acc, SMa),
+    quicksort2(Menores, [X | SMa], S).
+```
+
+::: pequeno
+Maiores na frente do acumulador; depois o pivô; depois os menores na frente do pivô.
+:::
+
+## A escolha do pivô
+
+- Pivô que divide a lista em partes parecidas: $O(n \log n)$
+
+::: {.alerta .fragment}
+Lista **já ordenada**: o primeiro elemento é o menor, a lista dos menores fica vazia e a dos maiores tem todos os outros.
+O quicksort se torna $O(n^2)$.
+:::
+
+## Mergesort
+
+Divida a lista em duas **metades**, ordene cada uma e **intercale** as duas listas ordenadas.
+
+::: incremental
+- Intercalar é fácil: o primeiro do resultado é o **menor** entre os primeiros das duas listas
+- `divide/3` distribui os elementos **alternadamente**: posições ímpares numa lista, pares na outra
+- As metades têm o mesmo tamanho, ou diferem em um elemento
+:::
+
+## Mergesort em Prolog
+
+::: pequeno
+```{.prolog .executavel programa="ordenacao" consulta="mergesort([5, 3, 8, 1, 9, 2, 3], S)"}
+mergesort([], []).
+mergesort([X], [X]).
+mergesort([X, Y | Resto], S) :-
+    divide([X, Y | Resto], L1, L2),
+    mergesort(L1, S1),
+    mergesort(L2, S2),
+    intercala(S1, S2, S).
+
+% divide(L, L1, L2): distribui os elementos de L, alternadamente,
+% entre L1 e L2
+divide([], [], []).
+divide([X], [X], []).
+divide([X, Y | Resto], [X | L1], [Y | L2]) :-
+    divide(Resto, L1, L2).
+
+% intercala(L1, L2, L): L é a intercalação das listas ordenadas L1 e L2
+intercala([], L, L).
+intercala([X | Xs], [], [X | Xs]).
+intercala([X | Xs], [Y | Ys], [X | S]) :-
+    X =< Y,
+    intercala(Xs, [Y | Ys], S).
+intercala([X | Xs], [Y | Ys], [Y | S]) :-
+    X > Y,
+    intercala([X | Xs], Ys, S).
+```
+:::
+
+## Analisando o mergesort
+
+::: incremental
+- Três cláusulas: lista vazia, lista de um elemento, lista com pelo menos dois
+- O padrão `[X, Y | Resto]` impede que a terceira se aplique aos dois primeiros casos
+:::
+
+::: {.destaque .fragment}
+As metades têm sempre o mesmo tamanho: $O(n \log n)$ em **todos** os casos, inclusive com a lista já ordenada.
+:::
+
+# Comparando os métodos {.secao background-color="#1d2b3d"}
+
+## Medindo as inferências
+
+::: pequeno
+```{.prolog .executavel programa="ordenacao" consulta="compara(100)"}
+% lista_teste(N, L): L é uma lista de N números embaralhados
+lista_teste(N, L) :-
+    findall(X, (between(1, N, I), X is (I * 7919) mod 1009), L).
+
+inferencias(Objetivo, N) :-
+    statistics(inferences, I0),
+    call(Objetivo),
+    statistics(inferences, I1),
+    N is I1 - I0.
+
+compara(N) :-
+    lista_teste(N, L),
+    forall(member(Metodo, [insercao, selecao, bolha, quicksort,
+                           quicksort2, mergesort, msort]),
+           ( Objetivo =.. [Metodo, L, _],
+             inferencias(Objetivo, I),
+             format("~w~t~12|~t~d~22|~n", [Metodo, I]) )).
+```
+:::
+
+## Como `compara/1` funciona
+
+::: incremental
+- Lista de teste: $(i \times 7919) \bmod 1009$ embaralha sem sorteio, e o resultado é sempre o mesmo
+- `=..` (capítulo 6) monta a chamada de cada método a partir do seu nome
+- `forall/2` (capítulo 9) repete a medida para cada método
+- `inferencias/2` é o do capítulo 7
+:::
+
+## Resultados
+
+::: pequeno
+| Método | 100 elementos | 300 elementos |
+|---|--:|--:|
+| inserção | 7.900 | 69.000 |
+| seleção | 13.100 | 114.000 |
+| troca (`bolha`) | 225.000 | 6.000.000 |
+| quicksort | 2.300 | 9.000 |
+| quicksort com acumulador | 1.600 | 6.700 |
+| mergesort | 2.100 | 7.700 |
+| `msort/2` | 2 | 2 |
+:::
+
+::: {.pequeno .fragment}
+- Lista 3 vezes maior: $O(n^2)$ faz ≈ **9 vezes** mais inferências; $O(n \log n)$, pouco mais de **3 vezes**
+- `msort/2`, escrito em C, conta como uma chamada: de longe o mais rápido
+:::
+
+## O pior caso do quicksort
+
+Com a lista já ordenada, `numlist(1, 300, L)`:
+
+| Método | Inferências |
+|---|--:|
+| quicksort | ≈ 136.000 |
+| mergesort | ≈ 7.800 |
+| inserção | ≈ 900 |
+
+::: pequeno
+```prolog
+?- numlist(1, 300, _L), inferencias(quicksort(_L, _), Q),
+   inferencias(mergesort(_L, _), M), inferencias(insercao(_L, _), I).
+```
+:::
+
+# Ordenando outros dados {.secao background-color="#1d2b3d"}
+
+## Predicados do sistema
+
+Na prática, use os do sistema: mais rápidos e mais flexíveis (capítulo 8).
+
+::: incremental
+- `msort(L, S)`: ordem padrão dos termos, **mantém** os repetidos
+- `sort(L, S)`: ordena e **remove** os repetidos
+- `sort(Chave, Ordem, L, S)`: ordena por um argumento dos termos
+- `predsort(P, L, S)`: usa um predicado de comparação `P`, que devolve `<`, `>` ou `=`, como `compare/3`
+:::
+
+## `sort/4` com estruturas
+
+```prolog
+?- sort(2, @>=, [aluno(ana, 8.5), aluno(bruno, 7.0),
+                 aluno(carla, 9.5), aluno(davi, 7.0)], S).
+S = [aluno(carla, 9.5), aluno(ana, 8.5),
+     aluno(bruno, 7.0), aluno(davi, 7.0)].
+```
+
+::: pequeno
+- 1º argumento: posição da chave (0 = o termo inteiro)
+- 2º argumento: `@<`, `@=<` (crescente), `@>`, `@>=` (decrescente); `@<` e `@>` removem repetidos
+:::
+
+::: {.destaque .fragment}
+Chaves iguais mantêm a ordem original (bruno antes de davi): ordenação **estável**.
+:::
+
+## Critério como argumento
+
+Ordem superior (capítulo 9): a inserção recebe um predicado `Menor`.
+
+::: pequeno
+```{.prolog .executavel programa="ordenacao" consulta="insercao_por(@=<, [pera, uva, banana, abacaxi], S)"}
+insercao_por(_, [], []).
+insercao_por(Menor, [X | Xs], S) :-
+    insercao_por(Menor, Xs, S1),
+    insere_por(Menor, X, S1, S).
+
+insere_por(_, X, [], [X]).
+insere_por(Menor, X, [Y | L], [X, Y | L]) :-
+    call(Menor, X, Y).
+insere_por(Menor, X, [Y | L], [Y | L1]) :-
+    \+ call(Menor, X, Y),
+    insere_por(Menor, X, L, L1).
+```
+
+`@=<`: ordem alfabética. `insercao_por(>=, [5, 3, 8, 1], S)`: decrescente.
+:::
+
+## Resumo
+
+::: incremental
+- Ordenar = encontrar a **permutação ordenada**; gerar e testar custa $n!$
+- **Inserção**, **seleção** e **troca**: $O(n^2)$; a inserção é rápida com lista já ordenada
+- **Quicksort** e **mergesort**: dividir para conquistar, $O(n \log n)$
+- O quicksort cai para $O(n^2)$ com lista ordenada; o mergesort não
+- Na prática: `msort/2`, `sort/2`, `sort/4` e `predsort/3`
+- O critério de comparação pode ser passado como **argumento**
+:::
+
+## Exercícios
+
+::: pequeno
+1. `insercao/2`, `selecao/2` e `quicksort/2` em ordem **decrescente**
+2. Seleção pelo **maior** elemento, com acumulador
+3. Bolha clássica: `passada(L, L1, Trocou)` e `bolha2/2`; compare com `bolha/2`
+4. Quicksort com pivô no **meio** da lista; compare com a lista já ordenada
+5. Mergesort que divide ao meio com `length/2` e `append/3`
+6. `ordena_comprimento(L, S)` com `predsort/3` ou `sort/4`
+7. `testa(Metodo, N)`: compare com `msort/2` em 100 listas de `random_permutation/2`
+8. Quais métodos são **estáveis**? Teste com pares `Chave-Valor`
+9. Ordenação por **contagem** para inteiros entre 0 e 9
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 13 do livro.
+:::

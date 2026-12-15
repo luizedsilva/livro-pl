@@ -1,0 +1,533 @@
+---
+title: "Sistemas Especialistas"
+subtitle: "Capítulo 17 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Entender a **arquitetura** de um sistema especialista
+- Construir uma **base de regras** com **explicação** do raciocínio
+
+::: {.destaque .fragment}
+Todos os blocos desta aula formam um único programa: `especialista`.
+:::
+
+::: nota-livro
+Livro: capítulo 17 · Os blocos de código podem ser executados: digite a consulta e clique em **Executar**.
+:::
+
+## O que é um sistema especialista
+
+Um programa que responde como um **especialista humano** numa área e que sabe **explicar** as suas decisões.
+
+::: incremental
+- Anos 1970: o **MYCIN** diagnosticava infecções do sangue e recomendava antibióticos
+- Uma das primeiras aplicações comerciais da inteligência artificial
+- Hoje: diagnóstico, configuração de equipamentos, análise de crédito…
+:::
+
+::: {.destaque .fragment}
+O conhecimento é descrito por regras *se condições, então conclusão*, e responder é **encadear** regras. É o que o Prolog faz.
+:::
+
+# Arquitetura {.secao background-color="#1d2b3d"}
+
+## As partes
+
+- **Base de conhecimento**: regras e fatos da área, obtidos dos especialistas
+- **Máquina de inferência**: aplica as regras para chegar a conclusões
+- **Interface**: faz as perguntas, recebe as respostas, apresenta as conclusões
+
+::: fragment
+Costumam ser acrescentados:
+
+- **Memória de trabalho**: os fatos do caso em análise, como as respostas já dadas
+- **Módulo de explicação**: por que o sistema perguntou e como concluiu
+:::
+
+## Conhecimento separado do mecanismo
+
+::: pequeno
+```
+   +-----------+      +------------------------------------------+
+   |           |      |          máquina de inferência           |
+   |  usuário  |<---->|  interface                  explicação   |
+   |           |      +------------------------------------------+
+   +-----------+               |                       |
+                      +------------------+   +---------------------+
+                      |       base de    |   |  memória de         |
+                      |   conhecimento   |   |  trabalho           |
+                      |  (regras, fatos) |   |  (fatos do caso)    |
+                      +------------------+   +---------------------+
+```
+:::
+
+::: {.destaque .fragment}
+A base diz **o que** se sabe; a máquina de inferência diz **como** usar.
+A mesma máquina serve a áreas diferentes. Sistema sem base de conhecimento: *shell*.
+:::
+
+## O menor sistema especialista
+
+Em Prolog, quase tudo já está pronto:
+
+::: incremental
+- Regras e fatos do programa = **base de conhecimento**
+- O próprio Prolog = **máquina de inferência**
+- Falta a **interface**: perguntar ao usuário o que não está na base
+:::
+
+::: fragment
+Ideia: estender o meta-interpretador do capítulo 4 (com `clause/2`). Um objetivo **perguntável** é perguntado ao usuário.
+:::
+
+::: nota-livro
+`com_entrada/2` e `le/1` (capítulo 10) simulam a digitação das respostas.
+:::
+
+## `prove/1` {.scrollable}
+
+```{.prolog .executavel programa="especialista" consulta="com_entrada(&quot;sim. sim. sim.&quot;, prove(animal_estimacao(piu_piu)))"}
+% com_entrada(Texto, Objetivo): executa o Objetivo lendo os dados
+% do Texto, em vez do teclado (veja o capítulo 10)
+com_entrada(Texto, Objetivo) :-
+    open_string(Texto, Entrada),
+    current_input(Teclado),
+    set_input(Entrada),
+    call_cleanup(Objetivo, (set_input(Teclado), close(Entrada))).
+
+le(X) :-
+    read(X),
+    (   current_input(S), stream_property(S, tty(true))
+    ->  true
+    ;   print(X), nl
+    ).
+
+% prove(G): prova G com as cláusulas do programa ou perguntando
+prove(true) :- !.
+prove((B, Bs)) :- !,
+    prove(B),
+    prove(Bs).
+prove(H) :-
+    clause(H, B),
+    prove(B).
+prove(H) :-
+    perguntavel(H),
+    write(H), write('? '),
+    le(Resposta),
+    Resposta == sim.
+
+% a base de conhecimento
+animal_estimacao(X) :- passaro(X), pequeno(X).
+animal_estimacao(X) :- fofo(X), amarelo(X).
+passaro(X) :- tem_penas(X), canta(X).
+amarelo(piu_piu).
+
+perguntavel(tem_penas(_)).
+perguntavel(canta(_)).
+perguntavel(pequeno(_)).
+perguntavel(fofo(_)).
+
+:- dynamic tem_penas/1, canta/1, pequeno/1, fofo/1.
+```
+
+## Como `prove/1` funciona
+
+::: incremental
+- `piu_piu` é animal de estimação se for pássaro pequeno (1.ª regra)
+- Pássaro: tem penas e canta. Não há fatos sobre isso: o sistema **pergunta**
+- Com `"sim. nao. sim."`, a 1.ª regra falha e o sistema tenta a 2.ª: pergunta se é fofo
+- `dynamic`: os perguntáveis existem, mas os fatos vêm do usuário
+:::
+
+::: {.alerta .fragment}
+Limitações: pode perguntar **a mesma coisa** mais de uma vez e não sabe **explicar** o raciocínio.
+:::
+
+# Encadeamento para trás e para frente {.secao background-color="#1d2b3d"}
+
+## Duas formas de usar as regras
+
+::: incremental
+- **Para trás**: parte de uma **hipótese** e procura as regras que levam a ela; as condições viram novas hipóteses. Dirigido pelo **objetivo** (é o que o Prolog faz)
+- **Para frente**: parte dos **fatos** e aplica as regras satisfeitas, acrescentando conclusões, até nada mudar. Dirigido pelos **dados**
+:::
+
+::: fragment
+| Encadeamento | Adequado quando… |
+|---|---|
+| para trás | há uma pergunta: "este animal é um tigre?" |
+| para frente | os dados chegam primeiro: monitorar sensores |
+:::
+
+## Regras como dados
+
+Para comparar os dois encadeamentos, as regras viram **termos**, escritos com operadores (capítulo 6):
+
+```prolog
+:- op(900, fx, se).
+:- op(800, xfx, entao).
+:- op(700, xfy, e).
+
+regra(r10, se carnivoro e cor_amarelada e listras_pretas entao tigre).
+```
+
+::: fragment
+`e` tem a menor prioridade e `se`, a maior: `se a e b entao c` é lido como `se((a e b) entao c)`.
+:::
+
+## A base de regras {.scrollable}
+
+```{.prolog .executavel programa="especialista" consulta="regra(R, se C entao tigre)"}
+:- op(900, fx, se).
+:- op(800, xfx, entao).
+:- op(700, xfy, e).
+
+% regra(Nome, se Condições entao Conclusão)
+regra(r1,  se tem_pelos entao mamifero).
+regra(r2,  se da_leite entao mamifero).
+regra(r3,  se tem_penas entao ave).
+regra(r4,  se voa e poe_ovos entao ave).
+regra(r5,  se mamifero e come_carne entao carnivoro).
+regra(r6,  se mamifero e dentes_pontudos e garras e olhos_frontais
+              entao carnivoro).
+regra(r7,  se mamifero e tem_cascos entao ungulado).
+regra(r8,  se mamifero e rumina entao ungulado).
+regra(r9,  se carnivoro e cor_amarelada e manchas_escuras entao chita).
+regra(r10, se carnivoro e cor_amarelada e listras_pretas entao tigre).
+regra(r11, se ungulado e pescoco_longo e pernas_longas e manchas_escuras
+              entao girafa).
+regra(r12, se ungulado e listras_pretas entao zebra).
+regra(r13, se ave e nao_voa e pescoco_longo e pernas_longas e preto_e_branco
+              entao avestruz).
+regra(r14, se ave e nao_voa e nada e preto_e_branco entao pinguim).
+regra(r15, se ave e voa_bem entao albatroz).
+```
+
+## Lendo a base
+
+::: incremental
+- Um exemplo clássico: identifica **sete animais**
+- A consulta `regra(R, se C entao tigre)` mostra qual regra conclui `tigre`, e com que condições
+- Uma condição pode ser a **conclusão** de outra regra: `carnivoro`
+- Um fato pode ser concluído por **mais de uma** regra: `mamifero` (`r1` e `r2`)
+:::
+
+## Encadeamento para frente
+
+```{.prolog .executavel programa="especialista" consulta="frente([tem_pelos, come_carne, cor_amarelada, listras_pretas], F)"}
+% frente(Fatos, Todos): Todos são os Fatos mais tudo o que
+% pode ser concluído deles pelas regras
+frente(Fatos, Todos) :-
+    regra(R, se C entao F),
+    \+ memberchk(F, Fatos),
+    satisfeita(C, Fatos), !,
+    format("~w: ~w~n", [R, F]),
+    frente([F | Fatos], Todos).
+frente(Fatos, Fatos).
+
+% satisfeita(C, Fatos): as condições C estão entre os Fatos
+satisfeita(A e B, Fatos) :- !,
+    satisfeita(A, Fatos),
+    satisfeita(B, Fatos).
+satisfeita(A, Fatos) :-
+    memberchk(A, Fatos).
+```
+
+## Como `frente/2` trabalha
+
+::: incremental
+- Procura uma regra com todas as condições entre os fatos e conclusão **nova**
+- Acrescenta a conclusão e **recomeça**; se não há regra, terminou
+- Na consulta: `r1` conclui `mamifero`, `r5` conclui `carnivoro`, `r10` conclui `tigre`
+- O corte aplica **uma** regra por passo
+:::
+
+::: {.destaque .fragment}
+**Resolução de conflitos**: escolher qual regra aplicar quando várias podem ser aplicadas. Aqui, vale a ordem das regras.
+:::
+
+# Um sistema especialista em Prolog {.secao background-color="#1d2b3d"}
+
+## A estratégia
+
+::: incremental
+- Encadeamento **para trás**: cada animal da base é uma **hipótese** a provar
+- O sistema pergunta ao usuário os fatos de que precisa
+- Perguntáveis: as características que aparecem nas **condições**, mas não nas **conclusões**
+- Cada uma tem o **texto** da sua pergunta
+:::
+
+## Perguntas e hipóteses {.scrollable}
+
+```{.prolog .executavel programa="especialista" consulta="pergunta(F, T)"}
+% pergunta(F, Texto): o fato F é perguntado ao usuário com o Texto
+pergunta(tem_pelos,       "O animal tem pelos?").
+pergunta(da_leite,        "O animal dá leite?").
+pergunta(tem_penas,       "O animal tem penas?").
+pergunta(voa,             "O animal voa?").
+pergunta(poe_ovos,        "O animal põe ovos?").
+pergunta(come_carne,      "O animal come carne?").
+pergunta(dentes_pontudos, "O animal tem dentes pontudos?").
+pergunta(garras,          "O animal tem garras?").
+pergunta(olhos_frontais,  "O animal tem olhos voltados para a frente?").
+pergunta(tem_cascos,      "O animal tem cascos?").
+pergunta(rumina,          "O animal rumina?").
+pergunta(cor_amarelada,   "O animal tem cor amarelada?").
+pergunta(manchas_escuras, "O animal tem manchas escuras?").
+pergunta(listras_pretas,  "O animal tem listras pretas?").
+pergunta(pescoco_longo,   "O animal tem pescoço longo?").
+pergunta(pernas_longas,   "O animal tem pernas longas?").
+pergunta(nao_voa,         "O animal é incapaz de voar?").
+pergunta(nada,            "O animal nada?").
+pergunta(preto_e_branco,  "O animal é preto e branco?").
+pergunta(voa_bem,         "O animal voa bem?").
+
+% as hipóteses que o sistema sabe verificar
+hipotese(chita).
+hipotese(tigre).
+hipotese(girafa).
+hipotese(zebra).
+hipotese(avestruz).
+hipotese(pinguim).
+hipotese(albatroz).
+```
+
+## A máquina de inferência
+
+`verifica/3`: um **meta-interpretador** para as regras da base.
+
+::: incremental
+- Recebe um fato a provar e devolve a sua **prova**: uma estrutura que registra como o fato foi provado
+- A prova será usada para **explicar** o raciocínio
+- As respostas ficam na **memória de trabalho**, `memoria/2` (fatos dinâmicos, capítulo 10)
+- Assim, nenhuma pergunta é feita **duas vezes**
+:::
+
+## `animal`, `identifica` e `verifica` {.scrollable}
+
+```{.prolog .executavel programa="especialista" consulta="com_entrada(&quot;sim. sim. sim. nao. sim.&quot;, animal)"}
+:- dynamic memoria/2.
+
+% animal: identifica o animal e escreve a conclusão
+animal :-
+    (   identifica(A, _)
+    ->  format("O animal é: ~w~n", [A])
+    ;   writeln("Não consegui identificar o animal.")
+    ).
+
+% identifica(A, Prova): A é um animal cuja identificação tem a Prova
+identifica(A, Prova) :-
+    retractall(memoria(_, _)),
+    hipotese(A),
+    verifica(A, [], Prova), !.
+
+% verifica(F, Trilha, Prova): prova o fato F; a Trilha guarda as
+% regras em uso, para responder "porque"
+verifica(A e B, T, PA e PB) :- !,
+    verifica(A, T, PA),
+    verifica(B, T, PB).
+verifica(F, T, F-informado) :-
+    pergunta(F, _), !,
+    confirma(F, T).
+verifica(F, T, F-por(R, P)) :-
+    once(( regra(R, se C entao F),
+           verifica(C, [R | T], P) )).
+
+% confirma(F, Trilha): o usuário confirma o fato F
+confirma(F, _) :-
+    memoria(F, R), !,             % já foi perguntado
+    R == sim.
+confirma(F, T) :-
+    pergunta(F, Texto),
+    format("~s ", [Texto]),
+    le(R),
+    (   R == porque
+    ->  porque(T),                % explicado na próxima seção
+        confirma(F, T)
+    ;   assertz(memoria(F, R)),
+        R == sim
+    ).
+```
+
+## Três formas de provar um fato
+
+| Fato | Como é provado | Prova |
+|---|---|---|
+| `A e B` | prova `A`, depois `B` | `PA e PB` |
+| perguntável | o usuário confirma | `F-informado` |
+| concluído por regra | uma regra `R` com condições `C` provadas | `F-por(R, P)` |
+
+::: {.destaque .fragment}
+`once/1`: um fato provado por uma regra não é provado de novo por outra no retrocesso. Sem ele, ao falhar uma hipótese, o sistema refaria `mamifero` por outra regra, com perguntas desnecessárias.
+:::
+
+## Memória de trabalho
+
+`confirma/2`:
+
+::: incremental
+- Primeiro consulta a **memória**: se já perguntou, usa a resposta guardada
+- Senão, mostra a pergunta, lê a resposta e a **guarda** com `assertz/1`
+- O fato é confirmado se a resposta for `sim`
+- A resposta `porque` é tratada na próxima seção
+- `identifica/2` apaga a memória antes de começar: uma consulta não interfere na seguinte
+:::
+
+## Uma sessão
+
+::: {.columns}
+::: {.column width="55%"}
+```
+O animal tem pelos? sim
+O animal come carne? sim
+O animal tem cor amarelada? sim
+O animal tem manchas escuras? nao
+O animal tem listras pretas? sim
+O animal é: tigre
+```
+:::
+
+::: {.column width="45%" .pequeno}
+- Hipótese `chita`: falha nas manchas escuras
+- Hipótese `tigre`: só falta perguntar sobre as listras, o resto está na **memória**
+:::
+:::
+
+::: {.pequeno .fragment}
+Experimente:
+
+- `com_entrada("sim. sim. sim. nao. sim.", animal), memoria(F, R)`
+- `com_entrada("nao. nao. sim. nao. sim.", animal)`: o albatroz
+- `com_entrada("nao. nao. nao. nao.", animal)`: o sistema desiste após quatro perguntas
+:::
+
+# Explicação {.secao background-color="#1d2b3d"}
+
+## Por que explicar?
+
+Explicar o raciocínio é o que distingue um sistema especialista de um programa comum.
+
+::: incremental
+- Um médico não aceita um diagnóstico sem saber como foi obtido
+- O especialista precisa ver o raciocínio para achar regras erradas ou que faltam
+:::
+
+::: fragment
+Duas perguntas fundamentais:
+
+- **Por quê?**: durante uma pergunta. Por que o sistema precisa dessa informação?
+- **Como?**: depois de uma conclusão. Como o sistema chegou a ela?
+:::
+
+## Por quê?
+
+A **trilha** de `verifica/3` guarda as regras em uso, da mais recente para a mais antiga:
+
+```{.prolog .executavel programa="especialista" consulta="com_entrada(&quot;sim. porque. sim. sim. nao. sim.&quot;, animal)"}
+% porque(Trilha): explica por que uma pergunta foi feita
+porque([]) :-
+    writeln("   Porque você quer identificar o animal.").
+porque([R | Rs]) :-
+    regra(R, Regra),
+    format("   Porque estou tentando a regra ~w: ~w~n", [R, Regra]),
+    porque(Rs).
+```
+
+## A resposta `porque`
+
+::: pequeno
+```
+O animal come carne? porque
+   Porque estou tentando a regra r5: se mamifero e come_carne entao carnivoro
+   Porque estou tentando a regra r9: se carnivoro e cor_amarelada e manchas_escuras entao chita
+   Porque você quer identificar o animal.
+O animal come carne? sim
+```
+:::
+
+::: incremental
+- Comer carne serve para concluir **carnívoro** (`r5`)
+- Carnívoro serve para concluir **chita** (`r9`)
+- Depois da explicação, a pergunta é **repetida**
+:::
+
+## Como?
+
+A explicação é a própria **prova** construída por `verifica/3`, escrita com recuos:
+
+```{.prolog .executavel programa="especialista" consulta="com_entrada(&quot;nao. nao. sim. nao. sim.&quot;, (identifica(A, P), como(P)))"}
+% como(Prova): explica como a conclusão foi obtida
+como(P) :-
+    como(P, 0).
+
+como(A e B, N) :- !,
+    como(A, N),
+    como(B, N).
+como(F-informado, N) :-
+    tab(N),
+    format("~w: informado pelo usuário~n", [F]).
+como(F-por(R, P), N) :-
+    tab(N),
+    format("~w: pela regra ~w, porque~n", [F, R]),
+    N1 is N + 4,
+    como(P, N1).
+```
+
+## A resposta "como"
+
+```
+albatroz: pela regra r15, porque
+    ave: pela regra r3, porque
+        tem_penas: informado pelo usuário
+    voa_bem: informado pelo usuário
+```
+
+::: incremental
+- `tab(N)` escreve `N` espaços
+- A prova é uma **árvore**, percorrida em **pré-ordem** (capítulo 12), com mais recuo a cada nível
+- `P` é um termo Prolog como outro qualquer: pode ser desenhado com `desenha/2` (capítulo 6)
+:::
+
+## Sistemas reais vão além
+
+::: incremental
+- Lidam com **incerteza**: graus de confiança nas regras e nas respostas
+- Explicam por que uma hipótese **não** foi aceita
+- Permitem que o especialista modifique a base **durante o uso**
+:::
+
+::: nota-livro
+Alguns desses recursos são propostos nos exercícios.
+:::
+
+## Resumo
+
+::: incremental
+- Sistema especialista: base de conhecimento + máquina de inferência + interface, com memória de trabalho e explicação
+- **Separar** o conhecimento do mecanismo: a mesma máquina serve a outras bases
+- Em Prolog, um meta-interpretador com perguntas ao usuário já é um sistema especialista
+- Encadeamento **para trás** (dirigido pelo objetivo) e **para frente** (dirigido pelos dados)
+- Regras como **dados**, com operadores: `se … entao …`
+- A **trilha** responde "por quê?"; a **prova** responde "como?"
+:::
+
+## Exercícios
+
+::: pequeno
+1. Acrescente regras para o leão, o cavalo e o pato. Que perguntas novas são necessárias?
+2. `confirma/2` só aceita `sim`, `nao` e `porque`; repete a pergunta nos outros casos
+3. A resposta `nao_sei`: falha como `nao`, mas aparece de forma diferente na explicação
+4. `porque_nao(A)`: para cada regra que conclui `A`, a primeira condição que falhou
+5. `frente/2` escreve no final só as hipóteses concluídas
+6. Pergunte tudo primeiro e use `frente/2`; compare o número de perguntas com `animal/0`
+7. **Fatores de certeza**, como no MYCIN: `regra(Nome, se C entao F, Certeza)`
+8. `prove/1` que devolve a prova e explica como `piu_piu` é animal de estimação
+9. Uma base para outra área (carro que não dá partida, disciplina optativa) com a mesma máquina
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 17 do livro.
+:::

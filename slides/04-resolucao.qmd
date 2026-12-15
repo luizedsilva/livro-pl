@@ -1,0 +1,541 @@
+---
+title: "Resolução e Prova por Refutação"
+subtitle: "Capítulo 4 · Programação Lógica com Prolog"
+title-slide-attributes:
+  data-background-color: "#1d2b3d"
+---
+
+## Objetivos
+
+- Aplicar a regra de **resolução**
+- Provar teoremas por **refutação**
+- Entender a **unificação** como o motor da resolução em predicados
+
+::: nota-livro
+Livro: capítulo 4 · Os blocos de código podem ser executados: digite a consulta e clique em **Executar**.
+:::
+
+## Como o Prolog responde?
+
+- Um programa é um conjunto de **cláusulas**
+- Uma consulta pergunta se algo **decorre** dessas cláusulas
+
+::: fragment
+A resposta está em uma única regra de inferência:
+
+- a **resolução** (Robinson, 1965)
+- usada dentro da **prova por refutação**
+- com predicados, precisa da **unificação**
+- aplicada pelo Prolog numa ordem fixa: a **resolução SLD**
+:::
+
+# A regra de resolução {.secao background-color="#1d2b3d"}
+
+## A regra
+
+Duas cláusulas com um literal $L$ positivo em uma e negado na outra produzem o **resolvente**:
+
+$$
+\frac{A_1 \lor \cdots \lor A_m \lor L \qquad \lnot L \lor B_1 \lor \cdots \lor B_n}
+     {A_1 \lor \cdots \lor A_m \lor B_1 \lor \cdots \lor B_n}
+$$
+
+::: fragment
+Por que o resolvente é consequência lógica?
+
+- $L$ verdadeiro: a segunda cláusula exige algum $B_i$ verdadeiro
+- $L$ falso: a primeira cláusula exige algum $A_i$ verdadeiro
+:::
+
+## *Modus ponens* é um caso particular
+
+$p$ e $p \rightarrow q$ são as cláusulas $p$ e $\lnot p \lor q$:
+
+$$
+\frac{p \qquad \lnot p \lor q}{q}
+$$
+
+::: fragment
+Resolvidas sobre $p$, dão o resolvente $q$.
+:::
+
+## Na notação de Kowalski
+
+Positivo à esquerda da seta, negado à direita. Resolver é **eliminar** um átomo que é conclusão de uma cláusula e condição de outra:
+
+$$
+\frac{A \leftarrow B, C, \ldots \qquad D \leftarrow \boxed{A}, E, \ldots}
+     {D \leftarrow B, C, \ldots, E, \ldots}
+$$
+
+::: {.destaque .fragment}
+**Regra de eliminação**: se $D$ depende de $A$, e $A$ depende de $B, C, \ldots$, então $D$ depende de $B, C, \ldots$ e das condições que já tinha.
+Como trocar uma variável pela sua definição.
+:::
+
+## Dois casos particulares
+
+::: incremental
+- A primeira cláusula é um **fato**: a condição simplesmente desaparece
+
+  $$\frac{A \leftarrow \qquad D \leftarrow A, E}{D \leftarrow E}$$
+
+- As cláusulas são $A \leftarrow$ e $\leftarrow A$: o resolvente não tem literais
+
+  $$\frac{A \leftarrow \qquad \leftarrow A}{\leftarrow}$$
+:::
+
+::: {.destaque .fragment}
+A **cláusula vazia** $\leftarrow$ representa uma **contradição**: $A$ e $\lnot A$ não podem ser verdadeiros juntos.
+:::
+
+# Prova por refutação {.secao background-color="#1d2b3d"}
+
+## Prova por absurdo
+
+Para provar $P \rightarrow Q$, basta mostrar que $P \land \lnot Q$ leva a uma contradição.
+
+::: fragment
+Com a resolução:
+
+1. escrever as premissas como cláusulas
+2. acrescentar a negação da conclusão: a cláusula $\leftarrow Q$
+3. aplicar a resolução até chegar à **cláusula vazia**
+:::
+
+::: {.destaque .fragment}
+$\leftarrow Q$ é exatamente uma **consulta**. Consultar o Prolog é acrescentar ao programa a negação do que se quer provar e procurar uma contradição.
+:::
+
+## Um exemplo
+
+Provar que $Q$ decorre de:
+
+| | Cláusula | |
+|:-:|---|---|
+| 1 | $Q \leftarrow B, D$ | regra 1 |
+| 2 | $Q \leftarrow C, A$ | regra 2 |
+| 3 | $C \leftarrow$ | fato 1 |
+| 4 | $A \leftarrow D$ | regra 3 |
+| 5 | $D \leftarrow$ | fato 2 |
+
+::: fragment
+Em cada passo, elimina-se o átomo **mais à esquerda** da pergunta.
+:::
+
+## A prova
+
+::: pequeno
+| Pergunta | Cláusula usada | Observação |
+|---|---|---|
+| $\leftarrow Q$ | regra 1 | primeira tentativa |
+| $\leftarrow B, D$ | nenhuma | **falha**: $B$ não é conclusão de nenhuma cláusula |
+| $\leftarrow Q$ | regra 2 | segunda tentativa |
+| $\leftarrow C, A$ | fato 1 | $C$ é eliminado |
+| $\leftarrow A$ | regra 3 | $A$ é trocado por $D$ |
+| $\leftarrow D$ | fato 2 | $D$ é eliminado |
+| $\leftarrow$ | | **cláusula vazia**: $Q$ está provado |
+:::
+
+::: fragment
+- O caminho pela regra 1 é um beco sem saída: é preciso **voltar** e tentar outra cláusula
+- A regra 2 chega à cláusula vazia: $\lnot Q$ é incompatível com o programa
+:::
+
+## Em Prolog
+
+```{.prolog .executavel consulta="q"}
+:- dynamic b/0.   % b não é conclusão de nenhuma cláusula
+
+q :- b, d.
+q :- c, a.
+c.
+a :- d.
+d.
+```
+
+::: {.pequeno}
+- `true`: o Prolog chegou à cláusula vazia
+- `dynamic` avisa que `b` existe sem cláusulas. Com **Editar**, apague a diretiva e veja o erro; apague `d.` e veja a prova falhar
+:::
+
+## Correção e completude
+
+::: incremental
+- **Correta**: tudo o que se prova por resolução é consequência lógica das premissas
+- **Completa para a refutação**: se as cláusulas são contraditórias, *existe* uma sequência de passos que chega à cláusula vazia
+:::
+
+::: {.alerta .fragment}
+A completude diz que a prova **existe**, não que é fácil encontrá-la.
+Em cada passo há escolhas: qual literal eliminar e com qual cláusula.
+:::
+
+::: nota-livro
+A estratégia de escolha do Prolog, a resolução SLD, fecha o capítulo.
+:::
+
+# Unificação {.secao background-color="#1d2b3d"}
+
+## Sócrates de novo
+
+$$
+\begin{array}{l}
+\mathit{mortal}(X) \leftarrow \mathit{homem}(X) \\
+\mathit{homem}(socrates) \leftarrow \\
+\leftarrow \mathit{mortal}(socrates)
+\end{array}
+$$
+
+::: fragment
+- $\mathit{mortal}(X)$ não é igual a $\mathit{mortal}(socrates)$…
+- … mas a regra vale para todo $X$, em particular para $X = socrates$
+:::
+
+::: fragment
+$$
+\begin{array}{ll}
+\leftarrow \mathit{mortal}(socrates) & \text{pergunta} \\
+\leftarrow \mathit{homem}(socrates) & \text{regra, com } X = socrates \\
+\leftarrow & \text{fato}
+\end{array}
+$$
+:::
+
+## Substituições
+
+Uma **substituição** é um conjunto de pares $\{X_1/t_1, \ldots, X_n/t_n\}$: cada variável $X_i$ é trocada pelo termo $t_i$.
+
+::: fragment
+Com $\theta = \{X/joao, Y/\mathit{mae}(Z)\}$:
+
+$$
+\mathit{avo}(X, Y)\theta = \mathit{avo}(joao, \mathit{mae}(Z))
+$$
+:::
+
+::: incremental
+- $E\theta$ é uma **instância** de $E$
+- Toda instância de uma cláusula verdadeira também é verdadeira
+- $s$ e $t$ são **unificáveis** se existe $\theta$ com $s\theta = t\theta$: um **unificador**
+:::
+
+## Unificadores
+
+::: pequeno
+| Termos | Unificador |
+|---|---|
+| $\mathit{pai}(X, jose)$ e $\mathit{pai}(joao, Y)$ | $\{X/joao, Y/jose\}$ |
+| $\mathit{data}(D, M, 2026)$ e $\mathit{data}(10, dezembro, A)$ | $\{D/10, M/dezembro, A/2026\}$ |
+| $f(X, g(Y))$ e $f(a, Z)$ | $\{X/a, Z/g(Y)\}$ |
+| $p(X, X)$ e $p(a, b)$ | não unificam: $X$ não pode ser $a$ e $b$ |
+| $\mathit{ponto}(X, 1)$ e $\mathit{ponto}(2, Y, 3)$ | não unificam: números de argumentos diferentes |
+:::
+
+## O unificador mais geral
+
+$p(X)$ e $p(Y)$ são unificados por $\{X/Y\}$, $\{X/a, Y/a\}$, $\{X/b, Y/b\}$…
+
+::: incremental
+- $\{X/Y\}$ não faz **nenhuma escolha desnecessária**: só exige que $X$ e $Y$ sejam iguais
+- Os outros se obtêm dele aplicando mais uma substituição
+:::
+
+::: {.destaque .fragment}
+**Unificador mais geral** (MGU): só faz as escolhas necessárias. É único, a menos de nomes de variáveis.
+A resolução usa sempre o MGU, para não perder nenhuma resposta.
+:::
+
+## O algoritmo de unificação
+
+Comparar os termos da esquerda para a direita:
+
+1. duas **constantes** unificam se forem a mesma constante
+2. uma **variável** $X$ e um termo $t$ unificam com $\{X/t\}$, se $X$ não aparece em $t$
+3. dois termos **compostos** unificam se tiverem o mesmo nome, o mesmo número de argumentos e os argumentos unificarem, um a um, aplicando aos seguintes a substituição já encontrada
+4. qualquer outro caso: não unificam
+
+::: {.fragment .pequeno}
+$f(X, b)$ e $f(a, X)$: o primeiro par dá $\{X/a\}$; o segundo vira $b$ e $a$. **Não unificam.**
+:::
+
+## Em Prolog: o operador `=`
+
+`=` não compara valores: **unifica** os dois lados, dando valores às variáveis.
+
+```{.prolog .executavel consulta="pai(X, jose) = pai(joao, Y)"}
+% Este bloco não tem programa. Faça as consultas no campo abaixo.
+```
+
+::: pequeno
+Experimente: `f(X, g(Y)) = f(a, Z)`, `p(X, X) = p(a, b)`, `f(X, b) = f(a, X)`
+:::
+
+::: nota-livro
+Unificação de termos Prolog em detalhe: capítulo 6.
+:::
+
+## A verificação de ocorrência
+
+Sem a condição do passo 2 (*occurs check*), $X$ e $f(X)$ unificariam com $\{X/f(X)\}$:
+
+- aplicada a $X$ dá $f(X)$; aplicada a $f(X)$ dá $f(f(X))$
+- nenhum termo finito é igual a $f$ dele mesmo
+
+::: {.alerta .fragment}
+Por eficiência, o Prolog **não** faz a verificação: `X = f(X)` é aceito e cria um termo cíclico $f(f(f(\ldots)))$.
+:::
+
+::: fragment
+```prolog
+?- unify_with_occurs_check(X, f(X)).
+false.
+```
+:::
+
+## Resolução com predicados
+
+::: incremental
+1. **Renomear** as variáveis da cláusula do programa: o $X$ de uma regra não tem relação com o $X$ da pergunta
+2. Encontrar o **unificador mais geral** $\theta$ entre o átomo eliminado e a conclusão da cláusula
+3. Formar o resolvente, como na versão proposicional, e **aplicar** $\theta$ a ele
+:::
+
+::: {.destaque .fragment}
+As substituições feitas ao longo da prova dizem **para quais valores** a pergunta é verdadeira: são as respostas.
+:::
+
+## Existe algum mortal?
+
+| Pergunta | Cláusula usada (renomeada) | Unificador |
+|---|---|---|
+| $\leftarrow \mathit{mortal}(P)$ | $\mathit{mortal}(X_1) \leftarrow \mathit{homem}(X_1)$ | $\{X_1/P\}$ |
+| $\leftarrow \mathit{homem}(P)$ | $\mathit{homem}(socrates) \leftarrow$ | $\{P/socrates\}$ |
+| $\leftarrow$ | | |
+
+::: fragment
+Cláusula vazia com $P = socrates$: é a resposta do Prolog.
+:::
+
+::: {.destaque .fragment}
+A cada passo, a **unificação** escolhe valores que tornam dois átomos iguais, e a **eliminação** troca o átomo pelas condições da cláusula.
+:::
+
+# Resolução SLD {.secao background-color="#1d2b3d"}
+
+## A estratégia do Prolog
+
+Duas escolhas em aberto: **qual** átomo eliminar e **com qual** cláusula.
+
+::: incremental
+- **Linear**: cada passo resolve o último resolvente com uma cláusula do programa
+- **Seletiva**: elimina sempre o átomo **mais à esquerda**
+- **Cláusulas definidas**: o programa tem regras e fatos; as perguntas não têm conclusão
+- Cláusulas experimentadas **na ordem do programa**, de cima para baixo
+- Nenhuma cláusula serve? **Volta atrás** (*backtracking*) até a última escolha
+:::
+
+## Um programa
+
+```{.prolog .executavel programa="avo-sld" consulta="avo(joao, Q)"}
+pai(joao, jose).
+pai(joao, ana).
+pai(jose, pedro).
+
+avo(X, Z) :- pai(X, Y), pai(Y, Z).
+```
+
+::: pequeno
+Peça a próxima resposta (**Próxima ;**). Pedir outra resposta também faz o Prolog voltar à última escolha.
+:::
+
+## A árvore SLD
+
+::: pequeno
+```
+                    <- avo(joao, Q)
+                            |
+                            |  regra de avo   {X/joao, Z/Q}
+                            |
+               <- pai(joao, Y), pai(Y, Q)
+                     /               \
+       {Y/jose}     /                 \     {Y/ana}
+                   /                   \
+        <- pai(jose, Q)           <- pai(ana, Q)
+                |                        |
+                |  {Q/pedro}           falha
+                |
+               []
+           Q = pedro
+```
+:::
+
+Cada nó é uma pergunta; cada ramo, um passo de resolução. `[]` é a cláusula vazia.
+
+## Percorrendo a árvore
+
+Em **profundidade**, da esquerda para a direita:
+
+::: {.incremental .pequeno}
+1. a regra de `avo` troca a pergunta por `pai(joao, Y), pai(Y, Q)`
+2. `pai(joao, Y)` unifica com o primeiro fato: `Y = jose`. É um **ponto de escolha**
+3. `pai(jose, Q)` unifica com o terceiro fato: cláusula vazia, resposta `Q = pedro`
+4. Outra resposta? `pai(jose, Q)` não tem mais fatos; volta ao passo 2: `Y = ana`
+5. `pai(ana, Q)` não unifica com nada: ramo de **falha**. Sem mais pontos de escolha: `false`
+:::
+
+## Um Prolog em Prolog {.scrollable}
+
+::: pequeno
+```{.prolog .executavel programa="avo-sld" consulta="prova(avo(joao, Q))"}
+% prova(Pergunta): resolução SLD, mostrando os passos
+prova(Pergunta) :- prova(Pergunta, 0).
+
+prova(true, _).
+prova((A, B), N) :-          % vários átomos:
+    prova(A, N),             % primeiro o da esquerda
+    prova(B, N).
+prova(A, N) :-               % um único átomo:
+    atomico(A),
+    mostra(N, '?', A),
+    clause(A, Corpo),        % cláusula cuja conclusão unifica com A
+    N1 is N + 1,
+    prova(Corpo, N1).        % prova as condições dela
+prova(A, N) :-               % sem mais cláusulas para A
+    atomico(A),
+    mostra(N, 'x', A),
+    fail.
+
+atomico(A) :- A \= true, A \= (_, _).
+
+mostra(N, Marca, A) :-
+    tab(2 * N), write(Marca), write(' '), write(A), nl.
+```
+:::
+
+## O meta-interpretador por dentro
+
+::: {.columns}
+::: {.column width="52%"}
+::: incremental
+- `clause(A, Corpo)`: cláusula cuja conclusão unifica com `A`, com variáveis renomeadas; para um fato, `Corpo = true`
+- Por retrocesso, `clause/2` oferece as cláusulas seguintes, na ordem do programa
+- `?` tenta eliminar; `x` esgotou as alternativas
+:::
+:::
+
+::: {.column width="48%"}
+```
+? avo(joao,_A)
+  ? pai(joao,_B)
+  ? pai(jose,_A)
+Q = pedro ;
+  x pai(jose,_A)
+  ? pai(ana,_A)
+  x pai(ana,_A)
+  x pai(joao,_B)
+x avo(joao,_A)
+false.
+```
+:::
+:::
+
+::: nota-livro
+Experimente `prova(avo(X, pedro))`. Meta-interpretadores voltam no capítulo 17, para explicar as conclusões de um sistema especialista.
+:::
+
+# Quando a ordem importa {.secao background-color="#1d2b3d"}
+
+## Um ramo infinito
+
+```{.prolog .executavel consulta="conectado(a, d)"}
+liga(a, b).
+liga(b, c).
+liga(c, d).
+
+conectado(X, Y) :- conectado(X, Z), liga(Z, Y).
+conectado(X, Y) :- liga(X, Y).
+```
+
+::: {.alerta .fragment}
+Logicamente correto, mas a consulta não termina: é interrompida pelo limite de inferências.
+:::
+
+## Por que não termina
+
+::: {.pequeno}
+```
+<- conectado(a, d)
+<- conectado(a, Z), liga(Z, d)
+<- conectado(a, Z1), liga(Z1, Z), liga(Z, d)
+...
+```
+:::
+
+- O átomo selecionado é sempre `conectado(a, …)`, eliminado pela **primeira** regra
+- A pergunta cresce sem fim; a segunda regra nunca é alcançada
+
+::: fragment
+Com **Editar**, troque a ordem das regras e das condições:
+
+```prolog
+conectado(X, Y) :- liga(X, Y).
+conectado(X, Y) :- liga(X, Z), conectado(Z, Y).
+```
+:::
+
+## Recursão à esquerda
+
+::: incremental
+- Cada passo recursivo da nova versão **consome uma ligação**: a busca termina
+- Uma regra cuja primeira condição chama ela mesma é **recursiva à esquerda**: evite em Prolog
+:::
+
+::: {.alerta .fragment}
+A resolução é completa, mas a **estratégia do Prolog não é**: a busca em profundidade pode entrar num ramo infinito e nunca encontrar uma resposta que existe em outro ramo.
+:::
+
+## Dois significados
+
+::: incremental
+- **Declarativo**: o significado lógico das cláusulas, o que é verdadeiro segundo o programa. Não depende de ordem
+- **Procedural**: o que o Prolog faz ao executar, a busca na árvore SLD. Depende da ordem das cláusulas e das condições
+:::
+
+::: {.destaque .fragment}
+**Algoritmo = Lógica + Controle** (Kowalski, capítulo 1).
+O programador escreve a lógica; a ordem das cláusulas e das condições influencia o controle.
+Um bom programa é correto nos dois sentidos.
+:::
+
+::: nota-livro
+Outras formas de controlar a busca: capítulo 9.
+:::
+
+## Resumo
+
+::: incremental
+- **Resolução**: de $\ldots \lor L$ e $\lnot L \lor \ldots$, junta os literais restantes
+- **Refutação**: acrescenta $\leftarrow Q$ (a consulta) e procura a **cláusula vazia**
+- Com predicados, a **unificação** (MGU) torna os átomos iguais; as substituições são as respostas
+- O Prolog não faz a **verificação de ocorrência**
+- **Resolução SLD**: átomo mais à esquerda, cláusulas em ordem, busca em profundidade com retrocesso
+- Ramos infinitos: a ordem importa; evite a **recursão à esquerda**
+:::
+
+## Exercícios
+
+::: pequeno
+1. Resolventes: $p \lor q \lor \lnot r$ e $r \lor s$; $\lnot p \lor q$ e $\lnot q \lor r$; $p \leftarrow q, r$ e $s \leftarrow p, t$; $p \leftarrow q$ e $r \leftarrow s$
+2. Prove $R$ por refutação a partir de $\{R \leftarrow P, Q;\; R \leftarrow S;\; P \leftarrow;\; Q \leftarrow P, T;\; S \leftarrow T;\; T \leftarrow\}$; confira com `prova/1`
+3. Prove por refutação: "Se chove, o chão fica molhado. Se o chão fica molhado, o trânsito fica lento. Chove. Logo, o trânsito está lento."
+4. Unificador mais geral de cinco pares de termos; confira com `=`
+5. Por que $p(X, f(Y))$ e $p(Y, X)$ unificam com `=`, mas não com `unify_with_occurs_check/2`?
+6. Árvore SLD de `?- avo(X, pedro).`; confira com `prova(avo(X, pedro))`
+7. Árvores SLD de `?- conectado(a, d).` nas duas versões
+8. Modifique `prova/2` para contar os passos de resolução
+:::
+
+::: nota-livro
+Enunciados completos no fim do capítulo 4 do livro.
+:::
