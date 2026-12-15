@@ -165,9 +165,20 @@ $selection-bg: $ouro;
 .reveal .pl-btn { font-size: 0.75em; padding: 0.2em 0.6em; }
 .reveal .pl-prompt, .reveal .pl-query { font-size: 0.85em; }
 .reveal .pl-editor { font-size: 1em; }
-.reveal .pl-output { font-size: 0.8em; max-height: 6.5em; overflow: auto; }
+// O reveal.js pinta todo <pre> de branco; a saída precisa do fundo escuro
+// do livro, porque as cores das respostas (prolog/livro-prolog.css) são claras.
+.reveal .pl-bloco pre.pl-output {
+  background: #111827;
+  color: #e5e7eb;
+  box-shadow: none;
+  border-radius: 0;
+  font-size: 0.8em;
+  line-height: 1.45;
+  max-height: 6.5em;
+  overflow: auto;
+}
 // Respostas desenhadas (chess, graphviz): mais altura para o desenho
-.reveal .pl-output:has(.pl-render) { max-height: 21em; }
+.reveal .pl-bloco pre.pl-output:has(.pl-render) { max-height: 21em; }
 // Com o desenho na tela, o código encolhe para dar espaço a ele
 .reveal .pl-bloco:has(.pl-render) pre code { max-height: 4.5em; }
 .reveal .pl-render svg { max-height: 17em; width: auto; }
