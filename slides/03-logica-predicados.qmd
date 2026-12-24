@@ -458,7 +458,7 @@ O **significado** de um programa: o conjunto das consequências lógicas das sua
 5. Duas pessoas diferentes com o mesmo pai são irmãs
 :::
 
-::: {.column width="55%" .fragment}
+::: {.column width="55%" .pequeno .fragment}
 $$
 \begin{array}{rcl}
 \mathit{pai}(joao, jose) & \leftarrow & \\

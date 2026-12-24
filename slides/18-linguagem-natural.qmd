@@ -227,7 +227,7 @@ letras(X, N) --> [X], letras(X, N0), { N is N0 + 1 }.
 ```
 
 ::: fragment
-Experimente `phrase(abc(N), [a, a, b, c, c])`, que falha, e `phrase(abc(N), [a, b, c])`.
+Experimente `phrase(abc(N), [a, a, b, c, c])`, que falha, e `phrase(abc(N), [a, b, c])`{style="white-space: nowrap"}.
 :::
 
 ## Uma gramática do português

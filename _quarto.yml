@@ -2,6 +2,8 @@ project:
   type: book
 
 lang: pt-BR
+language:
+  environment-proof-title: "Demonstração"
 
 # Na folha de rosto e no site aparece só o ano da publicação.
 date-format: "YYYY"

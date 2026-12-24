@@ -107,7 +107,7 @@ tipo(T, estrutura)   :- compound(T).
 ```
 
 ::: pequeno
-Preveja antes: `tipo(tom, T)`, `tipo('Tom', T)`, `tipo(Tom, T)`, `tipo('2026', T)`, `tipo(-3.5, T)`, `tipo("tom", T)`, `tipo(data(10, dezembro, 2026), T)`, `tipo(_, T)`
+Preveja antes: `tipo(tom, T)`, `tipo('Tom', T)`, `tipo(Tom, T)`, `tipo('2026', T)`, `tipo(-3.5, T)`, `tipo("tom", T)`{style="white-space: nowrap"}, `tipo(data(10, dezembro, 2026), T)`{style="white-space: nowrap"}, `tipo(_, T)`
 :::
 
 ::: nota-livro

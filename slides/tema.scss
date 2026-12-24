@@ -101,6 +101,11 @@ $selection-bg: $ouro;
 .reveal pre code { line-height: 1.45; }
 .reveal div.sourceCode { margin: 0.4em 0; }
 
+// o Quarto dá margem lateral ao que está nas colunas: com width: 100%, o código
+// sem linguagem e as tabelas passariam da borda direita
+.reveal .columns > .column > pre { width: auto; }
+.reveal .columns > .column > table { margin-left: 0 !important; margin-right: 0 !important; }
+
 // Tabelas
 .reveal table { font-size: 0.78em; }
 .reveal table th { color: $azul; border-bottom: 2px solid $ouro; }
