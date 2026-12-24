@@ -219,3 +219,7 @@
 \setlength{\arrayrulewidth}{0.4pt}
 \setlength{\tabcolsep}{6pt}
 \renewcommand{\arraystretch}{1.2}
+
+% O código no meio do texto não é hifenizado: com mais folga entre as palavras,
+% o TeX passa um trecho longo para a linha seguinte em vez de invadir a margem.
+\AtBeginDocument{\setlength{\emergencystretch}{8em}}

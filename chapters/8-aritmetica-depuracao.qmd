@@ -29,7 +29,7 @@ X = 3.
 O predicado `X is Expr` **avalia** a expressão `Expr`, que fica à direita, e **unifica** o resultado com `X`, que fica à esquerda. Os operadores aritméticos mais usados são:
 
 | Operador | Significado | Exemplo | Resultado |
-|---|---|---|---|
+|----------|-------------|-------------|--------------|
 | `+`, `-`, `*` | adição, subtração, multiplicação | `X is 2 * 3 - 1` | `5` |
 | `/` | divisão | `X is 7 / 2` | `3.5` |
 | `//` | quociente da divisão inteira | `X is 7 // 2` | `3` |

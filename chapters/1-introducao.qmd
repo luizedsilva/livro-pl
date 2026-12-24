@@ -66,7 +66,7 @@ A regra se lê: *a cidade C é da região R **se** C fica no estado E **e** E é
 | `cidade_da_regiao(C, sudeste).` | quais são as cidades do sudeste? |
 | `cidade_da_regiao(salvador, R).` | em que região fica salvador? |
 | `cidade_da_regiao(alfenas, nordeste).` | alfenas fica no nordeste? |
-| `cidade_da_regiao(C, R).` | quais são todos os pares cidade–região? |
+| `cidade_da_regiao(C, R).` | quais são os pares cidade–região? |
 
 Esse programa será executado na @sec-primeiro-programa.
 
@@ -246,7 +246,7 @@ Para aprofundar o estudo, recomendamos os livros de @bratko2012, com ênfase em 
 ## Exercícios
 
 1. Explique, com suas palavras, a diferença entre um programa que descreve **como** calcular uma resposta e um programa que descreve **o que** é a resposta. Dê um exemplo de cada tipo.
-2. No programa `geografia`, quantas respostas tem a consulta `cidade_da_regiao(C, R)`? Responda antes de executar e depois confira com o botão **Todas**.
+2. No programa `geografia`, quantas respostas o Prolog dá para a consulta `cidade_da_regiao(C, R)`? Responda antes de executar e depois confira com o botão **Todas**.
 3. Acrescente ao programa `geografia` o predicado `capital/2`, com fatos como `capital(minas_gerais, belo_horizonte)`, e escreva:
    (a) uma consulta que encontre a capital do estado em que fica campinas;
    (b) a regra `capital_da_regiao(C, R)`, verdadeira quando a cidade C é capital de algum estado da região R.

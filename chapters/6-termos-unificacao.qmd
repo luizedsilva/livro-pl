@@ -315,7 +315,7 @@ Cada relação é um único fato. O fato `vertical` diz que é vertical todo seg
 Esses fatos respondem a perguntas variadas:
 
 | Consulta | Pergunta | Resposta |
-|---|---|---|
+|--------------------|----------------|------------|
 | `vertical(seg(ponto(1, 1), ponto(1, 5)))` | esse segmento é vertical? | `true` |
 | `vertical(seg(ponto(1, 1), ponto(2, Y)))` | existe `Y` que torna esse segmento vertical? | `false` |
 | `horizontal(seg(ponto(1, 1), ponto(2, Y)))` | qual `Y` torna o segmento horizontal? | `Y = 1` |

@@ -52,7 +52,7 @@ Na **ordem padrão**, as variáveis vêm antes dos números, que vêm antes dos 
 ### Tipos de termos
 
 | Predicado | Verdadeiro quando o argumento é | Exemplo |
-|-----------|---------------------------------|---------|
+|--------------|--------------------------|-------------------|
 | `var(X)` | uma variável sem valor | `var(X)` → `true` |
 | `nonvar(X)` | um termo que não é uma variável sem valor | `nonvar(f(X))` → `true` |
 | `atom(X)` | um átomo | `atom(ana)` → `true` |
@@ -161,7 +161,7 @@ Estes predicados recebem um predicado como argumento, que é chamado com `call/N
 Os predicados de coleta de soluções são apresentados no @sec-controle. Nos exemplos, as soluções vêm de `member/2`.
 
 | Predicado | Significado | Exemplo |
-|-----------|-------------|---------|
+|---------------|----------------|------------------|
 | `findall(T, G, L)` | `L` é a lista das instâncias de `T` para todas as soluções de `G`; vazia se não houver | `findall(X, member(X-1, [a-1, b-2, c-1]), L)` → `L = [a, c]` |
 | `bagof(T, G, L)` | como `findall/3`, mas falha se não houver soluções e agrupa as soluções pelas variáveis livres de `G` | `bagof(X, member(X-Y, [a-1, b-2, c-1]), L)` → `Y = 1, L = [a, c]` |
 | `setof(T, G, L)` | como `bagof/3`, com `L` ordenada e sem repetições | `setof(X, member(X, [c, a, b, a]), L)` → `L = [a, b, c]` |

@@ -77,10 +77,16 @@ local function code_block(el)
   local blocks = { clean }
   if consulta ~= "" then
     local q = consulta:gsub("^%s*%?%-%s*", ""):gsub("%s*%.%s*$", "")
-    table.insert(blocks, pandoc.Para({
+    local linha = pandoc.List({
       pandoc.Emph({ pandoc.Str("Consulta:") }), pandoc.Space(),
       pandoc.Code("?- " .. q .. ".")
-    }))
+    })
+    -- Justificada, uma consulta longa passaria da margem do PDF.
+    if quarto.doc.is_format("pdf") then
+      linha:insert(1, pandoc.RawInline("latex", "{\\raggedright "))
+      linha:insert(pandoc.RawInline("latex", "\\par}"))
+    end
+    table.insert(blocks, pandoc.Para(linha))
   end
   return blocks
 end

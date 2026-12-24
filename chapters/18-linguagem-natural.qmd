@@ -280,7 +280,7 @@ O predicado `string_codes/2` transforma o texto na lista dos códigos dos seus c
 
 A base de conhecimento do sistema tem fatos `persegue/2` e `come/2`, dinâmicos, porque o sistema pode aprender fatos novos. A gramática dos comandos traduz cada frase em um termo que diz o que fazer:
 
-- uma **afirmação**, como `bidu persegue mikey`, é traduzida em `afirma(persegue(bidu, mikey))`;
+- uma **afirmação**, como `bidu persegue mikey`, é traduzida no termo Prolog `afirma(persegue(bidu, mikey))`;
 - uma **pergunta de sim ou não**, como `mikey come o queijo?`, é traduzida em `confirma(come(mikey, queijo))`;
 - uma **pergunta com "quem"**, como `quem persegue mimi?`, é traduzida em `pergunta(X, persegue(X, mimi))`: quais são os `X` que perseguem `mimi`?
 - uma **pergunta com "o que"**, como `o que mikey come?`, é traduzida em `pergunta(X, come(mikey, X))`.
